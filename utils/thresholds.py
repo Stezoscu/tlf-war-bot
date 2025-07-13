@@ -40,4 +40,16 @@ async def post_threshold_summary(bot):
 
     await channel.send(message)
 
+# ➕ Set buy threshold for points
+def set_points_buy_threshold(value: int):
+    data = load_thresholds()
+    data["buy"] = value
+    save_thresholds(data)
+
+# ➕ Set sell threshold for points
+def set_points_sell_threshold(value: int):
+    data = load_thresholds()
+    data["sell"] = value
+    save_thresholds(data)
+
 
