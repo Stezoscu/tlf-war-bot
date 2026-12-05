@@ -1,3 +1,4 @@
+from constants import get_api_key
 import json
 import os
 from datetime import datetime
@@ -5,7 +6,7 @@ import matplotlib.pyplot as plt
 from io import BytesIO
 from discord.ext import tasks
 import discord
-import requests
+from utils.api import get_json
 
 from constants import ITEM_HISTORY_FILE, POINT_HISTORY_FILE
 from utils.history import load_item_price_history
@@ -90,14 +91,13 @@ async def post_hourly_point_graph(bot):
         print(f"[Hourly graph error] {e}")
 
 
-def get_points_price():
-    api_key = os.getenv("TORN_API_KEY")
+async def get_points_price():
+    api_key = get_api_key("points")
     if not api_key:
         raise ValueError("Missing TORN_API_KEY")
 
     url = f"https://api.torn.com/market/?selections=pointsmarket&key={api_key}"
-    response = requests.get(url)
-    data = response.json()
+    data = await get_json(url)
 
     if "pointsmarket" not in data or not data["pointsmarket"]:
         raise ValueError("No pointsmarket data found")

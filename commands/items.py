@@ -1,7 +1,6 @@
 
 import discord
 import os
-import requests
 from discord import app_commands, Interaction, File
 from utils.items import fetch_item_market_price
 from utils.normalise import normalise_item_name
@@ -66,13 +65,14 @@ async def check_item_price(interaction: Interaction, item: str):
         return
 
     item_id = data[normalised]["item_id"]
-    price, quantity = fetch_item_market_price(item_id)
+    await interaction.response.defer()
+    price, quantity = await fetch_item_market_price(item_id)
 
     if price is None:
-        await interaction.response.send_message(f"⚠️ No listings for **{item.title()}**", ephemeral=True)
+        await interaction.followup.send(f"⚠️ No listings for **{item.title()}**", ephemeral=True)
         return
 
-    await interaction.response.send_message(
+    await interaction.followup.send(
         f"📦 **{item.title()}** lowest market price: **{price:n}** T$ for {quantity} units"
     )
 

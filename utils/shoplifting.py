@@ -1,4 +1,5 @@
-import aiohttp
+from utils.atomic import atomic_open
+from utils.api import get_json
 import asyncio
 import discord
 from datetime import datetime
@@ -25,18 +26,16 @@ def load_alerted_shops():
                 last_alerted = set()
     else:
         # Create file if missing
-        with open(ALERT_FILE_PATH, "w") as f:
+        with atomic_open(ALERT_FILE_PATH, "w") as f:
             json.dump([], f)
 
 def save_alerted_shops():
-    with open(ALERT_FILE_PATH, "w") as f:
+    with atomic_open(ALERT_FILE_PATH, "w") as f:
         json.dump(list(last_alerted), f)
 
 async def fetch_shoplifting_data():
     url = f"https://api.torn.com/torn/?selections=shoplifting&key={TORN_API_KEY}"
-    async with aiohttp.ClientSession() as session:
-        async with session.get(url) as resp:
-            return await resp.json()
+    return await get_json(url)
 
 def get_vulnerable_shops(shop_data: dict):
     vulnerable = []

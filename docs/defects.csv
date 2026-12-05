@@ -1,0 +1,9 @@
+ID,Issue,Priority,Evidence,Status,Task
+D-001,Blocking HTTP without timeout,P0,Production SSL handshake traceback,Open,M-008 / M-009
+D-002,Reconnect startup,P0,Prior static audit,Open,M-010
+D-003,JSON write risks,P0,Prior static audit,Open,M-011
+D-004,Public statements,P1,Prior static audit,Open,M-012
+D-005,Repeated alerts,P1,Prior static audit,Open,M-013
+D-006,Timestamp checkpoints,P1,Prior static audit,Open,Financial migration
+D-007,Duplicate requests / key routing,P1,Prior static audit,Open,Architecture
+D-008,Seven-day history,P1,Prior static audit,Open,Market modernisation

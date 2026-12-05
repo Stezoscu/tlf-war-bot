@@ -27,22 +27,48 @@ from utils.shoplifting import monitor_shoplifting
 
 intents = discord.Intents.default()
 intents.message_content = True
-bot = commands.Bot(command_prefix="!", intents=intents)
+from utils.api import client
+from utils.database import initialise
+import time
+
+class MarketBot(commands.Bot):
+    pool = None
+    async def setup_hook(self):
+        self.pool = await initialise()
+    async def close(self):
+        await client.close()
+        if self.pool:
+            await self.pool.close()
+        await super().close()
+
+bot = MarketBot(command_prefix="!", intents=intents)
+startup_lock = asyncio.Lock()
+started = False
+
+@discord.app_commands.command(name="health", description="Market bot version and connectivity")
+async def health(interaction: discord.Interaction):
+    await interaction.response.defer(ephemeral=True)
+    db = "Not configured"
+    if bot.pool:
+        try:
+            async with bot.pool.acquire(timeout=5) as conn:
+                await conn.fetchval("SELECT 1")
+            db = "Connected"
+        except Exception:
+            db = "Unavailable"
+    age = "No successful request" if client.last_success is None else f"{int(time.time()-client.last_success)} seconds ago"
+    await interaction.followup.send(f"Market Intelligence v0.1.0-rc.1 | PostgreSQL: {db} | Last Torn success: {age}", ephemeral=True)
+
 
 
 @bot.event
 async def on_ready():
-    try:
+    global started
+    async with startup_lock:
+        if started:
+            return
         guild = discord.Object(id=GUILD_ID)
-
-        # Force remove ALL old commands (global + guild)
-        # Clears any old cached commands that are hanging around
-        await bot.tree.sync()  # first sync globally
-        bot.tree.clear_commands(guild=None)  # clear global commands
-        bot.tree.clear_commands(guild=guild)  # clear guild commands
-        await asyncio.sleep(1)  # optional: allow a brief pause
-        await bot.tree.sync()  # sync cleared
-
+        bot.tree.clear_commands(guild=guild)
         # Register all commands with the guild
         bot.tree.add_command(warpredict, guild=guild)
         bot.tree.add_command(autopredict, guild=guild)
@@ -75,28 +101,34 @@ async def on_ready():
 
         # 💥 One-time force clear existing commands to ensure freshness
         
+        bot.tree.add_command(health, guild=guild)
         synced = await bot.tree.sync(guild=guild)
         print(f"🔁 Force-synced {len(synced)} commands to guild {guild.id}")
 
         # Perform startup tasks
         initialise_combined_tracked_file()
         initialise_bank_file()
+        initialise_train_file()
         initialise_happy_insurance_file()
         _initialise_log_file()
 
-        await post_threshold_summary(bot)
-        await post_hourly_point_graph(bot)
+        try:
+            await post_threshold_summary(bot)
+        except Exception as exc:
+            print(f"Threshold summary failed: {type(exc).__name__}")
+        post_hourly_point_graph.start(bot)
 
         # Start background loops
         start_loops(bot)
-        start_train_log_checker(bot)
+        bot.train_loop = start_train_log_checker(bot)
         monitor_shoplifting.start(bot)
 
-        print(f"✅ Bot is ready. Logged in as {bot.user}")
+        started = True
+        print(f"Market Intelligence v0.1.0-rc.1 ready as {bot.user}")
        
 
-    except Exception as e:
-        print(f"❌ Error during bot startup: {e}")
 
 
-bot.run(os.getenv("BOT_TOKEN"))
+
+if __name__ == "__main__":
+    bot.run(os.getenv("BOT_TOKEN"))

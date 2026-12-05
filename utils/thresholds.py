@@ -1,3 +1,4 @@
+from utils.atomic import atomic_open
 
 import os
 import discord
@@ -15,7 +16,7 @@ def load_thresholds():
         return {"buy": None, "sell": None}
 
 def save_thresholds(thresholds):
-    with open(THRESHOLDS_FILE, "w", encoding="utf-8") as f:
+    with atomic_open(THRESHOLDS_FILE, "w", encoding="utf-8") as f:
         json.dump(thresholds, f, indent=4)
 
 # ✅ Post summary of all thresholds (points + items)

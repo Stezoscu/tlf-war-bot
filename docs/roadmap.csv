@@ -1,0 +1,11 @@
+Release,Objective,Exit criteria,Status
+0.0.0,Legacy recovery,Backup and command checks,In progress
+0.1.0,"Stabilisation, architecture and PostgreSQL",Migrations and account-aware API client tested,In progress
+0.1.1,Historical auctions,Idempotent backfill and coverage metrics,Planned
+0.1.2,Ongoing auctions,Freshness and deduplication validated,Planned
+0.2.0,Market modernisation,Shared observations and threshold alerts,Planned
+0.3.0,Valuation,Holdout accuracy and confidence calibrated,Planned
+0.4.0,Trading intelligence,Net margin and liquidity alerts validated,Planned
+0.5.0,Financial migration,Balances and log records reconciled,Planned
+0.6.0,Dashboard and integration,Authenticated interfaces tested,Planned
+1.0.0,Production validation,All agreed gates passed,Planned

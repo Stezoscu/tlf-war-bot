@@ -1,0 +1,6 @@
+ID,Decision,Reason,Status
+A-001,Separate repositories and services,Independent rollback,Agreed
+A-002,CSV canonical; Excel derived,Avoid divergent task records,Agreed
+A-003,Stabilise before PostgreSQL,Reduce deployment risk,Agreed
+A-004,Manual local backup now,Avoid Pro solely for small legacy volume,Proposed
+A-005,Deterministic valuations; no auto bids,Explainability and user control,Proposed

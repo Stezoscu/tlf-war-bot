@@ -22,7 +22,7 @@ async def deposit(interaction: discord.Interaction, user: discord.User, amount: 
     update_balance(user.id, amount)
     balance = get_balance(user.id)
     await interaction.response.send_message(
-        f"💰 Deposited {amount:n} T$ for {user.mention}. New balance: {balance:n} T$"
+        f"💰 Deposited {amount:n} T$ for {user.mention}. New balance: {balance:n} T$", ephemeral=True
     )
 
 @app_commands.command(name="withdraw", description="Withdraw T$ from someone's Bank of Seb account (can go negative)")
@@ -44,7 +44,7 @@ async def withdraw(interaction: discord.Interaction, user: discord.User, amount:
     new_balance = get_balance(user.id)
     emoji = "🏧" if new_balance >= 0 else "💸"
     await interaction.response.send_message(
-        f"{emoji} Withdrew {amount:n} T$ from {user.mention}. New balance: {new_balance:n} T$"
+        f"{emoji} Withdrew {amount:n} T$ from {user.mention}. New balance: {new_balance:n} T$", ephemeral=True
     )
 
 @app_commands.command(name="check_statement", description="Check your Bank of Seb balance")
@@ -52,7 +52,7 @@ async def check_statement(interaction: discord.Interaction):
     balance = get_balance(interaction.user.id)
     emoji = "💰" if balance >= 0 else "💸"
     await interaction.response.send_message(
-        f"{emoji} {interaction.user.mention}, your current balance is: {balance:n} T$"
+        f"{emoji} {interaction.user.mention}, your current balance is: {balance:n} T$", ephemeral=True
     )
 
 @app_commands.command(name="loan_summary", description="View all Bank of Seb balances")
@@ -94,5 +94,5 @@ async def bank_adjust(interaction: discord.Interaction, user: discord.User, amou
 
     verb = "credited" if amount >= 0 else "debited"
     await interaction.response.send_message(
-        f"🛠️ {verb.capitalize()} {abs(amount):n} T$ for {user.mention}. New balance: {new_balance:n} T$"
+        f"🛠️ {verb.capitalize()} {abs(amount):n} T$ for {user.mention}. New balance: {new_balance:n} T$", ephemeral=True
     )

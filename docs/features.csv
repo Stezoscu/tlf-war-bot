@@ -1,0 +1,10 @@
+Feature,Disposition,Validation
+Item monitoring,Preserve,Pending regression
+Points monitoring,Preserve,Pending regression
+Bank of Seb,Preserve,Pending regression
+Happy insurance,Preserve,Pending regression
+Company trains,Preserve,Pending regression
+War prediction,Migrate to Faction Bot after approval,Pending
+Shoplifting and perks,Migrate to Coach after approval,Pending
+Auction history and ongoing,Add,Planned
+Valuation and trading alerts,Add,Planned

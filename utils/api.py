@@ -1,0 +1,60 @@
+"""Shared asynchronous Torn transport. Conservative process-wide budget."""
+import asyncio
+import time
+from collections import deque
+from urllib.parse import urlsplit, parse_qsl
+import aiohttp
+
+class TornError(RuntimeError):
+    pass
+
+class TornClient:
+    def __init__(self, limit=30):
+        self.limit = limit
+        self.calls = deque()
+        self.lock = asyncio.Lock()
+        self.session = None
+        self.last_success = None
+
+    async def reserve(self):
+        while True:
+            async with self.lock:
+                now = time.monotonic()
+                while self.calls and now - self.calls[0] >= 60:
+                    self.calls.popleft()
+                if len(self.calls) < self.limit:
+                    self.calls.append(now)
+                    return
+                delay = 60 - (now - self.calls[0])
+            await asyncio.sleep(max(delay, .01))
+
+    async def get(self, url):
+        parts = urlsplit(url)
+        if parts.scheme != 'https' or parts.netloc != 'api.torn.com':
+            raise TornError('Invalid Torn endpoint')
+        params = dict(parse_qsl(parts.query))
+        if not params.get('key') or params['key'] == 'None':
+            raise TornError('Missing Torn API credential')
+        await self.reserve()
+        if self.session is None or self.session.closed:
+            self.session = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15, connect=5))
+        try:
+            async with self.session.get('https://api.torn.com'+parts.path, params=params, allow_redirects=False) as response:
+                if response.status != 200:
+                    raise TornError(f'Torn HTTP status {response.status}')
+                data = await response.json(content_type=None)
+                if not isinstance(data, dict):
+                    raise TornError('Unexpected Torn response')
+                if 'error' in data:
+                    raise TornError('Torn returned an API error')
+        except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
+            raise TornError('Torn request failed or timed out') from None
+        self.last_success = time.time()
+        return data
+
+    async def close(self):
+        if self.session is not None:
+            await self.session.close()
+
+client = TornClient()
+get_json = client.get

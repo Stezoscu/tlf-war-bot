@@ -57,7 +57,7 @@ async def autopredict(interaction: discord.Interaction, starting_goal: int):
     await interaction.response.defer(thinking=True)
 
     try:
-        data = fetch_v2_war_data()
+        data = await fetch_v2_war_data()
         current_hour = data["current_hour"]
         decay_hours = max(0, math.floor(current_hour - 24))
         data["starting_goal"] = starting_goal

@@ -1,0 +1,8 @@
+Workload,Candidate endpoint,Verification,Source
+Items,/v2/market/{item_id}/itemmarket,Pending exact schema verification,https://www.torn.com/api.html
+Points,/market/?selections=pointsmarket,Pending exact schema verification,https://www.torn.com/api.html
+Logs,/user/?selections=log,Pending exact schema verification,https://www.torn.com/api.html
+Shoplifting,/torn/?selections=shoplifting,Pending exact schema verification,https://www.torn.com/api.html
+Wars,/v2/faction/?selections=wars,Pending exact schema verification,https://www.torn.com/api.html
+Auctions,/v2/market/auctionhouse,Pending exact schema verification,https://www.torn.com/api.html
+Auction detail,/v2/market/{id}/auctionhouselisting,Pending exact schema verification,https://www.torn.com/api.html

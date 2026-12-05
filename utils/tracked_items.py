@@ -1,3 +1,4 @@
+from utils.atomic import atomic_open
 import os
 import json
 import shutil
@@ -42,7 +43,7 @@ def load_combined_items_data():
 
 def save_combined_items_data(data: dict):
     """Save updated data to the combined tracked items file."""
-    with open(COMBINED_TRACKED_ITEMS_FILE, "w", encoding="utf-8") as f:
+    with atomic_open(COMBINED_TRACKED_ITEMS_FILE, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2)
 
 

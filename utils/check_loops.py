@@ -1,7 +1,9 @@
+from constants import get_api_key
+from utils.atomic import atomic_open
 import os
 import json
 import time
-import requests
+from utils.api import get_json
 from datetime import datetime
 from discord.ext import tasks
 import discord
@@ -12,20 +14,30 @@ from utils.history import log_point_price, trim_item_price_history
 
 POINTS_SILENT_CHECKS = 0
 ITEM_SILENT_CHECKS = 0
+alert_states = {}
+
+def should_alert(key, direction, price):
+    old = alert_states.get(key)
+    if direction is None:
+        alert_states.pop(key, None)
+        return False
+    return old is None or old[0] != direction or abs(price-old[1]) >= max(1, old[1]*.05) or time.monotonic()-old[2] >= 3600
+
+def mark_alert(key, direction, price):
+    alert_states[key] = (direction, price, time.monotonic())
 
 @tasks.loop(minutes=1)
 async def check_point_market_loop(bot):
     global POINTS_SILENT_CHECKS
     await bot.wait_until_ready()
     thresholds = load_thresholds()
-    api_key = os.getenv("TORN_API_KEY")
+    api_key = get_api_key("points")
     if not api_key:
         return
 
     try:
         url = f"https://api.torn.com/market/?selections=pointsmarket&key={api_key}"
-        response = requests.get(url)
-        data = response.json()
+        data = await get_json(url)
 
         if "pointsmarket" not in data or not data["pointsmarket"]:
             print("[Error] No pointsmarket data found.")
@@ -37,13 +49,17 @@ async def check_point_market_loop(bot):
 
         channel = discord.utils.get(bot.get_all_channels(), name="trading-alerts")
         if channel:
-            if thresholds["buy"] and price <= thresholds["buy"]:
+            direction = "buy" if thresholds["buy"] and price <= thresholds["buy"] else "sell" if thresholds["sell"] and price >= thresholds["sell"] else None
+            if direction == "buy" and should_alert("points", direction, price):
                 await channel.send(f"💰 **Points are cheap!** {price:n} T$ (≤ {thresholds['buy']})")
+                mark_alert("points", direction, price)
                 POINTS_SILENT_CHECKS = 0
-            elif thresholds["sell"] and price >= thresholds["sell"]:
+            elif direction == "sell" and should_alert("points", direction, price):
                 await channel.send(f"🔥 **Points are expensive!** {price:n} T$ (≥ {thresholds['sell']})")
+                mark_alert("points", direction, price)
                 POINTS_SILENT_CHECKS = 0
-            else:
+            elif direction is None:
+                should_alert("points", None, price)
                 POINTS_SILENT_CHECKS += 1
                 if POINTS_SILENT_CHECKS >= 60:
                     await channel.send(f"🔍 **Points market check**: {price:n} T$ (no alerts triggered)")
@@ -58,7 +74,7 @@ async def check_item_prices_loop(bot):
     await bot.wait_until_ready()
     global ITEM_SILENT_CHECKS
 
-    api_key = os.getenv("TORN_API_KEY")
+    api_key = get_api_key("items")
     if not api_key:
         return
 
@@ -77,8 +93,7 @@ async def check_item_prices_loop(bot):
 
         try:
             url = f"https://api.torn.com/v2/market/{item_id}/itemmarket?key={api_key}"
-            response = requests.get(url)
-            data = response.json()
+            data = await get_json(url)
 
             listings = data.get("itemmarket", {}).get("listings", [])
             if not listings:
@@ -87,13 +102,17 @@ async def check_item_prices_loop(bot):
             lowest_price = min(listing["price"] for listing in listings)
 
             alert_msg = None
+            direction = None
             if buy_threshold and lowest_price <= buy_threshold:
+                direction = "buy"
                 alert_msg = f"💰 **{name.title()} is cheap!** {lowest_price:n} T$ (≤ {buy_threshold})"
             elif sell_threshold and lowest_price >= sell_threshold:
+                direction = "sell"
                 alert_msg = f"🔥 **{name.title()} is expensive!** {lowest_price:n} T$ (≥ {sell_threshold})"
 
-            if alert_msg:
+            if should_alert(str(item_id), direction, lowest_price) and alert_msg:
                 await channel.send(alert_msg)
+                mark_alert(str(item_id), direction, lowest_price)
                 alert_triggered = True
                 ITEM_SILENT_CHECKS = 0
 
@@ -114,7 +133,7 @@ async def check_item_prices_loop(bot):
 async def log_item_price_history(bot):
     await bot.wait_until_ready()
 
-    api_key = os.getenv("TORN_API_KEY")
+    api_key = get_api_key("items")
     if not api_key:
         return
 
@@ -133,8 +152,7 @@ async def log_item_price_history(bot):
         item_id = info.get("item_id")
         try:
             url = f"https://api.torn.com/v2/market/{item_id}/itemmarket?key={api_key}"
-            response = requests.get(url)
-            data = response.json()
+            data = await get_json(url)
 
             listings = data.get("itemmarket", {}).get("listings", [])
             if not listings:
@@ -148,15 +166,11 @@ async def log_item_price_history(bot):
 
             history[normalised].append({"timestamp": now, "price": lowest_price})
 
-            # Trim to 7 days
-            history[normalised] = [
-                entry for entry in history[normalised] if entry["timestamp"] >= one_week_ago
-            ]
 
         except Exception as e:
             print(f"[Error logging history for {name.title()}] {e}")
 
-    with open(ITEM_HISTORY_FILE, "w", encoding="utf-8") as f:
+    with atomic_open(ITEM_HISTORY_FILE, "w", encoding="utf-8") as f:
         json.dump(history, f, indent=2)
 
     print("[Log] Item price history updated.")
@@ -172,4 +186,4 @@ def start_loops(bot):
     check_point_market_loop.start(bot)
     check_item_prices_loop.start(bot)
     log_item_price_history.start(bot)
-    daily_trim_item_history_loop.start(bot)
+    # Retain historical data; no destructive scheduled pruning.

@@ -1,20 +1,20 @@
+from constants import get_api_key
 import os
-import requests
+from utils.api import get_json
 
 
-def fetch_item_market_price(item_id: str):
+async def fetch_item_market_price(item_id: str):
     """
     Fetches the lowest item market listing for the given item ID from Torn API v2.
     Returns a tuple: (price: int, quantity: int), or (None, None) if no listings found.
     """
-    api_key = os.getenv("TORN_API_KEY")
+    api_key = get_api_key("items")
     if not api_key:
         raise RuntimeError("TORN_API_KEY not set in environment variables")
 
     try:
         url = f"https://api.torn.com/v2/market/{item_id}/itemmarket?key={api_key}"
-        response = requests.get(url)
-        data = response.json()
+        data = await get_json(url)
 
         listings = data.get("itemmarket", {}).get("listings", [])
         if listings:

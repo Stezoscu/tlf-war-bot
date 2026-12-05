@@ -1,3 +1,4 @@
+from utils.atomic import atomic_open
 import json
 import time
 import os
@@ -30,11 +31,7 @@ def log_item_price(item_key, price):
 
     history[item_key].append({"timestamp": timestamp, "price": price})
 
-    # Prune to 7 days
-    cutoff = timestamp - 7 * 86400
-    history[item_key] = [entry for entry in history[item_key] if entry["timestamp"] >= cutoff]
-
-    with open(ITEM_HISTORY_FILE, "w", encoding="utf-8") as f:
+    with atomic_open(ITEM_HISTORY_FILE, "w", encoding="utf-8") as f:
         json.dump(history, f, indent=2)
 
 def log_point_price(price):
@@ -50,11 +47,7 @@ def log_point_price(price):
     # Add new entry
     history.append(log_entry)
 
-    # Prune entries older than 24h (86400 seconds)
-    cutoff = int(time.time()) - 86400
-    history = [entry for entry in history if entry["timestamp"] >= cutoff]
-
-    with open(POINT_HISTORY_FILE, "w", encoding="utf-8") as f:
+    with atomic_open(POINT_HISTORY_FILE, "w", encoding="utf-8") as f:
         json.dump(history, f, indent=2)
 
 
@@ -75,7 +68,7 @@ def trim_item_price_history(days_to_keep=7):
         if trimmed:
             trimmed_history[item] = trimmed
 
-    with open(ITEM_HISTORY_FILE, "w", encoding="utf-8") as f:
+    with atomic_open(ITEM_HISTORY_FILE, "w", encoding="utf-8") as f:
         json.dump(trimmed_history, f, indent=2)
 
     print("[Trim] Item price history trimmed to the last", days_to_keep, "days.")

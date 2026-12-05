@@ -1,9 +1,11 @@
+from constants import get_api_key
+from utils.atomic import atomic_open
 import os
 import time
 import json
 from datetime import datetime
 import numpy as np
-import requests
+from utils.api import get_json
 import matplotlib.pyplot as plt
 from io import BytesIO
 from pathlib import Path
@@ -16,13 +18,12 @@ from discord import app_commands
 
 
 # ---- Torn API fetcher ----
-def fetch_v2_war_data():
-    api_key = os.getenv("TORN_API_KEY")
+async def fetch_v2_war_data():
+    api_key = get_api_key("war")
     your_faction_id = int(os.getenv("FACTION_ID"))
 
     url = f"https://api.torn.com/v2/faction/?selections=wars&key={api_key}"
-    response = requests.get(url)
-    data = response.json()
+    data = await get_json(url)
 
     ranked_war = data.get("wars", {}).get("ranked")
     if not ranked_war:
@@ -160,7 +161,7 @@ def log_war_data(data: dict, result: dict):
             "history": [log_entry]
         }
 
-    with open(log_path, "w", encoding="utf-8") as f:
+    with atomic_open(log_path, "w", encoding="utf-8") as f:
         json.dump(log_data, f, indent=4)
 
 

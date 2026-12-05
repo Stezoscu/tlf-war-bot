@@ -1,3 +1,4 @@
+from utils.atomic import atomic_open
 import os
 import json
 
@@ -7,7 +8,7 @@ def initialise_bank_file():
     """Create the bank file if it doesn't exist."""
     if not os.path.exists(BANK_FILE):
         print("🆕 Creating empty bank file...")
-        with open(BANK_FILE, "w", encoding="utf-8") as f:
+        with atomic_open(BANK_FILE, "w", encoding="utf-8") as f:
             json.dump({}, f, indent=2)
         print("✅ Bank file created.")
     else:
@@ -20,7 +21,7 @@ def load_bank_data():
         return json.load(f)
 
 def save_bank_data(data):
-    with open(BANK_FILE, "w", encoding="utf-8") as f:
+    with atomic_open(BANK_FILE, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2)
 
 def get_balance(user_id: int) -> int:

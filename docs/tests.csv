@@ -1,0 +1,15 @@
+ID,Release,Test,Expected,Status
+T-001,0.0.1,Eliminate blocking HTTP,No network blocking on event loop,Not run
+T-002,0.0.1,Enforce timeouts,Stalled request bounded,Not run
+T-003,0.0.1,Fix reconnect startup,Tasks start once,Not run
+T-004,0.0.1,Protect JSON writes,Atomic writes and concurrent updates tested,Not run
+T-005,0.0.1,Financial privacy,Private statements and permissions tested,Not run
+T-006,0.0.1,Alert deduplication,"Crossing, cooldown and rearm tested",Not run
+T-007,0.0.1,Health and version reporting,Health command reports stale tasks,Not run
+T-008,0.0.1,Regression tests,Automated suite passes,Not run
+T-009,0.0.0,Legacy commands,Three commands respond,Not run
+T-010,0.0.0,Background alerts,Discord alerts resume,Observed
+T-011,0.1.0,Atomic write interruption,Original preserved,Passed
+T-012,0.1.0,Atomic replacement,New JSON readable,Passed
+T-013,0.1.0,Negative bank balance,Balance retained across initialisation,Passed
+T-014,0.1.0,Runtime import and PostgreSQL,Dependencies and schema available,Blocked locally
