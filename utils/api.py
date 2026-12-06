@@ -15,6 +15,7 @@ class TornClient:
         self.lock = asyncio.Lock()
         self.session = None
         self.last_success = None
+        self.rejected_keys = set()
 
     async def reserve(self):
         while True:
@@ -35,7 +36,11 @@ class TornClient:
         params = dict(parse_qsl(parts.query))
         if not params.get('key') or params['key'] == 'None':
             raise TornError('Missing Torn API credential')
+        if params['key'] in self.rejected_keys:
+            raise TornError('Torn credential suspended until restart')
         await self.reserve()
+        if params['key'] in self.rejected_keys:
+            raise TornError('Torn credential suspended until restart')
         if self.session is None or self.session.closed:
             self.session = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15, connect=5))
         try:
@@ -48,6 +53,8 @@ class TornClient:
                 if 'error' in data:
                     error = data['error']
                     code = error.get('code') if isinstance(error, dict) else None
+                    if code == 2:
+                        self.rejected_keys.add(params['key'])
                     raise TornError(f'Torn API error code {code}' if type(code) is int else 'Torn API error (unknown code)')
         except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
             raise TornError('Torn request failed or timed out') from None

@@ -2,3 +2,4 @@ Version,Date,Status,Notes
 Legacy,2026-12-05,Running; partial validation,Restarted; alerts resumed; freezing defect remains
 0.1.0-rc.1,2026-12-05,Deployed; partial validation,d7c5bb0
 0.1.1-rc.1,2026-12-05,Candidate,18 synthetic tests; collector disabled
+0.1.1-rc.2,2026-12-06,Candidate,24 tests passed; live ingestion pending

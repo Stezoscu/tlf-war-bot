@@ -11,3 +11,4 @@ M-API-001,Points API failure,P1,Production RC.1,Candidate fix; live pending,M-03
 M-API-002,Opaque API error,P1,Production RC.1,Numeric code implemented,M-038
 M-ENG-002,Windows source encoding,P2,User retest 7/7,Resolved,M-015
 M-DAT-001,Perk lookup gaps,P2,User reports misses,Partial; dataset unchanged,M-039
+D-AUC-RC2,Historical collector followed next instead of prev,P1,Live API fixtures,Fixed; live pending,M-AUC-RC2

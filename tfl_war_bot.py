@@ -74,7 +74,7 @@ async def health(interaction: discord.Interaction):
         except Exception:
             auction = "Unavailable"
     age = "No successful request" if client.last_success is None else f"{int(time.time()-client.last_success)} seconds ago"
-    await interaction.followup.send(f"Market Intelligence v0.1.1-rc.1 | PostgreSQL: {db} | Last Torn success: {age} | Auctions: {auction}", ephemeral=True)
+    await interaction.followup.send(f"Market Intelligence v0.1.1-rc.2 | PostgreSQL: {db} | Last Torn success: {age} | Suspended credentials: {len(client.rejected_keys)} | Auctions: {auction}", ephemeral=True)
 
 
 
@@ -141,7 +141,7 @@ async def on_ready():
         monitor_shoplifting.start(bot)
 
         started = True
-        print(f"Market Intelligence v0.1.1-rc.1 ready as {bot.user}")
+        print(f"Market Intelligence v0.1.1-rc.2 ready as {bot.user}")
        
 
 

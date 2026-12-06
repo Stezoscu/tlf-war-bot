@@ -11,12 +11,12 @@ def test_points():
 def test_invalid_points(data):
     with pytest.raises(TornError): lowest_price(data)
 def test_auction_page():
-    rows,nxt = parse_page({'auctionhouse':[{'id':1,'item':{'id':2}}], '_metadata':{'links':{'next':'https://api.torn.com/v2/market/auctionhouse?offset=100&key=secret'}}})
+    rows,nxt = parse_page({'auctionhouse':[{'id':1,'timestamp':100,'item':{'id':2}}], '_metadata':{'links':{'prev':'https://api.torn.com/v2/market/auctionhouse?to=100&key=secret'}}})
     assert rows[0][0]==1 and json.loads(rows[0][1])['item']['id']==2
-    assert nxt.endswith('?offset=100')
+    assert nxt.endswith('&to=100') and 'secret' not in nxt
 def test_last_page():
-    assert parse_page({'auctionhouse':[], '_metadata':{'links':{'next':None}}}) == ([],None)
-@pytest.mark.parametrize('data',[{}, {'auctionhouse':[{'id':0}], '_metadata':{'links':{'next':None}}}, {'auctionhouse':[]}])
+    assert parse_page({'auctionhouse':[], '_metadata':{'links':{'prev':None}}}) == ([],None)
+@pytest.mark.parametrize('data',[{}, {'auctionhouse':[{'id':0}], '_metadata':{'links':{'prev':None}}}, {'auctionhouse':[]}])
 def test_invalid_page(data):
     with pytest.raises(TornError): parse_page(data)
 def test_bad_cursor():

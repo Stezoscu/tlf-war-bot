@@ -39,3 +39,5 @@ M-037,0.1.0,Sleepy Bot retirement,P1,Complete,User,User confirmed stopped; volum
 M-038,0.1.1,Points v2 and error codes,P1,In progress,Assistant,Synthetic parser tests pass; live validation pending,
 M-039,0.1.1,Perk lookup and local storage,P2,In progress,Assistant,Casefold lookup; seed coverage unchanged; local import pending,
 M-040,0.1.1,Historical filter and pagination contract,P0,Pending,Assistant,Verify actual API schema before enabling collector,
+M-AUC-RC2,0.1.1,Correct historical pagination and preserve raw records,P1,Implemented; live pending,Assistant,Real API fixtures pass; live ingestion pending,
+M-AUTH-RC2,0.1.1,Suspend rejected credentials,P1,Implemented; unit tested,Assistant,Error 2 blocks subsequent calls in process,

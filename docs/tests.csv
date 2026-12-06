@@ -17,3 +17,4 @@ T-015,0.1.1,Points parser,Valid/invalid fixture handling,Passed
 T-016,0.1.1,Auction parser and cursor,Reject malformed and external links,Passed
 T-017,0.1.1,Perk lookup,Case and whitespace tolerant,Passed
 T-018,0.1.1,Live auction and PostgreSQL transaction,Verify historical filter and resume,Not run
+T-AUC-RC2,0.1.1,Real 100 and older page fixtures; stalled cursor; key rejection,24 tests pass,Passed locally
