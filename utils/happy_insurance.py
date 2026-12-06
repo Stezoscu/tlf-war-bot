@@ -1,3 +1,4 @@
+from constants import data_path
 from constants import get_api_key
 from utils.atomic import atomic_open
 import os
@@ -9,8 +10,8 @@ import discord
 TORN_API_KEY = get_api_key("logs")
 TORN_LOG_URL = f"https://api.torn.com/user/?selections=log&key={TORN_API_KEY}"
 
-HAPPY_INSURANCE_FILE = "/mnt/data/happy_insurance.json"  # last checked timestamp
-HAPPY_INSURANCE_LOG_FILE = "/mnt/data/happy_insurance_log.json"  # all logs
+HAPPY_INSURANCE_FILE = data_path("happy_insurance.json")  # last checked timestamp
+HAPPY_INSURANCE_LOG_FILE = data_path("happy_insurance_log.json")  # all logs
 
 def _initialise_log_file():
     if not os.path.exists(HAPPY_INSURANCE_LOG_FILE):

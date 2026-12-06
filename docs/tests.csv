@@ -13,3 +13,7 @@ T-011,0.1.0,Atomic write interruption,Original preserved,Passed
 T-012,0.1.0,Atomic replacement,New JSON readable,Passed
 T-013,0.1.0,Negative bank balance,Balance retained across initialisation,Passed
 T-014,0.1.0,Runtime import and PostgreSQL,Dependencies and schema available,Blocked locally
+T-015,0.1.1,Points parser,Valid/invalid fixture handling,Passed
+T-016,0.1.1,Auction parser and cursor,Reject malformed and external links,Passed
+T-017,0.1.1,Perk lookup,Case and whitespace tolerant,Passed
+T-018,0.1.1,Live auction and PostgreSQL transaction,Verify historical filter and resume,Not run

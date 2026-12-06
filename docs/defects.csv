@@ -7,3 +7,7 @@ D-005,Repeated alerts,P1,Prior static audit,Open,M-013
 D-006,Timestamp checkpoints,P1,Prior static audit,Open,Financial migration
 D-007,Duplicate requests / key routing,P1,Prior static audit,Open,Architecture
 D-008,Seven-day history,P1,Prior static audit,Open,Market modernisation
+M-API-001,Points API failure,P1,Production RC.1,Candidate fix; live pending,M-038
+M-API-002,Opaque API error,P1,Production RC.1,Numeric code implemented,M-038
+M-ENG-002,Windows source encoding,P2,User retest 7/7,Resolved,M-015
+M-DAT-001,Perk lookup gaps,P2,User reports misses,Partial; dataset unchanged,M-039

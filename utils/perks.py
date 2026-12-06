@@ -9,20 +9,20 @@ def ensure_perks_data():
 
     if not os.path.exists(gear_path):
         try:
-            shutil.copy("seed_data/gear_perks.json", gear_path)
+            shutil.copy(os.path.join(os.path.dirname(__file__), "../seed_data/gear_perks.json"), gear_path)
             print("✅ Copied gear_perks.json to /mnt/data")
         except Exception as e:
             print(f"❌ Failed to copy gear_perks.json: {e}")
 
     if not os.path.exists(job_path):
         try:
-            shutil.copy("seed_data/job_perks_final.json", job_path)
+            shutil.copy(os.path.join(os.path.dirname(__file__), "../seed_data/job_perks_final.json"), job_path)
             print("✅ Copied job_perks_final.json to /mnt/data")
         except Exception as e:
             print(f"❌ Failed to copy job_perks_final.json: {e}")
 
 # Use persistent volume path
-DATA_DIR = "/mnt/data"
+from constants import DATA_DIR
 
 def load_gear_perks():
     path = os.path.join(DATA_DIR, "gear_perks.json")
@@ -52,3 +52,8 @@ def load_job_perks():
 ensure_perks_data()
 GEAR_PERKS = load_gear_perks()
 JOB_PERKS = load_job_perks()
+
+
+def lookup_perk(dataset, name):
+    target = " ".join(name.split()).casefold()
+    return next((v for k,v in dataset.items() if " ".join(k.split()).casefold() == target), None)

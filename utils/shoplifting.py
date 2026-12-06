@@ -1,3 +1,4 @@
+from constants import data_path
 from utils.atomic import atomic_open
 from utils.api import get_json
 import asyncio
@@ -8,7 +9,7 @@ import json
 from discord.ext import tasks
 
 TORN_API_KEY = os.getenv("TORN_API_KEY")
-ALERT_FILE_PATH = "/mnt/data/shoplifting_last_alerted.json"
+ALERT_FILE_PATH = data_path("shoplifting_last_alerted.json")
 
 last_alerted = set()
 last_alert_time = None

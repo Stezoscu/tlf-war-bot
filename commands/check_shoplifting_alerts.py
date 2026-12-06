@@ -1,9 +1,10 @@
+from constants import data_path
 import discord
 from discord import app_commands
 import json
 import os
 
-ALERT_FILE_PATH = "/mnt/data/shoplifting_last_alerted.json"
+ALERT_FILE_PATH = data_path("shoplifting_last_alerted.json")
 
 @app_commands.command(name="check_shoplifting_alerts", description="See which shops have already been alerted.")
 async def check_shoplifting_alerts(interaction: discord.Interaction):

@@ -6,3 +6,5 @@ Shoplifting,/torn/?selections=shoplifting,Pending exact schema verification,http
 Wars,/v2/faction/?selections=wars,Pending exact schema verification,https://www.torn.com/api.html
 Auctions,/v2/market/auctionhouse,Pending exact schema verification,https://www.torn.com/api.html
 Auction detail,/v2/market/{id}/auctionhouselisting,Pending exact schema verification,https://www.torn.com/api.html
+Points v2,/v2/market/pointsmarket,Endpoint documented; payload unverified,https://torn.ing/api-selections
+Historical auctions,/v2/market/auctionhouse,Endpoint confirmed; historical filter and payload unverified,https://www.torn.com/forums.php?p=threads&t=16401584

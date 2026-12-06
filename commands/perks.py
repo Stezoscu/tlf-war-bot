@@ -2,15 +2,15 @@
 
 import discord
 from discord import app_commands
-from io import StringIO
+from io import StringIO, BytesIO
 
 
-from utils.perks import GEAR_PERKS, JOB_PERKS
+from utils.perks import GEAR_PERKS, JOB_PERKS, lookup_perk
 
 @app_commands.command(name="check_gear_perk", description="Get the perk for a specific gear item.")
 @app_commands.describe(gear_name="The name of the gear item")
 async def check_gear_perk(interaction: discord.Interaction, gear_name: str):
-    perk_info = GEAR_PERKS.get(gear_name) or GEAR_PERKS.get(gear_name.lower())
+    perk_info = lookup_perk(GEAR_PERKS, gear_name)
     if perk_info:
         await interaction.response.send_message(f"**{gear_name}** perk: {perk_info}")
     else:
@@ -25,13 +25,13 @@ async def list_gear_perks(interaction: discord.Interaction):
         output.write(f"- {gear}: {perk}\n")
     output.seek(0)
 
-    file = discord.File(fp=output, filename="gear_perks.txt")
+    file = discord.File(fp=BytesIO(output.getvalue().encode("utf-8")), filename="gear_perks.txt")
     await interaction.response.send_message("📄 Full list of gear perks:", file=file)
 
 @app_commands.command(name="check_job_perk", description="Show the perk(s) provided by a specific job.")
 @app_commands.describe(job_name="The name of the job")
 async def check_job_perk(interaction: discord.Interaction, job_name: str):
-    perk_info = JOB_PERKS.get(job_name) or JOB_PERKS.get(job_name.lower())
+    perk_info = lookup_perk(JOB_PERKS, job_name)
     if perk_info:
         await interaction.response.send_message(f"**{job_name}** perk: {perk_info}")
     else:
@@ -51,5 +51,5 @@ async def list_job_perks(interaction: discord.Interaction):
         output.write(f"- {job}: {perk}\n")
     output.seek(0)
 
-    file = discord.File(fp=output, filename="job_perks.txt")
+    file = discord.File(fp=BytesIO(output.getvalue().encode("utf-8")), filename="job_perks.txt")
     await interaction.response.send_message("📄 Full list of job perks:", file=file)

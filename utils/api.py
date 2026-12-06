@@ -46,7 +46,9 @@ class TornClient:
                 if not isinstance(data, dict):
                     raise TornError('Unexpected Torn response')
                 if 'error' in data:
-                    raise TornError('Torn returned an API error')
+                    error = data['error']
+                    code = error.get('code') if isinstance(error, dict) else None
+                    raise TornError(f'Torn API error code {code}' if type(code) is int else 'Torn API error (unknown code)')
         except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
             raise TornError('Torn request failed or timed out') from None
         self.last_success = time.time()

@@ -1,3 +1,4 @@
+from utils.points_market import get_points_price
 from constants import get_api_key
 from utils.atomic import atomic_open
 import os
@@ -36,15 +37,7 @@ async def check_point_market_loop(bot):
         return
 
     try:
-        url = f"https://api.torn.com/market/?selections=pointsmarket&key={api_key}"
-        data = await get_json(url)
-
-        if "pointsmarket" not in data or not data["pointsmarket"]:
-            print("[Error] No pointsmarket data found.")
-            return
-
-        lowest_offer = min(data["pointsmarket"].values(), key=lambda x: x["cost"])
-        price = lowest_offer["cost"]
+        price = await get_points_price()
         log_point_price(price)
 
         channel = discord.utils.get(bot.get_all_channels(), name="trading-alerts")

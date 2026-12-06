@@ -91,16 +91,4 @@ async def post_hourly_point_graph(bot):
         print(f"[Hourly graph error] {e}")
 
 
-async def get_points_price():
-    api_key = get_api_key("points")
-    if not api_key:
-        raise ValueError("Missing TORN_API_KEY")
-
-    url = f"https://api.torn.com/market/?selections=pointsmarket&key={api_key}"
-    data = await get_json(url)
-
-    if "pointsmarket" not in data or not data["pointsmarket"]:
-        raise ValueError("No pointsmarket data found")
-
-    lowest_offer = min(data["pointsmarket"].values(), key=lambda x: x["cost"])
-    return lowest_offer["cost"]
+from utils.points_market import get_points_price

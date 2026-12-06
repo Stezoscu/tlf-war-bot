@@ -1,3 +1,4 @@
+from constants import data_path
 from constants import get_api_key
 from utils.atomic import atomic_open
 import os
@@ -7,7 +8,7 @@ from utils.api import get_json
 TORN_API_KEY = get_api_key("logs")
 TORN_LOG_URL = f"https://api.torn.com/user/?selections=log&key={TORN_API_KEY}"
 
-TRAINS_FILE = "/mnt/data/train_tracker.json"
+TRAINS_FILE = data_path("train_tracker.json")
 
 def initialise_train_file():
     if not os.path.exists(TRAINS_FILE):

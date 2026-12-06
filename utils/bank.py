@@ -1,8 +1,9 @@
+from constants import data_path
 from utils.atomic import atomic_open
 import os
 import json
 
-BANK_FILE = "/mnt/data/bank_of_seb.json"
+BANK_FILE = data_path("bank_of_seb.json")
 
 def initialise_bank_file():
     """Create the bank file if it doesn't exist."""
