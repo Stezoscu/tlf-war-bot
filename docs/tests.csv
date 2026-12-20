@@ -30,3 +30,7 @@ T-PREF3,0.1.2-rc.1,Approved read-only production SQL,Collect v2 baseline,Complet
 T-PG18,0.1.2-rc.1,PostgreSQL 18.7 full suite,82 tests including 20 integration tests,82 passed - 15 warnings - 26.86s
 T-SCALE18,0.1.2-rc.1,Synthetic 599240 rows and 6054 pages,Preserve row digest fingerprints and checkpoint on upgrade rerun and bootstrap,Passed on disposable 18.7 - no production copy
 T-RESTORE18,0.1.2-rc.1,Independent dump and restore,Compare against backup-time baseline,Deferred by owner - no archive or restore
+T-A13,0.1.3-rc.1,Normalisation queue and recovery,Resume and deduplicate late IDs with transactional rollback,Passed PostgreSQL 18.7
+T-C13,0.1.3-rc.1,Four command callbacks and typed queries,Combined filters sales exclusions stats charts privacy CSV and bounds,Passed offline
+T-S13,0.1.3-rc.1,Synthetic 599240 single-bonus sales,Measure batch processing and typed query performance,1499 batches in 74.9 seconds excluding pacing
+T-R13,0.1.3-rc.1,Complete suite with disposable PostgreSQL 18.7,All original 82 and 30 additions,112 passed - 15 dependency warnings

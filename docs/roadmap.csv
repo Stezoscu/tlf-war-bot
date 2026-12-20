@@ -2,7 +2,8 @@ Release,Objective,Exit criteria,Status
 0.0.0,Legacy recovery,Backup and command checks,In progress
 0.1.0,"Stabilisation, architecture and PostgreSQL",Migrations and account-aware API client tested,In progress
 0.1.1,Historical auctions,Idempotent backfill and coverage metrics,Implemented - production completion reported
-0.1.2,Ongoing auctions,Freshness and deduplication validated,RC.1 locally tested - production pending
+0.1.2,Ongoing auctions,Freshness and deduplication validated,Deployed - recovery observed
+0.1.3,Historical auction intelligence,Search statistics history and coverage validated,Local candidate
 0.2.0,Market modernisation,Shared observations and threshold alerts,Planned
 0.3.0,Valuation,Holdout accuracy and confidence calibrated,Planned
 0.4.0,Trading intelligence,Net margin and liquidity alerts validated,Planned

@@ -1,14 +1,16 @@
 # Project state — 20 December 2026
 
-0.1.2-rc.1 is ready for review for a disabled deployment. No commit, push, configuration change, production migration or activation has occurred. REL-029 and REL-030 were accepted locally. The owner deferred database backup and restoration. There is no independently verified restore point. The earlier read-only snapshot below is the reference, not a backup-time baseline. See [release operations](DEPLOYMENT.md).
+0.1.3-rc.1 is local and awaiting review. No production access during development. 112 tests passed on PostgreSQL 18.7 including the prior 82. Historical auction search, filtered statistics, equipment UID history, collector status and background schema 4 normalisation are implemented. See README for limits. In a separate local synthetic rehearsal 599240 rows with one bonus each took 1499 batches and 74.9 seconds excluding pacing, roughly 7.5 minutes including configured delays. Derived facts, bonus rows, terms and indexes totalled about 273 MiB. These figures are workload-specific, not Railway guarantees.
 
-## Local release evidence
+0.1.2-rc.1 (fb6fbe7) deployed successfully with schema 3. Discord connected and synced 29 commands. Historical counts and checkpoints matched preflight before activation. After activation the first two pages inserted 199 auctions with one duplicate and no recorded failures. Recovery was in progress at last observation. Completion, restart and sustained monitoring remain unverified. The owner deferred database backup and restoration. There is no independently verified restore point. The earlier read-only snapshot below is the reference, not a backup-time baseline. See [release operations](DEPLOYMENT.md).
+
+## Previous release evidence (0.1.2-rc.1)
 
 The official EDB Windows x64 18.7-4 binaries archive matched SHA-256 c9bf7cec5fc3943bd89a3212db22d23394b1b14fa021432395bd1cbd05e77347. Extracted bin, lib and share under %LOCALAPPDATA%\TornMarket\PostgreSQL-18.7\pgsql. No permanent service or system PATH change. pg_dump, pg_restore, psql, initdb, postgres and pg_ctl report 18.7. PostgreSQL 17.12 and .venv-market remain available.
 
 All 82 tests passed on PostgreSQL 18.7 using Python 3.12.10, including 20 database tests (15 dependency warnings, 26.86s). A separate disposable synthetic v2 rehearsal used 599240 rows, 14 old timestamps and 6054 fingerprints. Migration to v3, rerun and approved anchor bootstrap preserved the row count and aggregate row digest, all fingerprints and the historical checkpoint. The first local migration took 0.031s. This was synthetic, with no real payload, backup or restore validation. The temporary cluster was removed.
 
-## Authorised production snapshot at 19:47:49 UTC
+## Prior schema 2 snapshot at 19:47:49 UTC before deployment
 
 The reviewed auction_preflight.sql ran once on balanced-elegance / production / Postgres via Railway SSH. The read-only transaction reported on and completed. The application source matched Stezoscu/tlf-war-bot. PostgreSQL 18.7, schema versions 1 and 2, 599240 raw rows, 6054 pages and fingerprints, 605307 returned observations including overlaps. Historical state was complete with no recorded error. The last checkpoint update was 8 December 22:09:44 UTC, earlier than the reported 11 December status date. Primary-key B-trees only on the four inspected tables. One client at snapshot out of 100 server slots, three reserved for superusers.
 

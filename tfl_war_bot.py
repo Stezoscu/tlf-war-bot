@@ -34,6 +34,8 @@ from utils.api import client
 from utils.database import initialise
 from utils.auctions import collect
 from utils.auction_live import Worker
+from utils.auction_analysis import run as run_analysis
+from commands.auctions import COMMANDS as auction_commands
 
 VERSION = Path(__file__).with_name("VERSION").read_text(encoding="utf-8").strip()
 
@@ -45,14 +47,20 @@ class MarketBot(commands.Bot):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.live = Worker()
+        self.analysis_task = None
 
     async def setup_hook(self):
         self.pool = await initialise()
         if self.pool and os.getenv("AUCTION_BACKFILL_ENABLED") == "1":
             self.auction_task = asyncio.create_task(collect(self.pool))
         self.live.start(self.pool)
+        if self.pool and not self.analysis_task:
+            self.analysis_task = asyncio.create_task(run_analysis(self.pool))
 
     async def close(self):
+        if self.analysis_task:
+            self.analysis_task.cancel()
+            await asyncio.gather(self.analysis_task, return_exceptions=True)
         await self.live.close()
         if self.auction_task:
             self.auction_task.cancel()
@@ -138,6 +146,8 @@ async def on_ready():
         # 💥 One-time force clear existing commands to ensure freshness
         
         bot.tree.add_command(health, guild=guild)
+        for command in auction_commands:
+            bot.tree.add_command(command, guild=guild)
         synced = await bot.tree.sync(guild=guild)
         print(f"🔁 Force-synced {len(synced)} commands to guild {guild.id}")
 

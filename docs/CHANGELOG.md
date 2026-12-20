@@ -20,5 +20,8 @@ Atomic legacy writes, purpose-specific credentials with fallback, retained price
 ## 0.1.2-rc.1 — 2026-12-20
 - Added disabled-by-default continuous completed-auction ingestion with approved bootstrap, resumable overlap and separate daily reconciliation.
 - Added schema v3 state and anomaly storage, strict terminal validation, bounded retries, version-backed worker health and read-only diagnostics.
-- Preserved historical state and legacy commands. REL-029 requires durable ID and timestamp witnesses. REL-030 separates response, validation and scan times. 82 tests passed. Production v2 preflight read only. No deployment or live collector validation.
+- Preserved historical state and legacy commands. REL-029 requires durable ID and timestamp witnesses. REL-030 separates response, validation and scan times. 82 tests passed. Deployed fb6fbe7 with schema 3 and observed recovery progress after activation.
 - Approved historical boundaries documented. PostgreSQL 18.7 passed the suite and a synthetic historical-scale upgrade. The owner deferred independent backup and restoration.
+
+## 0.1.3-rc.1 — 2026-12-20
+- Added local historical sale search and CSV, filtered descriptive statistics and charts, equipment history and collection status. Additive schema 4 normalises raw records in resumable batches and queues newly inserted IDs. No new Torn requests. Pending review and deployment.

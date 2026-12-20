@@ -18,7 +18,7 @@ M-016,0.1.0,Package patch,P1,In progress,Assistant,rc.1 packaged for local valid
 M-017,0.1.0,Production validation,P1,Partial,User,Production startup and health passed; points failed; other commands partial,M-006
 M-018,0.1.0,Architecture and PostgreSQL,P1,Partial,Assistant,RC.1 health reported good; schema v2 not live tested,Prior release gate
 M-019,0.1.1,Historical auctions,P1,Production checkpoint verified,Assistant,599240 rows and 6054 pages confirmed - completeness unproven,Prior release gate
-M-020,0.1.2,Ongoing auctions,P1,Locally tested - live pending,Assistant,Freshness and deduplication validated,Prior release gate
+M-020,0.1.2,Ongoing auctions,P1,Deployed - recovery observed,Assistant,Freshness and deduplication validated,Prior release gate
 M-021,0.2.0,Market modernisation,P1,Pending,Assistant,Shared observations and threshold alerts,Prior release gate
 M-022,0.3.0,Valuation,P1,Pending,Assistant,Holdout accuracy and confidence calibrated,Prior release gate
 M-023,0.4.0,Trading intelligence,P1,Pending,Assistant,Net margin and liquidity alerts validated,Prior release gate
@@ -41,3 +41,6 @@ M-039,0.1.1,Perk lookup and local storage,P2,In progress,Assistant,Casefold look
 M-040,0.1.1,Historical filter and pagination contract,P0,Partial,Assistant,85 exact production fixture matches and boundary approved - continuous live contract validation pending,
 M-AUC-RC2,0.1.1,Correct historical pagination and preserve raw records,P1,Implemented; live pending,Assistant,Real API fixtures pass; live ingestion pending,
 M-AUTH-RC2,0.1.1,Suspend rejected credentials,P1,Implemented; unit tested,Assistant,Error 2 blocks subsequent calls in process,
+M-041,0.1.3,Historical normalisation and incremental queue,P1,Locally tested,Assistant,Resumable batches and duplicate protection,M-020
+M-042,0.1.3,Historical search stats UID history and status,P1,Locally tested,Assistant,Bounded filters and private exports,M-041
+M-043,0.1.3,Production indexing and command validation,P1,Pending review,Assistant,Monitor queue and collector alongside Discord smoke tests,M-042

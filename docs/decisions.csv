@@ -22,3 +22,7 @@ D-15,Defer legacy fixes,Track in defects.csv,Approved for 0.1.2-rc.1 design
 D-16,Separate production approval,No production access in local work,Approved for 0.1.2-rc.1 design
 D-17,Restart and monitor 24h minimum,Validate operational recovery,Approved for 0.1.2-rc.1 design
 D-18,Defer independent database backup and restore,Owner prioritised bot progress before deployment review,Deferred - residual risk recorded
+D-19,Background schema 4 facts and ordered bonus rows,Separate bounded analytics from raw evidence,Implemented locally
+D-20,Insert transition table queues new IDs,Handle late low IDs and keep raw trigger limited to IDs,Implemented locally
+D-21,Require positive buyer ID price and bids,Conservative sales selection may omit anonymous sales,Implemented locally
+D-22,Cap stats at 10000 recent matches and CSV at 500,Disclose truncation and bound transfer,Implemented locally

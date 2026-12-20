@@ -9,3 +9,4 @@ Auction detail,/v2/market/{id}/auctionhouselisting,Pending exact schema verifica
 Points v2,/v2/market/pointsmarket,Parser tested - T1 restoration reported,https://torn.ing/api-selections
 Historical auctions,/v2/market/auctionhouse,Endpoint confirmed; complete DESC prev verified with fixtures - live check pending,https://www.torn.com/forums.php?p=threads&t=16401584
 Continuous auctions,/v2/market/auctionhouse,Same complete/100/DESC contract - recovery simulated,utils/auction_live.py
+Historical sale analytics,Local PostgreSQL only,No new Torn API requests,utils/auction_queries.py
