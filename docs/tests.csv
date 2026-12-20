@@ -18,3 +18,15 @@ T-016,0.1.1,Auction parser and cursor,Reject malformed and external links,Passed
 T-017,0.1.1,Perk lookup,Case and whitespace tolerant,Passed
 T-018,0.1.1,Live auction and PostgreSQL transaction,Verify historical filter and resume,Not run
 T-AUC-RC2,0.1.1,Real 100 and older page fixtures; stalled cursor; key rejection,24 tests pass,Passed locally
+T-LIVE3,0.1.2-rc.1,Scheduling activation transport and malformed pagination,Bounded retry and safe failure,Passed locally
+T-PG3,0.1.2-rc.1,Disposable PostgreSQL 17 migration rollback recovery and SQL,Independent durable state and preserved history,20 passed locally
+T-SUITE3,0.1.2-rc.1,Full suite including original 24,All pass,82 passed locally - 15 dependency warnings
+T-OPS3,0.1.2-rc.1,Production recovery restart and observation,At least 24h after recovery,Not authorised or run
+T-SQL3,0.1.2-rc.1,Read-only preflight plan and timestamp samples,One raw scan and 14 synthetic old candidates,Passed on disposable PostgreSQL 17
+T-GAP3,0.1.2-rc.1,Separate probe with anchor at T and only newer row plus T-3601 and null prev,Hold coverage when known anchor missing,Originally failed - now passed in permanent PostgreSQL regression
+T-WIT3,0.1.2-rc.1,Multi-witness rotation ties conflict rollback restart and reconciliation,All expected pairs verified before promotion,Passed locally
+T-HEALTH3,0.1.2-rc.1,Repeated invalid pages and HTTP errors,Response advances without refreshing valid page or coverage,Passed locally
+T-PREF3,0.1.2-rc.1,Approved read-only production SQL,Collect v2 baseline,Completed 2026-12-20 UTC - see PROJECT_STATE.md
+T-PG18,0.1.2-rc.1,PostgreSQL 18.7 full suite,82 tests including 20 integration tests,82 passed - 15 warnings - 26.86s
+T-SCALE18,0.1.2-rc.1,Synthetic 599240 rows and 6054 pages,Preserve row digest fingerprints and checkpoint on upgrade rerun and bootstrap,Passed on disposable 18.7 - no production copy
+T-RESTORE18,0.1.2-rc.1,Independent dump and restore,Compare against backup-time baseline,Deferred by owner - no archive or restore

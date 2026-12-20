@@ -1,15 +1,15 @@
 File,Observed,Backup,Validation
-/mnt/data/bank_of_seb.json,Present,Pending,Pending
-/mnt/data/combined_tracked_items.json,Present,Pending,Pending
-/mnt/data/company_trains.json,Present,Pending,Pending
-/mnt/data/happy_insurance.json,Present,Pending,Pending
-/mnt/data/happy_insurance_log.json,Present,Pending,Pending
-/mnt/data/train_tracker.json,Present,Pending,Pending
-/mnt/data/item_price_history.json,Present,Pending,Pending
-/mnt/data/point_price_history.json,Present,Pending,Pending
-/mnt/data/point_thresholds.json,Present,Pending,Pending
-/mnt/data/tracked_items.json,Present,Pending,Pending
-/mnt/data/shoplifting_last_alerted.json,Present,Pending,Pending
-/mnt/data/item_thresholds.json,Present,Pending,Pending
-/mnt/data/gear_perks.json,Present,Pending,Pending
-/mnt/data/job_perks_final.json,Present,Pending,Pending
+/mnt/data/bank_of_seb.json,Previously reported,Same-volume archive reported - independent pending,Pending
+/mnt/data/combined_tracked_items.json,Previously reported,Same-volume archive reported - independent pending,Pending
+/mnt/data/company_trains.json,Previously reported,Same-volume archive reported - independent pending,Pending
+/mnt/data/happy_insurance.json,Previously reported,Same-volume archive reported - independent pending,Pending
+/mnt/data/happy_insurance_log.json,Previously reported,Same-volume archive reported - independent pending,Pending
+/mnt/data/train_tracker.json,Previously reported,Same-volume archive reported - independent pending,Pending
+/mnt/data/item_price_history.json,Previously reported,Same-volume archive reported - independent pending,Pending
+/mnt/data/point_price_history.json,Previously reported,Same-volume archive reported - independent pending,Pending
+/mnt/data/point_thresholds.json,Previously reported,Same-volume archive reported - independent pending,Pending
+/mnt/data/tracked_items.json,Previously reported,Same-volume archive reported - independent pending,Pending
+/mnt/data/shoplifting_last_alerted.json,Previously reported,Same-volume archive reported - independent pending,Pending
+/mnt/data/item_thresholds.json,Previously reported,Same-volume archive reported - independent pending,Pending
+/mnt/data/gear_perks.json,Previously reported,Same-volume archive reported - independent pending,Pending
+/mnt/data/job_perks_final.json,Previously reported,Same-volume archive reported - independent pending,Pending

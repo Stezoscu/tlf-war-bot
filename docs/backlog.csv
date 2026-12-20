@@ -17,8 +17,8 @@ M-015,0.1.0,Regression tests,P1,Partial,Assistant,7/7 Windows tests and import p
 M-016,0.1.0,Package patch,P1,In progress,Assistant,rc.1 packaged for local validation,M-008–M-015
 M-017,0.1.0,Production validation,P1,Partial,User,Production startup and health passed; points failed; other commands partial,M-006
 M-018,0.1.0,Architecture and PostgreSQL,P1,Partial,Assistant,RC.1 health reported good; schema v2 not live tested,Prior release gate
-M-019,0.1.1,Historical auctions,P1,In progress,Assistant,Raw storage and transactional cursor implemented; disabled pending live contract verification,Prior release gate
-M-020,0.1.2,Ongoing auctions,P1,Pending,Assistant,Freshness and deduplication validated,Prior release gate
+M-019,0.1.1,Historical auctions,P1,Production checkpoint verified,Assistant,599240 rows and 6054 pages confirmed - completeness unproven,Prior release gate
+M-020,0.1.2,Ongoing auctions,P1,Locally tested - live pending,Assistant,Freshness and deduplication validated,Prior release gate
 M-021,0.2.0,Market modernisation,P1,Pending,Assistant,Shared observations and threshold alerts,Prior release gate
 M-022,0.3.0,Valuation,P1,Pending,Assistant,Holdout accuracy and confidence calibrated,Prior release gate
 M-023,0.4.0,Trading intelligence,P1,Pending,Assistant,Net margin and liquidity alerts validated,Prior release gate
@@ -28,7 +28,7 @@ M-026,1.0.0,Production validation,P1,Pending,Assistant,All agreed gates passed,P
 M-027,0.1.0,API schema verification,P1,Pending,Assistant,"Official endpoints, permissions, pagination documented",Prior release gate
 M-028,0.1.0,Account budget and cache isolation,P1,In progress,Assistant,No cross-user cache or per-key budget assumption,Prior release gate
 M-029,0.1.1,Raw auction retention,P1,In progress,Assistant,Raw storage and transactional cursor implemented; disabled pending live contract verification,Prior release gate
-M-030,0.1.2,Auction freshness,P1,Pending,Assistant,Expose cache delay and stale observations,Prior release gate
+M-030,0.1.2,Auction freshness,P1,Locally tested - live pending,Assistant,Expose cache delay and stale observations,Prior release gate
 M-031,0.3.0,Comparable sales model,P1,Pending,Assistant,Time-aware validation and sparse-data fallback,Prior release gate
 M-032,0.4.0,Bid guidance,P1,Pending,Assistant,No automated bids; fees and uncertainty included,Prior release gate
 M-033,0.5.0,Bank opening balances,P1,Pending,Assistant,No invented transactions; exact reconciliation,Prior release gate
@@ -36,8 +36,8 @@ M-034,0.5.0,Insurance and train replay,P1,Pending,Assistant,Idempotent log proce
 M-035,0.6.0,War predictor cutover,P1,Pending,Assistant,Faction replacement validated before removal,Prior release gate
 M-036,0.6.0,Miscellaneous migration,P1,Pending,Assistant,Coach replacement validated before removal,Prior release gate
 M-037,0.1.0,Sleepy Bot retirement,P1,Complete,User,User confirmed stopped; volume contents not verified,
-M-038,0.1.1,Points v2 and error codes,P1,In progress,Assistant,Synthetic parser tests pass; live validation pending,
+M-038,0.1.1,Points v2 and error codes,P1,In progress,Assistant,Parser tested; T1 restoration reported,
 M-039,0.1.1,Perk lookup and local storage,P2,In progress,Assistant,Casefold lookup; seed coverage unchanged; local import pending,
-M-040,0.1.1,Historical filter and pagination contract,P0,Pending,Assistant,Verify actual API schema before enabling collector,
+M-040,0.1.1,Historical filter and pagination contract,P0,Partial,Assistant,85 exact production fixture matches and boundary approved - continuous live contract validation pending,
 M-AUC-RC2,0.1.1,Correct historical pagination and preserve raw records,P1,Implemented; live pending,Assistant,Real API fixtures pass; live ingestion pending,
 M-AUTH-RC2,0.1.1,Suspend rejected credentials,P1,Implemented; unit tested,Assistant,Error 2 blocks subsequent calls in process,

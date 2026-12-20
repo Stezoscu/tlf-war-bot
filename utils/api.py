@@ -8,6 +8,10 @@ import aiohttp
 class TornError(RuntimeError):
     pass
 
+class TornResponseError(TornError):
+    """A response arrived, but its status or body was unusable."""
+
+
 class TornClient:
     def __init__(self, limit=30):
         self.limit = limit
@@ -46,16 +50,19 @@ class TornClient:
         try:
             async with self.session.get('https://api.torn.com'+parts.path, params=params, allow_redirects=False) as response:
                 if response.status != 200:
-                    raise TornError(f'Torn HTTP status {response.status}')
-                data = await response.json(content_type=None)
+                    raise TornResponseError(f'Torn HTTP status {response.status}')
+                try:
+                    data = await response.json(content_type=None)
+                except (ValueError, aiohttp.ClientPayloadError):
+                    raise TornResponseError('Invalid Torn response body') from None
                 if not isinstance(data, dict):
-                    raise TornError('Unexpected Torn response')
+                    raise TornResponseError('Unexpected Torn response')
                 if 'error' in data:
                     error = data['error']
                     code = error.get('code') if isinstance(error, dict) else None
                     if code == 2:
                         self.rejected_keys.add(params['key'])
-                    raise TornError(f'Torn API error code {code}' if type(code) is int else 'Torn API error (unknown code)')
+                    raise TornResponseError(f'Torn API error code {code}' if type(code) is int else 'Torn API error (unknown code)')
         except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
             raise TornError('Torn request failed or timed out') from None
         self.last_success = time.time()

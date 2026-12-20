@@ -1,6 +1,9 @@
-import os
-import discord
 import asyncio
+import os
+import time
+from pathlib import Path
+
+import discord
 from discord.ext import commands
 from constants import GUILD_ID, ITEM_THRESHOLD_FILE
 
@@ -30,16 +33,27 @@ intents.message_content = True
 from utils.api import client
 from utils.database import initialise
 from utils.auctions import collect
-import time
+from utils.auction_live import Worker
+
+VERSION = Path(__file__).with_name("VERSION").read_text(encoding="utf-8").strip()
+
 
 class MarketBot(commands.Bot):
     pool = None
     auction_task = None
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.live = Worker()
+
     async def setup_hook(self):
         self.pool = await initialise()
         if self.pool and os.getenv("AUCTION_BACKFILL_ENABLED") == "1":
             self.auction_task = asyncio.create_task(collect(self.pool))
+        self.live.start(self.pool)
+
     async def close(self):
+        await self.live.close()
         if self.auction_task:
             self.auction_task.cancel()
             await asyncio.gather(self.auction_task, return_exceptions=True)
@@ -68,13 +82,18 @@ async def health(interaction: discord.Interaction):
         try:
             async with bot.pool.acquire(timeout=5) as conn:
                 state = await conn.fetchrow("SELECT pages, complete, last_error FROM auction_backfill WHERE id=1")
-                count = await conn.fetchval("SELECT count(*) FROM auction_raw")
-            auction = f"{count} unique rows / {state['pages']} pages; " + ("complete" if state['complete'] else "enabled" if os.getenv("AUCTION_BACKFILL_ENABLED") == "1" else "disabled")
-            if state['last_error']: auction += "; " + state['last_error']
+                rows = await conn.fetch("SELECT * FROM auction_live_state ORDER BY stream")
+            auction = f"Historical {state['pages']} pages; " + ("complete" if state['complete'] else "enabled" if os.getenv("AUCTION_BACKFILL_ENABLED") == "1" else "disabled")
+            if state['last_error']:
+                auction += " | historical error recorded"
+            auction += "\n" + bot.live.health(rows)
         except Exception:
             auction = "Unavailable"
     age = "No successful request" if client.last_success is None else f"{int(time.time()-client.last_success)} seconds ago"
-    await interaction.followup.send(f"Market Intelligence v0.1.1-rc.2 | PostgreSQL: {db} | Last Torn success: {age} | Suspended credentials: {len(client.rejected_keys)} | Auctions: {auction}", ephemeral=True)
+    await interaction.followup.send(
+        f"Market Intelligence v{VERSION} | PostgreSQL: {db} | Last Torn success: {age}\n"
+        f"Suspended credentials: {len(client.rejected_keys)} | {bot.live.summary()}\n"
+        f"Auctions: {auction}", ephemeral=True)
 
 
 
@@ -141,7 +160,7 @@ async def on_ready():
         monitor_shoplifting.start(bot)
 
         started = True
-        print(f"Market Intelligence v0.1.1-rc.2 ready as {bot.user}")
+        print(f"Market Intelligence v{VERSION} ready as {bot.user}")
        
 
 

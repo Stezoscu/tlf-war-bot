@@ -1,9 +1,193 @@
-# v0.1.1-rc.1 controlled validation
-Base: deployed d7c5bb0 (RC.1 archive plus Windows test fix). Keep existing volume and DATABASE_URL. Copy extracted files over the clone on main after git pull --ff-only. Reuse .venv-market. Run pytest -q and import check with its Python. Check git diff --check and staged files before committing. No secrets or local data. Push main only after checks pass. Rollback via previous Railway deployment and revert release commit; additive database tables can remain. Never delete volumes.
+# Release operations for 0.1.2-rc.1
 
-Auction collector is OFF by default. Do not set AUCTION_BACKFILL_ENABLED=1 until actual historical-only query, response fields and pagination have been verified. AUCTION_HISTORY_QUERY must contain the verified historical-only filter (no API key). Optional TORN_API_KEY_AUCTIONS falls back to item key. Collector requests at most one page per 30 seconds, shared 30/min process budget. Failed pages retry after five minutes without advancing checkpoint. Raw payloads are not verified sales; no valuation use until status, final price and coverage verified. Completion means pagination ended, not proof of full historical coverage. /health reports row/page count and last error. Existing legacy JSON stays on /mnt/data; MARKET_DATA_DIR override is optional, Windows defaults to .local-data.
+Local candidate only. Obtain explicit approvals separately for production access, deployment and activation. A push to main reportedly auto-deploys the Railway service endearing-reprieve. The application entry point is tfl_war_bot.py (Robot Stez). Preserve chess-volume at /mnt/data and postgres-volume on Postgres. Verify service names and mounts before acting. No additional service is required.
 
-Production checks: /health, /check_points_price, /check_gear_perk with Burn, /check_job_perk with Candle Shop, list commands, bank balance, background logs. Capture sanitized API error code if points fails. No live API or PostgreSQL integration test was possible in build environment.
+## Process environment
 
-## RC.2 override
-Historical filter is now fixed in code: cat=complete, limit=100, sort=DESC. AUCTION_HISTORY_QUERY is no longer needed. Keep collector disabled for initial deployment. Verify auction_backfill has pages=0 and complete=false before enabling (if not, investigate existing checkpoint; do not reset blindly). Set AUCTION_BACKFILL_ENABLED=1 and redeploy. Monitor /health and logs; query auction_raw count and auction_backfill state. Inclusive overlaps are intentional. A stalled timestamp is flagged and retried without advancing; full historical coverage is not guaranteed. Invalid key code 2 suspends that key in-process until restart; already in-flight calls may finish. No live database integration test performed. Disable collector and redeploy if problems occur.
+See [.env.example](../.env.example). Do not place live values in Git, tickets or logs. Variables are read from the process at startup. Omit unset variables, especially MARKET_DATA_DIR.
+
+| Variable | Purpose or default |
+|---|---|
+| BOT_TOKEN | Discord login |
+| FACTION_ID | Faction for war prediction |
+| DATABASE_URL | Existing PostgreSQL connection. Omission disables PostgreSQL and both auction workers |
+| MARKET_DATA_DIR | /mnt/data on Railway, .local-data on Windows |
+| TORN_API_KEY | Existing default fallback and shoplifting |
+| TORN_API_KEY_T1 | Points |
+| TORN_API_KEY_B1 | Item prices |
+| TORN_API_KEY_S1 | Logs |
+| TORN_API_KEY_V1 | Wars |
+| TORN_API_KEY_AUCTIONS | Prefer a dedicated key. Falls back to items then default |
+| AUCTION_BACKFILL_ENABLED | 0 by default. Preserve existing setting. Only 1 enables historical collection |
+| AUCTION_CONTINUOUS_ENABLED | 0 by default. Only 1 enables the independent worker |
+| AUCTION_EARLIEST | Required for continuous collection. Operator-approved earliest plausible Unix second inclusive |
+| AUCTION_ANCHOR_ID | Approved positive historical auction ID for first bootstrap |
+| AUCTION_ANCHOR_TS | Matching approved Unix second for first bootstrap |
+| AUCTION_POLL | 60 seconds after a normal completed scan |
+| AUCTION_PAGE | 30 seconds minimum spacing for recovery and reconciliation pages |
+| AUCTION_OVERLAP | 3600 seconds before previous trusted timestamp |
+| AUCTION_LOOKBACK | 172800 seconds for deeper reconciliation |
+| AUCTION_RECONCILE | 86400 seconds after successful reconciliation |
+| AUCTION_RETRY | 60 seconds first retry, then exponential |
+| AUCTION_RETRY_MAX | 300 seconds cap |
+| AUCTION_WARN | 3 consecutive failures |
+| AUCTION_STALE | 300 seconds since the last validated primary page |
+| AUCTION_FUTURE | 60 seconds clock-skew tolerance, maximum 300 |
+
+Timings and warning count are positive decimal integers up to 31536000. Empty timing values use defaults. Page, poll and initial retry must be at least 30. Retry cap must cover initial retry, lookback must cover overlap, and reconciliation interval and stale threshold must each cover poll. Invalid settings stop the continuous worker and appear in health. IDs must fit positive signed bigint. Unix settings must not exceed 253402300799. Zero or empty anchor fields mean unset. Stored state takes precedence after first bootstrap. Keep earliest unchanged during recovery. No API launch date is assumed. Future tolerance is for clock skew only. Trusted coverage cannot advance past the local scan time. The fixed page limit is 100. Overlap and reconciliation are operational assumptions, with no guarantee of source publication delay.
+
+## Approved boundaries and release gates
+
+The verified project is balanced-elegance, production, application endearing-reprieve, database Postgres. See the [verified snapshot and test evidence](PROJECT_STATE.md). The owner deferred backup and restore. No independent PostgreSQL recovery point has been demonstrated. Approval for a disabled deployment must account for this risk. Rolling back the application cannot restore lost data.
+
+Keep continuous collection off during the first deployment. Preserve all credential routing, volume mounts, DATABASE_URL, AUCTION_BACKFILL_ENABLED and other legacy variables. Before pushing, confirm the flag is unset or 0 on the target service. Stop if it is 1. The following are the approved bootstrap values. All other operational defaults remain as in [.env.example](../.env.example).
+
+```dotenv
+AUCTION_CONTINUOUS_ENABLED=0
+AUCTION_EARLIEST=1357916218
+AUCTION_ANCHOR_ID=597130
+AUCTION_ANCHOR_TS=1796566925
+```
+
+Set the three boundary variables before activation. First floor 1796563325. Preserve the fourteen earlier rows and exclude them from time-based analysis. If the checkpoint or historical evidence has changed materially since preflight, pause for review. Verify session-preserving connections for advisory locks. No increase to the 30 per minute process budget.
+
+## Exact release manifest and proposed commands
+
+After explicit approval only. Confirm main is based on the reviewed d3d94fa and the index is empty. Review new files as well as the tracked diff. Stop on any unexpected path, secret, changed base, failed check or unrelated staged change.
+
+```powershell
+$releaseFiles = @(
+    '.env.example'
+    '.gitignore'
+    'AGENTS.md'
+    'README.md'
+    'VERSION'
+    'docs/ARCHITECTURE.md'
+    'docs/CHANGELOG.md'
+    'docs/DEPLOYMENT.md'
+    'docs/PROJECT_STATE.md'
+    'docs/api_register.csv'
+    'docs/auction_preflight.sql'
+    'docs/backlog.csv'
+    'docs/data_migration.csv'
+    'docs/decisions.csv'
+    'docs/defects.csv'
+    'docs/features.csv'
+    'docs/release_history.csv'
+    'docs/roadmap.csv'
+    'docs/tests.csv'
+    'tests/conftest.py'
+    'tests/test_auction_continuous.py'
+    'tests/test_auction_database.py'
+    'tfl_war_bot.py'
+    'utils/api.py'
+    'utils/auction_live.py'
+    'utils/auctions.py'
+    'utils/database.py'
+)
+git status --short --branch
+git diff --check
+git add -- $releaseFiles
+git diff --cached --check
+git diff --cached --name-only
+git diff --cached
+```
+
+After checking all 27 paths and the complete staged content, the proposed commit command is:
+
+```powershell
+git commit -m "feat: add resumable completed-auction collection and verified coverage for 0.1.2-rc.1" -- $releaseFiles
+```
+
+A separate approved `git push origin main` triggers Railway deployment. Do not force push. Verify the deployed commit matches the reviewed local commit.
+
+## Owner-run preflight in VS Code (only after separate approval)
+
+Verify the project ID, environment and database service in Railway. Use an existing authorised read-only connection if available. No new roles, proxies or variable changes are authorised. Railway CLI 5.81.1 supports SSH but lacks the newer read-only option. If the existing account may use that route, open a fresh PowerShell terminal at the repository root. Substitute the confirmed project ID and environment. Stop if the CLI requests setup or the target differs.
+
+```powershell
+$env:Path = (Join-Path $env:LOCALAPPDATA 'TornMarket\PostgreSQL-18.7\pgsql\bin') + ';' + $env:Path
+$env:PGOPTIONS = '-c default_transaction_read_only=on'
+$projectId = Read-Host 'Confirmed Railway project ID'
+railway.cmd connect Postgres --project $projectId --environment production --ssh
+```
+
+Use the following in psql. If the working directory differs, supply the absolute SQL path with forward slashes. Quit on any error. Never share the connection banner, environment, credentials or URLs.
+
+```text
+\set ON_ERROR_STOP on
+\pset pager off
+\i 'docs/auction_preflight.sql'
+\q
+```
+
+Close the terminal afterwards. Verify read_only is on and the transaction reached COMMIT. The script sets transaction-local timeouts only. Check totals against sample limits (100 exceptions, 50 oldest, 100 most recent). A null below_approved_minimum means the cutoff is undecided. Compare ranks 14 and 15 and nearby gaps with the source data. Candidate timestamps and gap size alone do not establish validity or continuous coverage. Obtain approval for any revised query. Database size is distinct from volume usage and available capacity.
+
+## Deferred independent backup (separate future approval required)
+
+After separate backup approval, use a server-compatible pg_dump in custom format against the confirmed database via an approved secure connection. Keep the compressed archive on encrypted storage outside Railway, the repository and synced folders. Keep credentials out of command lines and transcripts. Verify exit status, archive listing and SHA-256. Restore to an empty isolated database, compare preflight counts, historical state and representative IDs, then record restore evidence. A Railway snapshot is complementary. Do not restore over production.
+
+### Proposed commands for the approved operator only
+
+Production was PostgreSQL 18.7 at preflight. Use compatible 18.x binaries, an approved secure libpq service profile (illustrative name below), an encrypted local directory outside OneDrive, and an independently provisioned empty disposable PostgreSQL 18 cluster. No backup profile, encrypted destination or restore cluster has been provisioned. Verify encryption and restrict access before writing an archive. Confirm the source profile and the destination cluster's loopback port, data directory and owner in advance. Never use a forwarded production port for restoration. Use a clean terminal without inherited production connection settings. The archive covers the database, not global roles or the legacy volume.
+
+```powershell
+$bin = Join-Path $env:LOCALAPPDATA 'TornMarket\PostgreSQL-18.7\pgsql\bin'
+$archive = Join-Path $env:LOCALAPPDATA ("TornMarket\Backups\auctions-{0}.dump" -f (Get-Date -Format yyyyMMdd-HHmmss))
+& "$bin\pg_dump.exe" --dbname='service=torn_backup' --format=custom --file=$archive --lock-wait-timeout=5s
+if ($LASTEXITCODE) { throw 'Dump failed' }
+& "$bin\pg_restore.exe" --list $archive | Out-Null
+if ($LASTEXITCODE) { throw 'Archive unreadable' }
+Get-FileHash -LiteralPath $archive -Algorithm SHA256
+```
+
+Only in the separately verified isolated restore environment, with a fresh database name and its own test-only role and port (examples below):
+
+```powershell
+$localArgs = @('--host=127.0.0.1','--port=55432','--username=restore_operator')
+$db = 'auction_verify_' + (Get-Date -Format yyyyMMddHHmmss)
+& "$bin\createdb.exe" @localArgs --template=template0 $db
+if ($LASTEXITCODE) { throw 'Test database creation failed' }
+& "$bin\pg_restore.exe" @localArgs --dbname=$db --no-owner --no-privileges --exit-on-error --single-transaction $archive
+if ($LASTEXITCODE) { throw 'Restore failed' }
+& "$bin\psql.exe" @localArgs --dbname=$db -X -v ON_ERROR_STOP=1 -f docs/auction_preflight.sql
+if ($LASTEXITCODE) { throw 'Validation failed' }
+```
+
+Compare counts, schema, checkpoint, fingerprint totals and representative IDs against the backup-time baseline. Plan at least 3 GiB free for one archive, restore, indexes, WAL and scratch at the observed size. Reassess for growth. The archive is compressed, not encrypted by pg_dump.
+
+## Controlled release
+
+1. After explicit approval, deploy the reviewed revision with AUCTION_CONTINUOUS_ENABLED=0. Preserve historical flag, key routing, entry point and mounts. Startup transaction adds schema version 3, two auction_live_state rows and auction_anomaly even when disabled. No legacy import, historical rewrites or additional raw indexes. If startup fails, stop and review database availability and schema privileges.
+2. Verify version 0.1.2-rc.1, PostgreSQL connection, historical completion at 6054 pages and continuous disabled in /health. With read-only approval verify schema versions 1–3, the two idle stream rows and unchanged 599240 historical rows, fingerprints and checkpoint. Compare historical evidence with preflight. Smoke test points, items, perks, bank privacy, train and insurance checks, war and shoplifting workflows. Confirm existing alerts still run.
+3. Following separate activation approval, confirm the three approved bootstrap values above and change only AUCTION_CONTINUOUS_ENABLED to 1. Restart the service through the approved Railway procedure. Check /health for actual ownership, saved head, decreasing cursor, fixed floor, stable previous coverage and growing insert/duplicate counters. Do not start another collector manually.
+4. Confirm the first completed scan crosses the floor, then catches up to a fresh head. Verify a later primary poll and independent reconciliation. API observation age and newest completed auction time measure different things. Counters include observations from repeated scans. Inspect each stream independently.
+
+Approved read-only follow-up checks after migration:
+
+```sql
+BEGIN READ ONLY;
+SELECT stream, anchor_id, anchor_ts, covered_through, recovery_head, cursor_to,
+       recovery_floor, expected, seen, candidates, last_verified,
+       last_attempt_at, last_response_at, last_valid_page_at, last_completed_at,
+       latest_observed, pages, inserted, duplicates, anomalies, conflicts, failures,
+       last_error FROM auction_live_state ORDER BY stream;
+SELECT category, reason, status, count(*), sum(observations), max(last_seen)
+FROM auction_anomaly GROUP BY category, reason, status;
+SELECT complete, pages, updated_at FROM auction_backfill;
+COMMIT;
+```
+
+## Missing witness or source removal
+
+A missing exact ID and timestamp pair blocks promotion even after crossing the overlap. Compare expected, seen, last_verified, saved cursor, anomalies, historical evidence and the source under separately authorised read-only review. A page error may coexist with recent responses. Use the valid-page age for staleness and completed scan age for coverage. Check that seen survives a restart. If Torn returns the original record again, retry must verify it normally.
+
+If a removal is confirmed, pause the continuous worker with deployment approval. Preserve raw rows, the original anchor, checkpoint, missing-witness evidence and an independent verified backup. Obtain written product owner and architecture lead approval identifying the removed pair, supporting evidence, conservative replacement pairs, replay interval, risks and rollback plan. No bypass flag or automatic substitution exists. Require a separately reviewed, isolated-tested repair transaction under the same exclusive lock with the worker stopped. Archive the prior state and decision, retain unaffected witnesses, and restart the interval from the head with a conservative floor that includes every replacement. Never advance coverage by hand or change historical tables. If no verified replacement exists, remain blocked. Resume only with explicit approval, verify all expected pairs and the full replay, then review anomalies and observe for 24 hours. Changing bootstrap settings alone cannot repair an existing checkpoint.
+
+## Restart, observation and rollback
+
+Record state before an approved restart mid-recovery. Verify the persisted cursor resumes with the same floor and head, then verify monitoring resumes after another restart. Check the ID primary key and reconcile changes in raw count with inserted counts across both streams. Historical counts and fingerprints must remain stable once complete. Watch for at least 24 hours after recovery, including one deep scan, authentication failures, stalls, conflicts, stale polling, API contention and legacy command regressions. Record evidence before marking production validated.
+
+An empty or early terminal page, same-second saturation, invalid timestamp, missing inclusive boundary or timestamp conflict requires investigation. Do not skip seconds, manually advance a cursor or declare success. A rejected key remains suspended in process. Correct the credential securely and restart with approval. Inspect unresolved evidence under restricted access. Repeated evidence increments observations. Resolution status is for review and does not override validation.
+
+If unsafe or degraded, disable AUCTION_CONTINUOUS_ENABLED and restart with approval. If necessary restore the previous approved Railway deployment. Leave additive tables, raw rows, checkpoints and both volumes intact. Compare preflight evidence, verify legacy commands and document the incident. Re-enable only after the cause is understood and approval renewed.

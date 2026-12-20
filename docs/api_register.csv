@@ -1,10 +1,11 @@
 Workload,Candidate endpoint,Verification,Source
-Items,/v2/market/{item_id}/itemmarket,Pending exact schema verification,https://www.torn.com/api.html
+Items,/v2/market/{item_id}/itemmarket,Lowest listing consumed - full schema pending,https://www.torn.com/api.html
 Points,/market/?selections=pointsmarket,Pending exact schema verification,https://www.torn.com/api.html
 Logs,/user/?selections=log,Pending exact schema verification,https://www.torn.com/api.html
 Shoplifting,/torn/?selections=shoplifting,Pending exact schema verification,https://www.torn.com/api.html
 Wars,/v2/faction/?selections=wars,Pending exact schema verification,https://www.torn.com/api.html
 Auctions,/v2/market/auctionhouse,Pending exact schema verification,https://www.torn.com/api.html
 Auction detail,/v2/market/{id}/auctionhouselisting,Pending exact schema verification,https://www.torn.com/api.html
-Points v2,/v2/market/pointsmarket,Endpoint documented; payload unverified,https://torn.ing/api-selections
-Historical auctions,/v2/market/auctionhouse,Endpoint confirmed; historical filter and payload unverified,https://www.torn.com/forums.php?p=threads&t=16401584
+Points v2,/v2/market/pointsmarket,Parser tested - T1 restoration reported,https://torn.ing/api-selections
+Historical auctions,/v2/market/auctionhouse,Endpoint confirmed; complete DESC prev verified with fixtures - live check pending,https://www.torn.com/forums.php?p=threads&t=16401584
+Continuous auctions,/v2/market/auctionhouse,Same complete/100/DESC contract - recovery simulated,utils/auction_live.py

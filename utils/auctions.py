@@ -15,7 +15,10 @@ def clean_cursor(url):
     p = urlsplit(url)
     if p.scheme != 'https' or p.netloc != 'api.torn.com' or p.path != '/v2/market/auctionhouse':
         raise TornError('Unexpected auction pagination endpoint')
-    params = dict(parse_qsl(p.query))
+    pairs = parse_qsl(p.query, keep_blank_values=True)
+    params = dict(pairs)
+    if len(params) != len(pairs):
+        raise TornError('Duplicate pagination parameter')
     if params.get('cat','complete') != 'complete' or params.get('sort','desc').lower() != 'desc' or set(params)-{'cat','limit','sort','to','key'}:
         raise TornError('Unexpected historical cursor parameters')
     try:
@@ -37,9 +40,12 @@ def parse_page(data):
         ids.add(row['id']); timestamps.append(row['timestamp'])
         result.append((row['id'],json.dumps(row,sort_keys=True)))
     if timestamps != sorted(timestamps,reverse=True): raise TornError('Auction page not descending')
-    links = data.get('_metadata',{}).get('links')
+    metadata = data.get('_metadata')
+    links = metadata.get('links') if isinstance(metadata, dict) else None
     if not isinstance(links,dict) or 'prev' not in links: raise TornError('Missing backwards pagination metadata')
     prev = links['prev']
+    if prev is not None and (not isinstance(prev, str) or not prev.strip()):
+        raise TornError('Invalid backwards pagination metadata')
     nxt = clean_cursor(prev) if prev else None
     if nxt and (not timestamps or nxt != cursor_for(min(timestamps))): raise TornError('Unexpected backwards pagination boundary')
     if len(rows) > PAGE_SIZE or (len(rows) == PAGE_SIZE and not nxt): raise TornError('Ambiguous auction page size or termination')

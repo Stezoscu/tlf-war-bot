@@ -4,3 +4,21 @@ A-002,CSV canonical; Excel derived,Avoid divergent task records,Agreed
 A-003,Stabilise before PostgreSQL,Reduce deployment risk,Agreed
 A-004,Manual local backup now,Avoid Pro solely for small legacy volume,Proposed
 A-005,Deterministic valuations; no auto bids,Explainability and user control,Proposed
+D-01,Independent in-process worker,Shared Torn client and database pool,Approved for 0.1.2-rc.1 design
+D-02,Preserve historical state,No reset or reuse of fingerprints,Approved for 0.1.2-rc.1 design
+D-03,Version 3 state table,Independent primary and reconciliation rows,Approved for 0.1.2-rc.1 design
+D-04,Approved anchor ID 597130 at 1796566925,Require exact pair observed in production and fixture,Approved for 0.1.2-rc.1 design
+D-05,Poll 60s and pages 30s,Share unchanged 30 per minute budget,Approved for 0.1.2-rc.1 design
+D-06,Overlap 3600s,Provisional late arrival tolerance,Approved for 0.1.2-rc.1 design
+D-07,Earliest inclusive 1357916218 and future tolerance 60s,Prevent unsafe timestamp advancement,Approved for 0.1.2-rc.1 design
+D-08,Preserve 14 verified historical anomalies,Exclude from trusted timestamps and future time-based analysis,Approved for 0.1.2-rc.1 design
+D-09,Keep first raw payload,Record conflicts and block timestamp changes,Approved for 0.1.2-rc.1 design
+D-10,Dedicated anomaly storage,Deduplicate evidence and count repeats,Approved for 0.1.2-rc.1 design
+D-11,Preserve credential fallback,Prefer dedicated auction credential,Approved for 0.1.2-rc.1 design
+D-12,Wait for historical completion,Avoid competing ingestion,Approved for 0.1.2-rc.1 design
+D-13,Defer raw indexes,Measure first,Approved for 0.1.2-rc.1 design
+D-14,Reconcile 48h every 24h,Independent resumable scan,Approved for 0.1.2-rc.1 design
+D-15,Defer legacy fixes,Track in defects.csv,Approved for 0.1.2-rc.1 design
+D-16,Separate production approval,No production access in local work,Approved for 0.1.2-rc.1 design
+D-17,Restart and monitor 24h minimum,Validate operational recovery,Approved for 0.1.2-rc.1 design
+D-18,Defer independent database backup and restore,Owner prioritised bot progress before deployment review,Deferred - residual risk recorded

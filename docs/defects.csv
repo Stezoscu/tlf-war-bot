@@ -12,3 +12,33 @@ M-API-002,Opaque API error,P1,Production RC.1,Numeric code implemented,M-038
 M-ENG-002,Windows source encoding,P2,User retest 7/7,Resolved,M-015
 M-DAT-001,Perk lookup gaps,P2,User reports misses,Partial; dataset unchanged,M-039
 D-AUC-RC2,Historical collector followed next instead of prev,P1,Live API fixtures,Fixed; live pending,M-AUC-RC2
+AUD-001,No continuous collector,P0,Worker and flag tested,Partial - validation outstanding,M-020
+AUD-002,No missed recovery,P0,Durable recovery tested,Partial - validation outstanding,M-020
+AUD-003,No trusted checkpoint,P0,Operator anchor required,Partial - validation outstanding,M-020
+AUD-004,Implausible timestamps,P0,Policy and synthetic anomalies tested,Partial - validation outstanding,M-030
+AUD-005,Historical hashes block polling,P0,Independent decreasing cursors tested,Partial - validation outstanding,M-020
+AUD-006,No PostgreSQL tests,P1,Disposable cluster rollback and restart tested,Tested locally,T-PG3
+AUD-007,Equal timestamp saturation,P1,Blocks safely pending operator investigation,Partial - validation outstanding,M-020
+AUD-008,Shared budget overload,P1,Auction pacing only. Cross-app coordination open D-007,Open,M-028
+AUD-009,Global health masks collector,P1,Separate stream status implemented,Partial - validation outstanding,M-030
+AUD-010,Conflicting payloads ignored,P1,Continuous conflicts retained. Historical path unchanged,Partial - validation outstanding,M-029
+AUD-011,Database startup failure isolation,P1,Configured database failure can block bot startup,Open,M-018
+AUD-012,Shared configuration permissions,P1,Points and item mutations lack app role checks,Open,M-012
+AUD-013,Tracked item tuple truthiness,P1,Command treats failure tuple as success,Open,M-021
+AUD-014,False terminal metadata,P1,Strict null and crossing checks tested,Partial - validation outstanding,M-020
+AUD-015,Historical completeness unknown,P1,Preflight confirmed counts only. Source completeness unproven,Open,M-040
+AUD-016,Repeated health full count,P2,Removed from routine health,Partial - validation outstanding,M-014
+AUD-017,Completion timestamp unindexed,P2,Measure query costs before index,Open,M-018
+AUD-018,Unbounded JSON history,P2,Retention growth D-008,Open,M-021
+AUD-019,Synchronous JSON and charts,P2,Event loop latency risk,Open,M-021
+AUD-020,Duplicate item queries,P2,Separate price and history loops D-007,Open,M-021
+AUD-021,Hardcoded release version,P2,VERSION used in health and startup,Partial - validation outstanding,M-014
+AUD-022,No development dependency manifest,P2,pytest only documented,Open,M-015
+AUD-023,No CI,P2,Local test gate only,Open,M-015
+AUD-024,Stale operations documentation,P2,Runbook revised. Live evidence pending,Partial - validation outstanding,M-017
+AUD-025,Financial replay by timestamp,P2,Train and insurance ties D-006,Open,M-034
+AUD-026,Worker supervision,P1,Continuous worker only. Legacy supervision pending,Partial - validation outstanding,M-014
+SEC-027,Insurance history authorisation,P1,Ephemeral messages lack requester checks,Open,M-012
+REL-028,Item ID validation,P1,Unvalidated string enters tracked configuration,Open,M-021
+REL-029,Primary scan can skip known anchor,P0,Exact witnesses required across restart and subsequent cycles T-GAP3,Corrected locally - live pending,M-020
+REL-030,Failed page refreshes last success,P1,Separate response valid page and scan clocks T-HEALTH3,Corrected locally - live pending,M-030
