@@ -1,4 +1,8 @@
-# Release operations for 0.3.0-rc.1
+# Release operations for 0.3.1-rc.1
+
+Local release pending review. Schema 5 and existing variables remain compatible. Optional assumptions are in [valuation](VALUATION.md). After approval verify collectors, queue, watches and private /valuation and /marketcompare responses. Check detailed mode, currency, bounded CSV, stale evidence suppression and orange manual review. No activation step. Previous build c59d8b5 remains compatible.
+
+## Previous 0.3.0-rc.1 rollout
 
 Approved rollout through main. No database migration or required variable changes. Existing default [valuation settings](VALUATION.md) apply when omitted. Keep credentials, watches, volumes and collectors intact. Verify schema 5, 39 guild commands, advancing collection and queue health. Check /valuation with a watched UID and a historical ID, a sparse manual example, private CSV, optional currency and the original /marketcompare statistics. Verify labelled abstentions and monitor query timeouts. See VALUATION_STUDY.md for the approved read-only historical evaluation. Roll back to 522a032 if necessary without modifying data.
 

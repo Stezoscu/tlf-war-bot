@@ -4,7 +4,9 @@ Python Discord bot for completed Torn auction history, points and Item Market pr
 
 The [roadmap](docs/roadmap.csv) includes deterministic valuation and currency reporting in 0.3.0. The [TornW3B investigation](docs/TORNW3B.md) records the outstanding questions for optional coverage.
 
-## Equipment valuation (0.3.0-rc.1)
+## Equipment valuation (0.3.1-rc.1)
+
+Both private commands show [confidence, sale frequency and resale assumptions](docs/VALUATION.md). Use `detailed:true` for transaction gaps, volume and movement evidence. High confidence and Active liquidity permit a separate 85% gross scenario with an assumed 3% selling fee. This is a planning assumption. No listing duration, guaranteed price or trade recommendation is implied.
 
 `/valuation` privately estimates ranked equipment using earlier confirmed sales. Choose `uid` for equipment, `market` for a watched Item Market UID, `auction` for an observed active auction ID or `historical` for an auction ID valued immediately before completion. Use the numeric ID as text. A historical replay uses completion times and may include subsequently backfilled evidence.
 

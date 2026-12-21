@@ -74,7 +74,7 @@ Use one configurable conversion service. For a nonnegative amount in Torn dollar
 
 ### 0.3.1 — confidence and liquidity
 
-Use backtest results to calibrate comparable quality, sample size, recency, uncertainty, liquidity and trends. Show a conservative resale estimate only where supported. Completed-sale frequency can inform liquidity. Disappearance cannot establish time to sale. Avoid quick-sale guarantees.
+Estimate.assess() evaluates [evidence-v1](VALUATION.md) on demand after UID and source checks. It reuses up to 500 selected confirmed sales and five prior UID sales. No additional reads, schema, collectors or external calls. Comparable frequency and UID gaps are independent of individual listing duration. Disappearance supplies no sale evidence.
 
 ### 0.4.0 — independent acquisition strategies
 
@@ -94,4 +94,4 @@ Record UID, confirmed purchase price and acquisition date, listing price, sellin
 
 ## Target and boundaries
 
-Maintain separate Faction Bot and Coach applications. Any future migration of legacy commands requires approval and replacement validation. Account-wide API coordination, deterministic valuation and authenticated interfaces are future work. No automated bidding or purchasing.
+Maintain separate Faction Bot and Coach applications. Any future migration of legacy commands requires approval and replacement validation. Account-wide API coordination and authenticated interfaces are future work. No automated bidding or purchasing.

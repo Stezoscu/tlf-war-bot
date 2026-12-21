@@ -99,7 +99,7 @@ def summary(stats, recent, capped, price):
 @app.command(description='Compare a watched equipment UID or auction ID with indexed sales.')
 @app.describe(identifier='Equipment UID for market, auction ID for auction')
 async def marketcompare(interaction: discord.Interaction, source: Literal['market','auction'], identifier: str,
-                        currency: bool=False):
+                        currency: bool=False, detailed: bool=False):
     async def render(conn):
         rows = await search(conn, source, Filters(), identity=positive_id(identifier))
         if len(rows)!=1:
@@ -107,17 +107,20 @@ async def marketcompare(interaction: discord.Interaction, source: Literal['marke
         row = rows[0]
         sales = await sale_summaries(conn,[row['uid']])
         history = sales_line(row['uid'],sales.get(row['uid']),row)
+        progress, streams = await snapshot(conn)
+        note = warning(progress, next(s for s in streams if s['stream']=='primary'), interaction.client.live)
         try:
-            estimate = headline(await value_target(conn,row,exclude=row['id'] if source=='auction' else None),currency)
+            result = await value_target(conn,row,exclude=row['id'] if source=='auction' else None)
+            if note:
+                result.unreliable_source = True
+            estimate = headline(result,currency,detailed)
         except Exception as exc:
             print(f'Additional valuation unavailable ({type(exc).__name__})')
             estimate = 'Valuation unavailable.'
         try:
             stats, recent, capped = await compare(conn, row)
         except ValueError as exc:
-            return '\n'.join([details(row),history,str(exc),estimate])
-        progress, streams = await snapshot(conn)
-        note = warning(progress, next(s for s in streams if s['stream']=='primary'), interaction.client.live)
+            return '\n'.join([details(row),history,str(exc),note,estimate])
         quality = 'quality within 5' if row['quality'] is not None else 'quality unrestricted'
         return '\n'.join([details(row), history, f"90 days · item {row['item_id']} · same rarity and exact bonus set with values · {quality}",
                           summary(stats,recent,capped,row['price']),

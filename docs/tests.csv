@@ -45,3 +45,5 @@ T-FX30,0.3.0,Conversion boundaries,Keep fractional packs separate from purchase 
 T-R30,0.3.0-rc.1,Disposable PostgreSQL 18.7,Preserve original 146 plus 19 valuation tests,165 passed - 15 warnings - no skips
 T-B30,0.3.0-rc.1,Fixture replay and synthetic regression,Report abstentions and compare median,0 of 97 fixture sales valued - 86 of 120 synthetic - see VALUATION.md
 T-H30,0.3.0-rc.1,Read-only chronological production evaluation,Report coverage and paired errors,712 of 1000 valued - 6.68% MdAPE - see VALUATION_STUDY.md
+T-H31,0.3.1-rc.1,Confidence liquidity movement and resale gates,Private commands and historical isolation,191 passed on disposable PostgreSQL 18.7
+T-H32,0.3.1-rc.1,Local study export validation,Report errors and subsequent comparable frequency,Exploratory results in VALUATION.md - forward validation pending

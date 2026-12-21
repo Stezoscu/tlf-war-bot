@@ -59,6 +59,13 @@ class Estimate:
     observation: dict = None
     oldest: int = None
     newest: int = None
+    pool_start: int = None
+    unreliable_source: bool = False
+
+    def assess(self, settings=None):
+        """Evaluate the final evidence, including any live or UID context."""
+        from utils.valuation_evidence import assess
+        return assess(self, settings)
 
     @property
     def difference(self):
@@ -167,10 +174,12 @@ def estimate(target, sales, cutoff, *, policy=None, exclude=None, known=False, u
         return result
     if dimensions(target)==('quality',):
         result.notes.append('Quality proxy only. Direct stats incomplete.')
+    ordered_pool = newest(pool.values())
     if len(pool)>MAX_ROWS:
+        result.pool_start = ordered_pool[MAX_ROWS]['ended']
         result.notes.append('Candidate pool capped at newest 500 item and rarity sales.')
     candidates = []
-    for s in newest(pool.values())[:MAX_ROWS]:
+    for s in ordered_pool[:MAX_ROWS]:
         tier = match_tier(target,s,p)
         if tier:
             weight = p.similarity[tier-1]*2**(-(cutoff-s['ended'])/(DAY*p.half_life))

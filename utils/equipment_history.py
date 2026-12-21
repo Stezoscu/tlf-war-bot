@@ -45,6 +45,10 @@ class History:
     listings: list
     notes: list
 
+    @property
+    def conflict(self):
+        return any(note.startswith(('Conflicting ', 'UID changed')) for note in self.notes)
+
 
 def event(source, identity, kind, at, seen, data, linked=False):
     return dict(source=source, identity=identity, kind=kind, at=at, seen=seen,

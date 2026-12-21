@@ -14,7 +14,7 @@ Live intelligence,Five private Discord commands,Deployed - interactive smoke pen
 Equipment history,Extended weaponhistory and three live commands,Deployed - five production samples passed
 TornW3B,Optional additional provider,Contract reviewed - integration deferred
 Valuation and currency,0.3.0 deterministic valuation with pack and GBP reporting,Historical replay complete - exploratory
-Confidence and liquidity,0.3.1 conservative resale with evidence,Planned
+Confidence and liquidity,0.3.1 conservative resale with evidence,Implemented locally - forward validation pending
 Opportunity selection,0.4.0 private personal upgrades and independent resale rules,Planned
 Opportunity alerts,0.4.1 configurable private Discord alerts,Planned
 Manual ledger,0.4.2 confirmed trades and realised results,Planned

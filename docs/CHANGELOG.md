@@ -37,3 +37,6 @@ Atomic legacy writes, purpose-specific credentials with fallback, retained price
 
 ## 0.3.0-rc.1 — 2026-12-21
 - Added a local deterministic ranked-equipment estimator, private /valuation, bounded comparable export, optional DP and GBP replacement costs, /marketcompare integration and chronological backtests. Schema 5 unchanged. Selected a 30-day half-life from chronological development data.
+
+## 0.3.1-rc.1 — 2026-12-21
+- Added explainable confidence, independent liquidity, movement and conditional gross and net resale assumptions to both private valuation views. Retained sales-v1.1, schema 5 and the existing watchlist.

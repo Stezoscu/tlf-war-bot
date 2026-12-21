@@ -1,6 +1,37 @@
 # Equipment valuation · sales-v1.1
 
-The [historically evaluated](VALUATION_STUDY.md) 0.3.0-rc.1 model estimates ranked equipment from confirmed auctions. A current price is shown alongside the estimate and never enters its calculation. No prediction intervals, confidence score, resale guidance or automated actions.
+The [historically evaluated](VALUATION_STUDY.md) sales-v1.1 model estimates ranked equipment from confirmed auctions. A current price is shown alongside the estimate and never enters its calculation.
+
+## Evidence-v1 · 0.3.1-rc.1
+
+These categories are heuristics. High requires at least ten matches, effective size five, two known distinct UIDs, the same item and rarity, exact complete bonus names and values, direct tier 1 or 2 stats, a sale in 30 days and weighted P90/P10 ≤1.6. These follow the private study screen with added UID, movement and completeness guards. Prior study median errors were 8.46% for 5–9 matches and 5.45% for 30+. Tier 3 had 18.29% overvaluation above 15%.
+
+Moderate covers otherwise sound estimates with fewer than ten matches, wider spread up to 2× or rising prices. Low includes concentrated weights below five effective sales, near bonuses, quality fallback, too few distinct UIDs, stale or conflicting evidence, red or multiple bonuses, no recent match, spread above 2× or falling prices. No supported estimate means Insufficient. Source and index warnings restrict current assessments. No UID premium is added.
+
+Movement compares median tight direct-stat sales in the latest and previous 30 days, requiring five per window and both windows covered by the candidate pool. A 10% change in either direction flags movement. Otherwise report steady, or unknown when unsupported. Unknown movement alone does not veto resale. Thresholds are provisional. No trend extrapolation.
+
+Liquidity counts selected sales in 7/14/30/90 days. Active requires five in 30 days including one within 14. Occasional requires two in 30. Thin requires some evidence in 90 days with fewer than two in a covered 30 days. Otherwise unknown. Counts can be lower bounds when capped. Detailed mode gives median intervals across selected matches, prior 30-day volume where covered, separate median gaps between the last five compatible UID sales and single fresh source observations where available. Neither gaps nor disappearance establish listing duration or outcome. No market-wide depth is inferred.
+
+High and Active permit a gross scenario of 85% of fair and net after an assumed 3% Auction House fee. Both round down to whole Torn dollars. Set optional RESALE_GROSS_PCT (integer 1–100), RESALE_FEE_BPS (integer 0–10000, default 300, use 0 for fee-free assumptions) and RESALE_YELLOW_SCREEN (0 disables eligibility, default 1). Invalid settings withhold resale. Only supported single-bonus yellow equipment may pass the future screen. Orange remains manual. This indicator says nothing about purchase price, profit or availability.
+
+## Exploratory validation · 21 December 2026
+
+Used the existing private 90-day study ending 17:57:17 UTC and its saved sales-v1.1 values. The final 30 days had 8,317 valuations. Reconstructed earlier tight matches for movement from up to 60 prior days, respecting same-second exclusion and the 500-row cap. Checked reconstructed 30-day counts against the export. Excluded 378 cases with unresolved distinct UID coverage. Historical results omit current scan health and unrecorded receipt delays. This window overlaps earlier evaluation and informed the rules. Validate prospectively on new sales before interpreting categories as calibrated risk.
+
+| Evidence | Valued | Median absolute percentage error | Close below 90% of fair | Close below 85% |
+|---|---:|---:|---:|---:|
+| High | 2,938 | 5.89% | 16.47% | 6.16% |
+| Moderate | 892 | 7.81% | 22.09% | 11.43% |
+| Low | 4,109 | 8.39% | 27.65% | 13.02% |
+| High and Active subset | 1,942 | 5.40% | 12.15% | 3.60% |
+
+These are contemporaneous closing residuals. A later resale may realise less. The prior study found 22.19% below the weighted lower endpoint. The private study's first-half strict tenth percentile of close/fair was 91.6%, yet 17.9% fell below it later. Retain a configurable defensive assumption without fitting category-specific floors.
+
+Among 223 previously screened broad candidates with full 30-day follow-up, subsequent different-UID comparable counts had medians of 5 for Active (63 cases), 2 for Occasional (90), 1.5 for Thin (46) and 1 for no recent sales (24). The other 187 were right-censored. This selected comparison cannot establish sale probability. Of 2,808 identity-matched repeat pairs only 154 cleared both future trading thresholds.
+
+## Reserved for 0.4.0
+
+Retain $1bn working capital, 20% exposure and $200m initial resale cap. Require $10m net and 15% return, exceptional at 25%. Investigate $50m–$200m first, especially yellow Assault, Dune and Riot armour, Warlord, Wither, Plunder and ArmaLite M-15A4. These are research priorities only. Personal upgrades remain outside resale limits.
 
 ## Selection
 

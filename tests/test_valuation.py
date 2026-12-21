@@ -220,13 +220,14 @@ async def test_private_discord(c,another):
     for command in [valuation,marketcompare]:
         interaction = SimpleNamespace(client=SimpleNamespace(pool=Pool(),live=Worker()),
                                       response=AsyncMock(),followup=AsyncMock())
-        opts = dict(source='market',identifier=str(UID),currency=True)
+        opts = dict(source='market',identifier=str(UID),currency=True,detailed=True)
         if command is valuation:
-            opts.update(export=True,detailed=True)
+            opts.update(export=True)
         await command.callback(interaction,**opts)
         sent = interaction.followup.send.await_args
         assert sent.kwargs['ephemeral'] and len(sent.args[0])<=2000
         assert 'Estimated value **$300**' in sent.args[0] and 'DP' in sent.args[0]
+        assert 'Liquidity' in sent.args[0] and 'Future resale screen' in sent.args[0]
         if command is valuation:
             assert sent.kwargs['files'][0].filename=='valuation-comparables.csv'
         else:

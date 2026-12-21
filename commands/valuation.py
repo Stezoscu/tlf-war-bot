@@ -40,7 +40,46 @@ def currency_text(amount):
             f'T${c.dollars_per_pack:,}/DP · £{c.gbp_per_25}/25 DP · <t:{c.calculated_at}:f>')
 
 
-def headline(result, currency=False):
+def evidence_lines(result, detailed=False, currency=False):
+    a = result.assess()
+    activity = a.liquidity
+    trend = a.movement if a.change is None else f'{a.movement} {a.change:+.1%}'
+    last = f'<t:{result.newest}:d>' if result.newest else 'unknown'
+    counts = '/'.join(map(str, activity.counts))
+    lines = [f'Confidence {a.confidence} · effective n {result.effective:.1f} · ' + ', '.join(a.reasons),
+             f'Liquidity {activity.label} · {counts} sales in 7/14/30/90d' +
+             (' (partial)' if activity.partial else '') + f' · latest {last} · trend {trend}']
+    if a.gross is None:
+        lines.append('Resale unavailable')
+    else:
+        lines.append(f'Resale assumption {a.policy.gross_pct}% of fair · gross ${a.gross:,} · '
+                     f'net ${a.net:,} after {a.policy.fee_bps/100:g}% assumed fee')
+        if currency:
+            try:
+                c = convert(a.net)
+                lines.append(f'Net {c.packs:.3f} DP · £{c.gbp:,.2f} replacement')
+            except ValueError:
+                pass  # Fair value already reports unavailable conversion.
+    lines.append('Future resale screen · ' + ('eligible' if a.eligible else 'excluded · '+a.restriction))
+    if detailed:
+        details = [a.version, 'heuristics only', 'trend uses tight matches over successive 30d']
+        if result.matches:
+            uids = {r['uid'] for r in result.matches if r.get('uid')}
+            tight = sum(r['tier'] == 1 for r in result.matches)
+            details.append(f'{len(uids)} known UIDs · {tight} tight matches')
+        if activity.previous_30 is not None:
+            details.append(f'volume {activity.previous_30} → {activity.counts[2]}')
+        if activity.interval_days is not None:
+            details.append(f'median sale gap {activity.interval_days:.1f}d')
+        if activity.uid_gap_days is not None:
+            details.append(f'UID resale gap {activity.uid_gap_days:.1f}d')
+        if activity.supply:
+            details.append(activity.supply)
+        lines.append(' · '.join(details) + '. Listing duration unknown.')
+    return lines
+
+
+def headline(result, currency=False, detailed=False):
     n = len(result.matches)
     if result.value is None:
         line = f'Insufficient evidence · {n} comparable sales'
@@ -52,7 +91,7 @@ def headline(result, currency=False):
         if currency:
             line += '\n'+currency_text(result.value)
     line += f' · {result.policy.version}'
-    return line + ('\n'+' '.join(result.notes) if result.notes else '')
+    return '\n'.join([line, *evidence_lines(result, detailed, currency), *result.notes])
 
 
 def render(result,detailed=False,currency=False):
@@ -61,8 +100,8 @@ def render(result,detailed=False,currency=False):
     names = ', '.join(f'{name} {value:g}' for name,value in signature(t))
     lines = [f"{t.get('name') or 'Item'} #{t.get('item_id')} · {t.get('rarity') or '?'} · "
              f"{names or 'missing bonuses'} · UID {t.get('uid') or '?'}",
-             headline(result,currency),
-             f'Before <t:{result.cutoff}:f> · {p.days} days · {result.recent} in 30d · effective n {result.effective:.1f}']
+             headline(result,currency,detailed),
+             f'Before <t:{result.cutoff}:f> · {p.days} days']
     if result.tier:
         tight = result.tier==1
         gap = ((p.quality_tight if tight else p.quality_wide) if axes==('quality',)
@@ -72,17 +111,18 @@ def render(result,detailed=False,currency=False):
     if result.observation:
         obs = result.observation
         label = 'Ask' if obs['source']=='market' else 'Bid'
-        lines.append(f"{label} ${obs['price']:,} · source <t:{obs['stamp']}:R>")
-    if result.distribution:
+        stamp = f"<t:{obs['stamp']}:R>" if obs.get('stamp') else 'unknown'
+        lines.append(f"{label} ${obs['price']:,} · source {stamp}")
+    if detailed and result.distribution:
         lines.append('Unweighted Q1 / median / Q3 '+ ' / '.join(f'${x:,.0f}' for x in result.distribution))
-    if result.newest:
+    if detailed and result.newest:
         lines.append(f'Sales <t:{result.oldest}:d> to <t:{result.newest}:d>')
     if result.uid_sales:
         lines.append('Prior UID sales · '+', '.join(f"#{r['id']} ${r['price']:,}" for r in result.uid_sales[:3]))
     if detailed:
         lines.append(f'Half-life {p.half_life}d · tier weights {p.similarity} · minimum {p.minimum} · '
                      f'T3 per bonus ≤{p.bonus_gap:g} and ≤{p.bonus_fraction:.0%}')
-    for r in result.matches[:6 if detailed else 2]:
+    for r in result.matches[:6 if detailed else 0]:
         lines.append(f"#{r['id']} <t:{r['ended']}:d> ${r['price']:,} · T{r['tier']} · weight {r['weight']:.3f}")
     lines.append('Empirical range only. No guaranteed resale or calibrated interval.')
     return '\n'.join(lines)
@@ -126,6 +166,8 @@ async def valuation(interaction: discord.Interaction,
             progress,streams = await snapshot(c)
         primary = next(r for r in streams if r['stream']=='primary')
         note = warning(progress,primary,interaction.client.live)
+        if note and source != 'historical':
+            result.unreliable_source = True
         updated = progress['updated_at']
         text = render(result,detailed,currency)+'\n'+(f'Index updated <t:{int(updated.timestamp())}:R>' if updated else 'Index pending')
         if note:

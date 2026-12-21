@@ -53,8 +53,11 @@ async def value_target(conn,target,*,cutoff=None,exclude=None,policy=None):
     if target.get('source') in INTERVAL:
         result.observation = target
         if target.get('error'):
+            result.unreliable_source = True
             result.notes.append('Incomplete live scan.')
-        if cutoff-target['stamp']>2*max(INTERVAL[target['source']],target.get('delay') or 0):
+        if not target.get('stamp') or not 0 <= cutoff-target['stamp'] <= 2*max(
+                INTERVAL[target['source']],target.get('delay') or 0):
+            result.unreliable_source = True
             result.notes.append('Stale observation.')
     return result
 
@@ -88,6 +91,8 @@ async def resolve(conn,source,identifier,manual=None):
                 raise ValueError('No retained equipment attributes.')
         result = await value_target(conn,target,exclude=target['id'] if target.get('source')=='auction' else None)
         result.notes.extend(n for n in history.notes if n not in result.notes)
+        if history.conflict:
+            result.unreliable_source = True
         return result
     if source not in ('market','auction'):
         raise ValueError('Unknown equipment source.')

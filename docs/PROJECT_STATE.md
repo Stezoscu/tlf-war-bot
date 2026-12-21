@@ -1,5 +1,7 @@
 # Project state — 21 December 2026
 
+Production runs 0.3.0-rc.1 at c59d8b5 per owner. Local 0.3.1-rc.1 adds [evidence-v1](VALUATION.md) to both valuation views without changing sales-v1.1 or schema 5. Review pending. No watch expansion, detection or alerts.
+
 0.2.1-rc.1 deployed at 522a032 with schema 5 unchanged. On 21 December all 605027 raw auctions were indexed, 603811 sales eligible, queue empty and 6054 historical pages preserved. All three watches remained active. Discord registered 38 commands. Five read-only production history and CSV samples passed across weapons and armour.
 
 0.3.0-rc.1 uses sales-v1.1. All 165 tests passed with PostgreSQL 18.7. The [valuation replay](VALUATION.md) found no adequately supported targets among 97 ranked fixture sales. Synthetic checks establish functionality only. [Production historical replay](VALUATION_STUDY.md) valued 712 of 1000 held-out transactions with median absolute error 6.68%. Red and multiple-bonus results remain insufficient. The [0.2.2 investigation](TORNW3B.md) is complete. Integration is deferred pending provider clarification and is optional for valuation. See the [roadmap](roadmap.csv) and [design](ARCHITECTURE.md#approved-roadmap-and-dependencies).
