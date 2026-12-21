@@ -43,3 +43,4 @@ REL-028,Item ID validation,P1,Unvalidated string enters tracked configuration,Op
 REL-029,Primary scan can skip known anchor,P0,Exact witnesses required across restart and subsequent cycles T-GAP3,Corrected locally - live pending,M-020
 REL-030,Failed page refreshes last success,P1,Separate response valid page and scan clocks T-HEALTH3,Corrected locally - live pending,M-030
 REL-031,Historical and new ID batch overlap,P1,Duplicate bonus key reproduced then fixed by deduplication before expansion,Regression passed locally,M-041
+REL-032,Item Market pages can have different cache timestamps,P2,Benelli adjacent pages 1797854074 and 1797854114,Open coverage limitation - conservative partial protection retained,M-047

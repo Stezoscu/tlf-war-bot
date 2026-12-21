@@ -29,3 +29,5 @@ D-22,Cap stats at 10000 recent matches and CSV at 500,Disclose truncation and bo
 D-23,Use per-item watches and three-page cap,Limit demand and withhold absence on partial publications,Implemented locally
 D-24,Keep ten changed versions and age out unseen observations after 30 days,Bound live storage independently of completed evidence,Implemented locally
 D-25,Compare exact bonus sets and rarity for one item over 90 days,Describe observed sales without valuation or fallback,Implemented locally
+D-26,Join retained live evidence and indexed completions at read time,Preserve source identity without duplicating historical data,Implemented locally
+D-27,Store absence markers within ten live changes,Distinguish reappearance without inferring a sale,Implemented locally

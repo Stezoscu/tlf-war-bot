@@ -1,6 +1,10 @@
-# Release operations for 0.2.0-rc.1
+# Release operations for 0.2.1-rc.1
 
-Local review only. After approval, deploy through the existing main branch integration. Preserve credentials, volumes, bootstrap boundaries and enabled continuous settings. No new service, variables or keys. Verify schema 5 follows schema 4, the continuous checkpoint advances, the history queue drains and five new commands sync. Check an existing price alert and price history. New watches start empty.
+Local candidate only. No migration, new variables or API calls. After approval deploy through the existing main integration. Preserve the three watches, credentials, settings and volumes. Verify schema 5, 38 commands, collector progress and queue health. Check a known UID in /weaponhistory and its private CSV against /marketsearch, /liveauctions or /marketcompare. Confirm missing history and incomplete scans remain labelled. Prior changes lack some observation times. The previous deployment at 2d11fee can read the existing schema and ignores extra change metadata. Leave the evidence intact.
+
+## Previous operations for 0.2.0-rc.1
+
+Deployed with schema 5 and 38 synced commands. Three watches are active.
 
 Begin with one high-priority bonus weapon in /marketwatch. Inspect /marketstatus for both feeds and confirm publication clocks and completeness after a cache refresh. Check /marketsearch, /liveauctions and a matching /marketcompare. Test Ranked armour separately. Inspect partial scans before expanding. Expect at most 4 worker requests per rolling minute under the shared 30 limit. Watch database growth and stale counts. Remove a watch to stop its requests. If necessary roll back to 686d9fe, leaving schema 5 and all earlier state intact.
 

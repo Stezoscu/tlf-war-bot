@@ -45,4 +45,6 @@ M-041,0.1.3,Historical normalisation and incremental queue,P1,Locally tested,Ass
 M-042,0.1.3,Historical search stats UID history and status,P1,Locally tested,Assistant,Bounded filters and private exports,M-041
 M-043,0.1.3,Production indexing and command validation,P1,Partial,Assistant,33 synced and indexing progressing - incremental drain and Discord interaction pending,M-042
 M-044,0.2.0,Equipment and ongoing watchlist collection,P1,Locally tested,Assistant,Schema 5 retention scans and five commands,M-021
-M-045,0.2.0,Live watch validation,P1,Pending review,Assistant,Verify scoped pagination and delayed publications with command smoke tests,M-044
+M-045,0.2.0,Live watch validation,P1,Partial,Assistant,Six complete scans and 38 commands synced - Discord interaction pending,M-044
+M-046,0.2.1,Unified UID history,P1,Locally tested,Assistant,Chronological equipment history and live sales context,M-044
+M-047,Future,Investigate mixed Item Market publication times,P2,Open,Assistant,Improve coverage without false absence on mixed pages,M-045

@@ -2,7 +2,15 @@
 
 Python Discord bot for completed Torn auction history, points and Item Market price monitoring, alerts and legacy guild commands. The entry point is `tfl_war_bot.py`. Read [current status](docs/PROJECT_STATE.md), [architecture](docs/ARCHITECTURE.md) and [operations](docs/DEPLOYMENT.md) before enabling workers. See [VERSION](VERSION) for the local release.
 
-## Live equipment (0.2.0-rc.1, local candidate)
+## Equipment history (0.2.1-rc.1, local candidate)
+
+Use `/weaponhistory uid:22030974566` for any equipment UID, including armour. The private response shows the latest confirmed sale, live observations and up to ten recent events in chronological order. Add `export:true limit:500` for a bounded CSV including source and observation times. A blank observation time means the older version lacks that timestamp.
+
+Sale changes compare confirmed sales. Ask and bid changes compare observations of the same listing identity. A disappearance leaves the outcome unknown. Repeated offers of one UID may merge between polls. Live data covers watched items only, retains ten prior transitions per listing and ages out after 30 days unseen. Ownership transfers can go unobserved.
+
+`/marketsearch`, `/liveauctions` and `/marketcompare` include indexed confirmed sale counts and the last sale for each UID. Price differences are shown only for a newer publication and an unambiguous prior sale with compatible item identity. These differences do not establish profit.
+
+## Live equipment (0.2.0-rc.1, deployed)
 
 The list starts empty. In the configured guild, a member with Manage Server can use `/marketwatch action:set item:23 priority:5 bonus:Any`. Set replaces the settings for one Torn item ID. Use `list` or `remove` to inspect or stop watches. Priority 5 goes first among similarly due scans. Up to 40 items share the schedule.
 
@@ -15,7 +23,7 @@ The list starts empty. In the configured guild, a member with Manage Server can 
 
 * `/auctionsearch` defaults to five recent sales over 90 days. Use autocomplete for exact item names, types/subtypes, rarities and bonuses. Item IDs and equipment UIDs are accepted. Combine minimum equipment stats, price and bid filters with primary bonus value bounds and a different secondary bonus. Sort by recent, oldest, highest or lowest. Up to 10 on screen or 500 with `export:true` and an explicit limit.
 * `/auctionstats` uses the same filters. It reports a descriptive sample, recent sales and optional `chart:true`. Samples below 10 are flagged. Above 10,000 matches, only the newest 10,000 are summarised and the response says so. The 30-day count is restricted to that sample and the selected dates. The trend compares median prices across the two halves of observed time when the span is at least 14 days and each half has at least five sales. These statistics are not valuations.
-* `/weaponhistory` accepts a numeric UID as text. Shows up to 10 auction sales across indexed history, with changes versus the previous displayed sale. It cannot establish every trade or ownership change.
+* `/weaponhistory` accepts a numeric UID as text. See Equipment history above.
 * `/auctionstatus` reports collection, recovery, reconciliation, indexing and freshness. Partial-data warnings apply while coverage or indexing is incomplete.
 
 Use `since` and `until` for inclusive YYYY-MM-DD UTC dates, or `days` for a lookback ending at the chosen end date. Equipment stat filters are minimums. Bonus values use source units. An omitted secondary bonus allows additional bonuses. Results are private Discord responses and use no Torn requests.

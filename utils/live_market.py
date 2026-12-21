@@ -105,8 +105,9 @@ SAVE = """
     SELECT $1,$2,(r->>'id')::bigint,r,true,$3 FROM jsonb_array_elements($4::jsonb) r
     ON CONFLICT(item_id,source,identity) DO UPDATE SET
         observed=true, withdrawn=false, last_seen=now(), stamp=excluded.stamp,data=excluded.data,
-        changes=CASE WHEN l.data=excluded.data THEN l.changes ELSE
-            (jsonb_build_array(jsonb_build_object('at',l.stamp,'data',l.data)) ||
+        changes=CASE WHEN l.observed AND l.data=excluded.data THEN l.changes ELSE
+            (jsonb_build_array(jsonb_build_object('at',l.stamp,'data',l.data,
+                'seen',extract(epoch FROM l.last_seen)::bigint)) ||
              l.changes) - 10 END
 """
 
@@ -134,9 +135,13 @@ async def publish(conn, job, result):
             await conn.execute(SAVE, item, source, stamp, json.dumps(rows))
             if result.error is None:
                 await conn.execute("""
-                    UPDATE market_listing SET observed=false
-                    WHERE item_id=$1 AND source=$2 AND observed AND identity<>ALL($3::bigint[])
-                """, item, source, [r['id'] for r in rows])
+                    UPDATE market_listing SET observed=false,
+                        changes=(jsonb_build_array(jsonb_build_object('at',$4::bigint,
+                            'missing_uid',(data->>'uid')::bigint,
+                            'seen',extract(epoch FROM now())::bigint)) || changes) - 10
+                    WHERE item_id=$1 AND source=$2 AND observed AND NOT withdrawn
+                      AND identity<>ALL($3::bigint[])
+                """, item, source, [r['id'] for r in rows], stamp)
         interval = max(INTERVAL[source], result.delay or 0)
         await conn.execute("""
             UPDATE market_scan SET lease=NULL, error=$3::text, pages=$4,

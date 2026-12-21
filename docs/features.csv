@@ -8,7 +8,8 @@ War prediction,Migrate to Faction Bot after approval,Pending
 Shoplifting and perks,Migrate to Coach after approval,Pending
 Historical auctions,Preserve,Historical snapshot and preservation verified
 Continuous completed auctions,Enabled,Recovery complete - polling observed
-Individual listing pipeline,Watched equipment and ongoing auctions,Locally tested - activation pending
+Individual listing pipeline,Watched equipment and ongoing auctions,Three watches active - six complete initial scans
 Valuation and trading alerts,Add,Planned
 Historical auction intelligence,Four Discord commands,Deployed - interactive smoke pending
-Live intelligence,Five private Discord commands,Locally tested - production pending
+Live intelligence,Five private Discord commands,Deployed - interactive smoke pending
+Equipment history,Extended weaponhistory and three live commands,Locally tested

@@ -1,6 +1,8 @@
 # Project state — 21 December 2026
 
-0.2.0-rc.1 is local for review. Schema 5 adds bounded watch-based equipment collection and five private commands. No watches by default. Four authorised read-only Torn requests verified publication and pagination examples. Production watch operation, command sync and storage growth have not been validated.
+0.2.1-rc.1 is local for review. UID history connects retained observations to indexed completions using schema 5. No production access for this development cycle.
+
+0.2.0-rc.1 deployed at 2d11fee with schema 5 and 38 synced commands. At the initial check on 21 December all 605022 raw auctions were indexed, 603806 sales eligible and the queue empty. The collector resumed with zero failures. Six scans across items 23, 240 and 1359 returned 135 asks and 13 active auctions. Mixed timestamps on separately sampled Item Market pages remain a coverage limitation. Interactive Discord checks remain pending.
 
 0.1.3-rc.1 deployed at 686d9fe. On 20 December at 21:49 UTC schema 4, 33 synced commands, completed recovery, 604870 raw rows including the preserved 599240 historical rows, 6054 historical pages and 158400 indexed rows were observed. No post-trigger insertion was confirmed at that snapshot. Final indexing, incremental dequeue and interactive Discord validation remain open.
 

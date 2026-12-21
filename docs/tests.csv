@@ -37,3 +37,5 @@ T-R13,0.1.3-rc.1,Complete suite with disposable PostgreSQL 18.7,All original 82 
 T-API20,0.2.0-rc.1,Four authorised samples,Verify pagination and delayed source clocks,Confirmed unfiltered Item Market and global ongoing
 T-LIVE20,0.2.0-rc.1,Live equipment worker and comparison,Check pagination partial scans permissions budget and bounded storage,26 additions passed
 T-R20,0.2.0-rc.1,Complete suite with disposable PostgreSQL 18.7,Preserve original 112 and exercise additive upgrade,138 passed - 15 warnings - no skips
+T-UID21,0.2.1-rc.1,UID history and four Discord callbacks,Check ordering and identity conflicts and partial scans and bounded CSV,8 additions passed
+T-R21,0.2.1-rc.1,Disposable PostgreSQL 18.7,Preserve 138 baseline tests,146 passed - 15 warnings - no skips

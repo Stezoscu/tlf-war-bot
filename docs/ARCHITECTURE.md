@@ -34,7 +34,7 @@ auction_facts retains one row per completed listing. A usable sale requires matc
 
 Partial B-trees cover sold rows by completion time, item ID and individual UID. The bonus index covers case-insensitive title, value and auction ID. Bonus filters use EXISTS to prevent multiplying sales. Autocomplete reads distinct terms. Parameterised queries use a fixed order allowlist, four-second search timeouts and bounded results. Broad text or stat filters can scan typed facts. Statistics use inclusive interpolated quartiles. Chart rendering and batch JSON parsing run off the event loop. The approximation and sample limits are described in the README.
 
-## Watched equipment (schema 5, local candidate)
+## Watched equipment (schema 5, deployed)
 
 The independent task waits for v4. Its additive transaction takes lock 810105. Each market_watch item has two market_scan rows. A short SKIP LOCKED claim leases a source for five minutes. Fetches run without a database connection and use purpose-specific credentials. Commit requires the same lease. An interruption resumes from the first page after lease expiry. Reconfiguration invalidates prior leases. Higher priority advances the scheduling order by 30 seconds per point without indefinitely starving older work.
 
@@ -45,6 +45,12 @@ Rebuild numeric continuations on the same endpoint. Validate scope, publication,
 market_listing stores selected source fields and ordered bonuses by item, feed and identity. Item Market supplies a UID but no listing ID or subtype, so repeat listings of one UID can merge. Auctions use their own ID. The market_status view checks auction_raw by primary key and distinguishes completion evidence, elapsed end time, changed scope, observed and no longer observed. None proves a sale. Preserve first and last seen, source time and up to ten prior changed versions. Hourly cleanup removes at most 5000 live rows unseen for 30 days, never completed history. Small watch scope and primary keys avoid extra indexes. Queries apply existing typed predicates to projected JSONB with four-second limits.
 
 One page per source costs about five requests per watched item per hour, up to fifteen for three pages each. The single task spaces requests by at least 16 seconds (roughly 225/hour maximum). Busy watches can run late. The shared budget still covers all requests. At an illustrative 1 KiB per current row, 10,000 observations need roughly 10 MiB before retained changes, indexes, WAL and table overhead. Actual size depends on churn. Measure pg_total_relation_size('market_listing') after activation.
+
+## Cross-market history (0.2.1-rc.1)
+
+`utils.equipment_history` reads schema 5 without materialising another copy. Live result pages share a batched lookup over sold UIDs. The detailed view also checks unconfirmed completions, which can require scanning typed facts outside the partial sold index. Queries have four-second timeouts. The timeline retains the latest 500 events ordered by publication or completion time, separately recording available observation times. It links auction IDs only when the UID matches and the item ID does not conflict. Equal-time events have no inferred order for price changes. Conflicting attributes remain attached to their own observations.
+
+In the existing ten-entry change array, an absence marker records the UID, publication and observation time on an observed-to-absent transition following a complete scan. Reappearance preserves the previous version even when its price is unchanged. Earlier disappearance times cannot be reconstructed. No historical evidence is rewritten. The mixed-publication safeguard remains in force. Production Benelli pagination on 21 December returned timestamps 1797854074 and 1797854114 on adjacent pages. Investigate future coverage without treating mixed pages as a complete snapshot.
 
 ## Target and boundaries
 

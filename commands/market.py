@@ -7,6 +7,8 @@ import discord
 from discord import app_commands as app
 
 from commands.auctions import snapshot, warning
+from commands.equipment import sales_line
+from utils.equipment_history import sale_summaries
 from constants import GUILD_ID
 from utils.api import client
 from utils.auction_analysis import connection
@@ -68,10 +70,12 @@ def search_command(name, source):
                               uid=uid, category=category)
             rows = await search(conn, source, filters, sort or ('lowest' if source=='market' else 'ending'))
             state = await coverage(conn, source)
-            heading = f"Cached {source} · {state['watches']} watched · {state['incomplete']} incomplete · {state['stale']} stale"
+            heading = f"Cached {source} · {state['watches']} watched · {state['incomplete']} incomplete · {state['stale']} stale · UID history via /weaponhistory"
             if len(rows)>5:
                 heading += ' · first 5 matches'
-            return heading + '\n' + ('\n'.join(map(details,rows[:5])) or 'No matching observations.')
+            summaries = await sale_summaries(conn,[r['uid'] for r in rows[:5]])
+            lines = [details(r)+'\n'+sales_line(r['uid'],summaries.get(r['uid']),r) for r in rows[:5]]
+            return heading + '\n' + ('\n'.join(lines) or 'No matching observations.')
         await respond(interaction, render)
     return command
 
@@ -98,11 +102,16 @@ async def marketcompare(interaction: discord.Interaction, source: Literal['marke
         if len(rows)!=1:
             return 'No unique current observation with that identifier.'
         row = rows[0]
-        stats, recent, capped = await compare(conn, row)
+        sales = await sale_summaries(conn,[row['uid']])
+        history = sales_line(row['uid'],sales.get(row['uid']),row)
+        try:
+            stats, recent, capped = await compare(conn, row)
+        except ValueError as exc:
+            return '\n'.join([details(row),history,str(exc)])
         progress, streams = await snapshot(conn)
         note = warning(progress, next(s for s in streams if s['stream']=='primary'), interaction.client.live)
         quality = 'quality within 5' if row['quality'] is not None else 'quality unrestricted'
-        return '\n'.join([details(row), f"90 days · item {row['item_id']} · same rarity and exact bonus set with values · {quality}",
+        return '\n'.join([details(row), history, f"90 days · item {row['item_id']} · same rarity and exact bonus set with values · {quality}",
                           summary(stats,recent,capped,row['price']),
                           'Index updated '+age(progress['updated_at'])+' · descriptive only.', note])
     await respond(interaction, render)

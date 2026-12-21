@@ -27,4 +27,7 @@ Atomic legacy writes, purpose-specific credentials with fallback, retained price
 - Added local historical sale search and CSV, filtered descriptive statistics and charts, equipment history and collection status. Additive schema 4 normalises raw records in resumable batches and queues newly inserted IDs. Deployed at 686d9fe.
 
 ## 0.2.0-rc.1 — 2026-12-21
-- Added schema 5 watchlists, delayed equipment observations, bounded change history, shared first-page caching, five Discord commands and descriptive historical comparisons. Local candidate only.
+- Added schema 5 watchlists, delayed equipment observations, bounded change history, shared first-page caching, five Discord commands and descriptive historical comparisons. Deployed at 2d11fee.
+
+## 0.2.1-rc.1 — 2026-12-21
+- Added a reusable UID history service, chronological /weaponhistory with private CSV, and individual sale context in three live commands. Complete scans retain disappearance evidence in the existing change array. Local candidate.

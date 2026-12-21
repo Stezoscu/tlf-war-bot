@@ -10,7 +10,9 @@ from discord import app_commands as app
 
 from utils.auction_analysis import connection
 from utils.auction_queries import (CSV_MAX, DISPLAY_MAX, STATS_MAX, Filters, describe_sales,
-                                   export_csv, find_sales, price_changes, utc)
+                                   export_csv, find_sales, utc)
+from utils.equipment_history import equipment_history, history_csv
+from commands.equipment import equipment_text
 
 
 async def snapshot(conn):
@@ -132,16 +134,22 @@ async def respond(interaction, mode, options):
             parts.append(warning(progress, primary, bot.live))
             if mode == 'status':
                 parts.append(status_text(progress, streams, bot.live))
+            elif mode == 'history':
+                history = await equipment_history(conn, filters.uid)
+                updated = progress['updated_at']
+                parts.append(f'Index updated <t:{int(updated.timestamp())}:R>' if updated else 'Index pending')
             else:
                 parts.append(discord.utils.escape_markdown(filters.description()))
                 if mode == 'stats':
                     sample = await find_sales(conn, filters, STATS_MAX+1, stats=True)
                     limit = 3
                 rows = await find_sales(conn, filters, limit, order)
-        if mode != 'status':
-            if mode == 'history':
-                parts.append('Newest first. Δ versus the preceding displayed sale. '
-                             'Ownership changes and Item Market trades may be absent.')
+        if mode == 'history':
+            parts.extend(equipment_text(history, min(limit, DISPLAY_MAX)))
+            if export and history.events:
+                files.append(discord.File(io.BytesIO(history_csv(history, limit)), 'equipment-history.csv'))
+                parts.append(f'Exported {min(limit,len(history.events))} events.')
+        elif mode != 'status':
             if not rows:
                 parts.append('No matching sales in the indexed data.')
             elif mode == 'stats':
@@ -156,9 +164,8 @@ async def respond(interaction, mode, options):
                 parts.append(f'Exported {len(rows)} sales (limit {limit}, {order}).')
             else:
                 parts.append(f'{len(rows)} sales · {order} first · amounts in T$')
-            deltas = price_changes(rows) if mode == 'history' else [None]*len(rows)
-            for row, delta in list(zip(rows, deltas))[:3 if export else limit]:
-                parts.append(sale_line(row, delta))
+            for row in rows[:3 if export else limit]:
+                parts.append(sale_line(row, None))
         content = '\n'.join(filter(None, parts))
         if len(content) > 1900:
             files.append(discord.File(io.BytesIO(content.encode()), 'full-results.txt'))
@@ -218,9 +225,11 @@ async def auctionstats(
     await respond(interaction, 'stats', locals())
 
 
-@app.command(name='weaponhistory', description='List recent auction sales of one equipment UID across indexed history')
-async def weaponhistory(interaction: discord.Interaction, uid: str, limit: app.Range[int,1,10] = 10):
-    await respond(interaction, 'history', dict(uid=uid, limit=limit, since='2013-01-11'))
+@app.command(name='weaponhistory', description='Show sales, asks and bids for a weapon, armour or other equipment UID')
+@app.describe(limit='Newest events to include (10 on screen, up to 500 with export)')
+async def weaponhistory(interaction: discord.Interaction, uid: str, limit: app.Range[int,1,500] = 10,
+                        export: bool = False):
+    await respond(interaction, 'history', dict(uid=uid, limit=limit, export=export))
 
 
 @app.command(name='auctionstatus', description='Check collection coverage, recovery, reconciliation and indexing')
