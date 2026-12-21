@@ -37,6 +37,7 @@ from utils.auction_live import Worker
 from utils.auction_analysis import run as run_analysis
 from commands.auctions import COMMANDS as auction_commands
 from commands.market import COMMANDS as market_commands
+from commands.valuation import valuation
 from utils.live_market import run as run_market
 
 VERSION = Path(__file__).with_name("VERSION").read_text(encoding="utf-8").strip()
@@ -153,7 +154,7 @@ async def on_ready():
         # 💥 One-time force clear existing commands to ensure freshness
         
         bot.tree.add_command(health, guild=guild)
-        for command in (*auction_commands, *market_commands):
+        for command in (*auction_commands, *market_commands, valuation):
             bot.tree.add_command(command, guild=guild)
         synced = await bot.tree.sync(guild=guild)
         print(f"🔁 Force-synced {len(synced)} commands to guild {guild.id}")

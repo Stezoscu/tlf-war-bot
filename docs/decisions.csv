@@ -31,3 +31,8 @@ D-24,Keep ten changed versions and age out unseen observations after 30 days,Bou
 D-25,Compare exact bonus sets and rarity for one item over 90 days,Describe observed sales without valuation or fallback,Implemented locally
 D-26,Join retained live evidence and indexed completions at read time,Preserve source identity without duplicating historical data,Implemented locally
 D-27,Store absence markers within ten live changes,Distinguish reappearance without inferring a sale,Implemented locally
+D-28,Defer TornW3B ingestion pending contract and permission clarity,Optional coverage cannot block valuation,Recommended
+D-29,Use own confirmed completed sales as primary valuation evidence,Asks and bids and disappearances cannot establish sale prices,Approved plan
+D-30,Keep upgrade and resale decisions independent,Only resale applies capital exposure limits and all execution stays manual,Approved plan
+D-31,Use progressive matching with weighted median and empirical P10 to P90,No fitted premiums or confidence claims without supporting holdouts,Implemented locally
+D-32,Separate completion replay from receipt-aware evaluation,Later backfill cannot prove contemporaneous knowledge,Implemented locally

@@ -2,7 +2,17 @@
 
 Python Discord bot for completed Torn auction history, points and Item Market price monitoring, alerts and legacy guild commands. The entry point is `tfl_war_bot.py`. Read [current status](docs/PROJECT_STATE.md), [architecture](docs/ARCHITECTURE.md) and [operations](docs/DEPLOYMENT.md) before enabling workers. See [VERSION](VERSION) for the local release.
 
-## Equipment history (0.2.1-rc.1, local candidate)
+The [roadmap](docs/roadmap.csv) includes deterministic valuation and currency reporting in 0.3.0. The [TornW3B investigation](docs/TORNW3B.md) records the outstanding questions for optional coverage.
+
+## Equipment valuation (0.3.0-rc.1)
+
+`/valuation` privately estimates ranked equipment using earlier confirmed sales. Choose `uid` for equipment, `market` for a watched Item Market UID, `auction` for an observed active auction ID or `historical` for an auction ID valued immediately before completion. Use the numeric ID as text. A historical replay uses completion times and may include subsequently backfilled evidence.
+
+For manual equipment try `/valuation source:manual identifier:23 rarity:yellow bonus:Warlord value:15 damage:46.49 accuracy:69.08`. Use the Torn item ID, both bonus names and values where applicable, and armour for defensive equipment. Quality is a fallback. Add `detailed:true` for weights, `export:true` for up to 100 recent comparables or `currency:true` for Donator Pack and indicative GBP replacement costs. The existing `/marketcompare` also shows a separate valuation alongside its descriptive sample.
+
+An estimate requires enough comparable evidence. The range describes observed prices and cannot guarantee resale. Read the [method, replay commands and test limitations](docs/VALUATION.md) before relying on results. The [historical study](docs/VALUATION_STUDY.md) found 71.2% holdout coverage with 6.68% median absolute error among supported cases.
+
+## Equipment history (0.2.1-rc.1, deployed)
 
 Use `/weaponhistory uid:22030974566` for any equipment UID, including armour. The private response shows the latest confirmed sale, live observations and up to ten recent events in chronological order. Add `export:true limit:500` for a bounded CSV including source and observation times. A blank observation time means the older version lacks that timestamp.
 

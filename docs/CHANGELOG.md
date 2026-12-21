@@ -30,4 +30,10 @@ Atomic legacy writes, purpose-specific credentials with fallback, retained price
 - Added schema 5 watchlists, delayed equipment observations, bounded change history, shared first-page caching, five Discord commands and descriptive historical comparisons. Deployed at 2d11fee.
 
 ## 0.2.1-rc.1 — 2026-12-21
-- Added a reusable UID history service, chronological /weaponhistory with private CSV, and individual sale context in three live commands. Complete scans retain disappearance evidence in the existing change array. Local candidate.
+- Added a reusable UID history service, chronological /weaponhistory with private CSV, and individual sale context in three live commands. Complete scans retain disappearance evidence in the existing change array. Deployed at 522a032.
+
+## Roadmap update — 2026-12-21
+- Recorded the optional 0.2.2 TornW3B investigation and deferred integration. Prioritised 0.3.0 valuation, followed by confidence, opportunities, alerts and the manual ledger. No runtime changes.
+
+## 0.3.0-rc.1 — 2026-12-21
+- Added a local deterministic ranked-equipment estimator, private /valuation, bounded comparable export, optional DP and GBP replacement costs, /marketcompare integration and chronological backtests. Schema 5 unchanged. Selected a 30-day half-life from chronological development data.

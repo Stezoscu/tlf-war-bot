@@ -52,6 +52,46 @@ One page per source costs about five requests per watched item per hour, up to f
 
 In the existing ten-entry change array, an absence marker records the UID, publication and observation time on an observed-to-absent transition following a complete scan. Reappearance preserves the previous version even when its price is unchanged. Earlier disappearance times cannot be reconstructed. No historical evidence is rewritten. The mixed-publication safeguard remains in force. Production Benelli pagination on 21 December returned timestamps 1797854074 and 1797854114 on adjacent pages. Investigate future coverage without treating mixed pages as a complete snapshot.
 
+## Approved roadmap and dependencies
+
+The [release register](roadmap.csv) and [backlog](backlog.csv) define sequence and status. The following are planned extensions inside the current application and PostgreSQL database. Preserve the collectors, checkpoints, raw evidence, legacy commands and mounted files. Use automated tests and concise release reviews. No additional bot, paid service or infrastructure is required. All purchases, bids and sales remain manual.
+
+### 0.2.2 — optional TornW3B coverage
+
+The [API investigation](TORNW3B.md) recommends deferral. If cleared, route anonymous reads through a separate budget capped at five requests per rolling minute across TornW3B, or lower where required. Keep the existing Torn client and its 30-request limit separate. Start with ranked equipment and individual bazaar listings. Map observations into existing normalisation and UID history with provider, origin market, provider listing ID, equipment UID, item and attributes, rarity, bonuses and values, quantity, price type, source time and local observation time. Keep unknowns explicit. Validate links and distinguish a seller's bazaar from an individual listing.
+
+Preserve each source observation within permitted retention. Use corroborated IDs to group duplicate listings without losing provenance. A UID alone cannot identify a relisting. Check source clocks and pagination before reporting coverage. An ask, bid, expired record or disappearance cannot establish a sale. This source is optional for every following milestone.
+
+### 0.3.0 — deterministic valuation and currency reporting
+
+The [sales-v1.1 methodology](VALUATION.md) is implemented in `utils/valuation.py`. The pure estimator accepts normalised targets and eligible evidence. `utils/valuation_queries.py` resolves five input modes over schema 5 with bounded queries. UID resolution reuses equipment history. A separate UID sale query preserves historical cutoffs. `utils/valuation_backtest.py` reports chronological comparisons to a recent median. `utils/currency.py` performs local decimal conversion. No new cache, API call, worker, storage or schema is needed.
+
+Use our confirmed auction sales as primary evidence. Reuse typed facts, ordered bonuses, comparable queries and UID history. Match item identity, rarity, bonus combinations and values, equipment attributes, recency and individual history. Explain selected and excluded evidence, adjustments, model version and limitations. Return insufficient evidence when necessary. Keep observed prices separate from completed sales.
+
+Backtest on chronological holdouts. Exclude the target sale, later events and future UID observations. Fit any parameters only on earlier training data. Distinguish historical replay by completion time from what the bot actually knew at the cutoff. For the latter also require evidence received by that time. Backfilled rows and mutable current watch state cannot prove contemporaneous knowledge. Record cutoffs, errors and abstentions.
+
+Use one configurable conversion service. For a nonnegative amount in Torn dollars retain the exact ratio to T$23,500,000 per Donator Pack, separately round up to whole packs required, and compute indicative GBP replacement cost from the unrounded equivalent at £77.17 per 25 packs. Use decimal or rational arithmetic and round only for display. Show the rate and effective time. GBP conveys replacement cost only and carries no cash-out implication.
+
+### 0.3.1 — confidence and liquidity
+
+Use backtest results to calibrate comparable quality, sample size, recency, uncertainty, liquidity and trends. Show a conservative resale estimate only where supported. Completed-sale frequency can inform liquidity. Disappearance cannot establish time to sale. Avoid quick-sale guarantees.
+
+### 0.4.0 — independent acquisition strategies
+
+Evaluate both decisions independently and allow either, both or neither. Keep equipment, holdings and preferences private to each user. Match item and slot, required and preferred bonuses with minimum and preferred values, minimum stats, target and maximum prices, priority, owned versus equipped items, replacement rules, full-set effects and helmet exceptions.
+
+The initial owner profile prioritises Dexterity, broadly balances Strength and Speed and has very little Defence. Start with Dune armour and a Riot Helmet. Target Vanguard by slot, with Delta and Marauder as intermediate upgrades. Once Vanguard is owned for a slot, normally consider lower-priority armour there only for resale. Later assess hit avoidance, mitigation and effective health separately using verified mechanics. A combat simulator is outside scope.
+
+Resale defaults are T$1bn capital, T$10m minimum net profit, 15% minimum net return, exceptional at 25% or above and 20% maximum exposure per item. Apply these constraints only to resale. Let N be conservative resale proceeds after selling fees, C the total acquisition cost including fees, and A the capital available after commitments. Require C ≤ min(N − minimum profit, N / (1 + minimum return), A, exposure cap). Deduct acquisition costs when translating that ceiling into a maximum price, solving for variable fees and rounding down. Reject infeasible purchases. Report net profit N − C and return (N − C) / C for positive C. Require confidence, liquidity and trend checks before issuing guidance.
+
+### 0.4.1 — actionable Discord alerts
+
+Use private delivery, configurable thresholds and duplicate suppression. Include classification, equipment, bonuses, relevant stats, source, verified direct link, ask or bid, observation age and freshness caveats. Include estimated fair value, conservative resale where applicable, maximum purchase price, estimated net profit and return where applicable, comparable count, confidence, pack equivalents and optional GBP. Suppress stale or weakly supported bargain claims. Only use sources cleared for alerts.
+
+### 0.4.2 — manual trading ledger and later releases
+
+Record UID, confirmed purchase price and acquisition date, listing price, selling fees, confirmed resale price and sale date. Keep historical conversion rates and derive realised profit, return percentage and time held from confirmed entries. Defer advanced portfolio reporting, capital allocation, inventory management and dashboards until opportunity detection and alerts work reliably. Preserve the existing 0.5.0 financial migration, 0.6.0 dashboard and integration, and 1.0.0 production validation milestones.
+
 ## Target and boundaries
 
 Maintain separate Faction Bot and Coach applications. Any future migration of legacy commands requires approval and replacement validation. Account-wide API coordination, deterministic valuation and authenticated interfaces are future work. No automated bidding or purchasing.

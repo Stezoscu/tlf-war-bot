@@ -5,9 +5,13 @@ Release,Objective,Exit criteria,Status
 0.1.2,Ongoing auctions,Freshness and deduplication validated,Deployed - recovery observed
 0.1.3,Historical auction intelligence,Search statistics history and coverage validated,Deployed - validation ongoing
 0.2.0,Live market intelligence,Watchlist scans and comparisons with legacy alerts preserved,Deployed - three watches active
-0.2.1,Cross-market equipment history,UID timeline and individual sales context,Local candidate
-0.3.0,Valuation,Holdout accuracy and confidence calibrated,Planned
-0.4.0,Trading intelligence,Net margin and liquidity alerts validated,Planned
+0.2.1,Cross-market equipment history,UID timeline and individual sales context,Deployed - production smoke passed
+0.2.2,TornW3B extended market coverage,Verify terms and route contracts before integrating ranked equipment and bazaar asks,Investigated - integration deferred
+0.3.0,Automated valuation engine,Explainable completed-sale estimates and leakage-free backtests with reusable currency reporting,Historically evaluated - rollout approved
+0.3.1,Valuation confidence and liquidity,Calibrated uncertainty and evidence-backed conservative resale estimates,Planned
+0.4.0,Dual-strategy opportunity engine,Independent private upgrades and capital-constrained resale classifications,Planned
+0.4.1,Actionable opportunity alerts,Private configurable deduplicated alerts with verified links and freshness checks,Planned
+0.4.2,Trading ledger,Manual confirmed purchases and sales with realised results and historical conversion rates,Planned
 0.5.0,Financial migration,Balances and log records reconciled,Planned
 0.6.0,Dashboard and integration,Authenticated interfaces tested,Planned
 1.0.0,Production validation,All agreed gates passed,Planned

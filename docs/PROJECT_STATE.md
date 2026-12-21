@@ -1,6 +1,8 @@
 # Project state — 21 December 2026
 
-0.2.1-rc.1 is local for review. UID history connects retained observations to indexed completions using schema 5. No production access for this development cycle.
+0.2.1-rc.1 deployed at 522a032 with schema 5 unchanged. On 21 December all 605027 raw auctions were indexed, 603811 sales eligible, queue empty and 6054 historical pages preserved. All three watches remained active. Discord registered 38 commands. Five read-only production history and CSV samples passed across weapons and armour.
+
+0.3.0-rc.1 uses sales-v1.1. All 165 tests passed with PostgreSQL 18.7. The [valuation replay](VALUATION.md) found no adequately supported targets among 97 ranked fixture sales. Synthetic checks establish functionality only. [Production historical replay](VALUATION_STUDY.md) valued 712 of 1000 held-out transactions with median absolute error 6.68%. Red and multiple-bonus results remain insufficient. The [0.2.2 investigation](TORNW3B.md) is complete. Integration is deferred pending provider clarification and is optional for valuation. See the [roadmap](roadmap.csv) and [design](ARCHITECTURE.md#approved-roadmap-and-dependencies).
 
 0.2.0-rc.1 deployed at 2d11fee with schema 5 and 38 synced commands. At the initial check on 21 December all 605022 raw auctions were indexed, 603806 sales eligible and the queue empty. The collector resumed with zero failures. Six scans across items 23, 240 and 1359 returned 135 asks and 13 active auctions. Mixed timestamps on separately sampled Item Market pages remain a coverage limitation. Interactive Discord checks remain pending.
 

@@ -39,3 +39,9 @@ T-LIVE20,0.2.0-rc.1,Live equipment worker and comparison,Check pagination partia
 T-R20,0.2.0-rc.1,Complete suite with disposable PostgreSQL 18.7,Preserve original 112 and exercise additive upgrade,138 passed - 15 warnings - no skips
 T-UID21,0.2.1-rc.1,UID history and four Discord callbacks,Check ordering and identity conflicts and partial scans and bounded CSV,8 additions passed
 T-R21,0.2.1-rc.1,Disposable PostgreSQL 18.7,Preserve 138 baseline tests,146 passed - 15 warnings - no skips
+T-P21,0.2.1-rc.1,Production history smoke,UID timeline and CSV across existing watches,Five passed - four enhanced commands registered
+T-VAL30,0.3.0,Temporal backtests,Exclude target and future evidence and repeat results at fixed cutoff,Passed locally including delayed receipt
+T-FX30,0.3.0,Conversion boundaries,Keep fractional packs separate from purchase ceiling and GBP replacement cost,Passed locally
+T-R30,0.3.0-rc.1,Disposable PostgreSQL 18.7,Preserve original 146 plus 19 valuation tests,165 passed - 15 warnings - no skips
+T-B30,0.3.0-rc.1,Fixture replay and synthetic regression,Report abstentions and compare median,0 of 97 fixture sales valued - 86 of 120 synthetic - see VALUATION.md
+T-H30,0.3.0-rc.1,Read-only chronological production evaluation,Report coverage and paired errors,712 of 1000 valued - 6.68% MdAPE - see VALUATION_STUDY.md

@@ -1,6 +1,10 @@
-# Release operations for 0.2.1-rc.1
+# Release operations for 0.3.0-rc.1
 
-Local candidate only. No migration, new variables or API calls. After approval deploy through the existing main integration. Preserve the three watches, credentials, settings and volumes. Verify schema 5, 38 commands, collector progress and queue health. Check a known UID in /weaponhistory and its private CSV against /marketsearch, /liveauctions or /marketcompare. Confirm missing history and incomplete scans remain labelled. Prior changes lack some observation times. The previous deployment at 2d11fee can read the existing schema and ignores extra change metadata. Leave the evidence intact.
+Approved rollout through main. No database migration or required variable changes. Existing default [valuation settings](VALUATION.md) apply when omitted. Keep credentials, watches, volumes and collectors intact. Verify schema 5, 39 guild commands, advancing collection and queue health. Check /valuation with a watched UID and a historical ID, a sparse manual example, private CSV, optional currency and the original /marketcompare statistics. Verify labelled abstentions and monitor query timeouts. See VALUATION_STUDY.md for the approved read-only historical evaluation. Roll back to 522a032 if necessary without modifying data.
+
+## Release operations for 0.2.1-rc.1
+
+Deployed at 522a032 with schema 5, 38 registered commands and all three watches preserved. The five history and CSV checks passed. Preserve credentials, settings and volumes. The previous deployment at 2d11fee can read the existing schema and ignores extra change metadata. Leave the evidence intact. The roadmap update requires no deployment or TornW3B configuration.
 
 ## Previous operations for 0.2.0-rc.1
 

@@ -13,3 +13,10 @@ Historical sale analytics,Local PostgreSQL only,No new Torn API requests,utils/a
 Equipment listings,/v2/market/{id}/itemmarket,OpenAPI 6.28.6 - filtered scope and offset verified - mixed publication times REL-032,https://www.torn.com/swagger/openapi.json
 Active auctions,/v2/market/{id}/auctionhouse,OpenAPI 6.28.6 - item scope and inclusive from observed in production,https://www.torn.com/swagger/openapi.json
 Equipment history,Local PostgreSQL only,No additional requests,utils/equipment_history.py
+TornW3B ranked gear,/ranked-weapons,Filtered limit and offset - numeric cap and retention unverified,https://weav3r.dev/openapi-spec.json
+TornW3B auctions,/auction/listings,Community bids for known UIDs - no documented auction ID or numeric cap,https://weav3r.dev/openapi-spec.json
+TornW3B aggregates,/marketplace,Summary only - cap unverified,https://weav3r.dev/openapi-spec.json
+TornW3B bazaar listings,/marketplace/{itemId},Paged nullable UID - inconsistent published limits - integration deferred,https://weav3r.dev/openapi-spec.json
+TornW3B traders,/marketplace/{itemId}/traders,Buy offers with shared item quota - exclude from sales,https://weav3r.dev/openapi-spec.json
+TornW3B usage,Anonymous reads proposed,Retention and automated alert permissions unresolved - see TORNW3B.md,https://weav3r.dev/terms-of-service
+Valuation and currency,Local PostgreSQL and configuration,No additional API requests,utils/valuation_queries.py
