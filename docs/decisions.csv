@@ -26,3 +26,6 @@ D-19,Background schema 4 facts and ordered bonus rows,Separate bounded analytics
 D-20,Insert transition table queues new IDs,Handle late low IDs and keep raw trigger limited to IDs,Implemented locally
 D-21,Require positive buyer ID price and bids,Conservative sales selection may omit anonymous sales,Implemented locally
 D-22,Cap stats at 10000 recent matches and CSV at 500,Disclose truncation and bound transfer,Implemented locally
+D-23,Use per-item watches and three-page cap,Limit demand and withhold absence on partial publications,Implemented locally
+D-24,Keep ten changed versions and age out unseen observations after 30 days,Bound live storage independently of completed evidence,Implemented locally
+D-25,Compare exact bonus sets and rarity for one item over 90 days,Describe observed sales without valuation or fallback,Implemented locally

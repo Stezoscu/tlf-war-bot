@@ -1,4 +1,10 @@
-# Project state — 20 December 2026
+# Project state — 21 December 2026
+
+0.2.0-rc.1 is local for review. Schema 5 adds bounded watch-based equipment collection and five private commands. No watches by default. Four authorised read-only Torn requests verified publication and pagination examples. Production watch operation, command sync and storage growth have not been validated.
+
+0.1.3-rc.1 deployed at 686d9fe. On 20 December at 21:49 UTC schema 4, 33 synced commands, completed recovery, 604870 raw rows including the preserved 599240 historical rows, 6054 historical pages and 158400 indexed rows were observed. No post-trigger insertion was confirmed at that snapshot. Final indexing, incremental dequeue and interactive Discord validation remain open.
+
+## Earlier implementation evidence
 
 0.1.3-rc.1 is local and awaiting review. No production access during development. 112 tests passed on PostgreSQL 18.7 including the prior 82. Historical auction search, filtered statistics, equipment UID history, collector status and background schema 4 normalisation are implemented. See README for limits. In a separate local synthetic rehearsal 599240 rows with one bonus each took 1499 batches and 74.9 seconds excluding pacing, roughly 7.5 minutes including configured delays. Derived facts, bonus rows, terms and indexes totalled about 273 MiB. These figures are workload-specific, not Railway guarantees.
 
@@ -20,4 +26,4 @@ Zero malformed timestamps, ID mismatches, future or post-ingestion candidates. F
 
 The latest candidate was ID 597224 at 1796582450. Of the 100 newest ID/timestamp pairs, 85 matched tests/fixtures/auction_100.json. The approved anchor is the oldest shared pair, ID 597130 at 1796566925 (6 December 2026 14:22:05 UTC). It precedes the newest timestamp by 15525 seconds. First floor with the default overlap would be 1796563325. These values have not been applied to Railway. Sampling cannot prove complete publication.
 
-Historical points authentication recovery and Sleepy Checker Bot retirement were reported previously. Basic Item Market price monitoring remains. No listing pipeline, valuation, automatic trading, legacy migration or new service.
+Historical points authentication recovery and Sleepy Checker Bot retirement were reported previously. Basic Item Market price monitoring remains. No valuation, automatic trading, legacy migration or new service.

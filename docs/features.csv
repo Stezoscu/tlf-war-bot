@@ -7,7 +7,8 @@ Company trains,Preserve,Pending regression
 War prediction,Migrate to Faction Bot after approval,Pending
 Shoplifting and perks,Migrate to Coach after approval,Pending
 Historical auctions,Preserve,Historical snapshot and preservation verified
-Continuous completed auctions,Enabled,Two pages observed - recovery ongoing
-Individual listing pipeline,Future,Not implemented
+Continuous completed auctions,Enabled,Recovery complete - polling observed
+Individual listing pipeline,Watched equipment and ongoing auctions,Locally tested - activation pending
 Valuation and trading alerts,Add,Planned
-Historical auction intelligence,Add four Discord commands,Tested locally - production pending
+Historical auction intelligence,Four Discord commands,Deployed - interactive smoke pending
+Live intelligence,Five private Discord commands,Locally tested - production pending

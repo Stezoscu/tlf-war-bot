@@ -19,7 +19,7 @@ M-017,0.1.0,Production validation,P1,Partial,User,Production startup and health 
 M-018,0.1.0,Architecture and PostgreSQL,P1,Partial,Assistant,RC.1 health reported good; schema v2 not live tested,Prior release gate
 M-019,0.1.1,Historical auctions,P1,Production checkpoint verified,Assistant,599240 rows and 6054 pages confirmed - completeness unproven,Prior release gate
 M-020,0.1.2,Ongoing auctions,P1,Deployed - recovery observed,Assistant,Freshness and deduplication validated,Prior release gate
-M-021,0.2.0,Market modernisation,P1,Pending,Assistant,Shared observations and threshold alerts,Prior release gate
+M-021,0.2.0,Market modernisation,P1,Locally tested,Assistant,Shared observations and legacy price reuse,M-041
 M-022,0.3.0,Valuation,P1,Pending,Assistant,Holdout accuracy and confidence calibrated,Prior release gate
 M-023,0.4.0,Trading intelligence,P1,Pending,Assistant,Net margin and liquidity alerts validated,Prior release gate
 M-024,0.5.0,Financial migration,P1,Pending,Assistant,Balances and log records reconciled,Prior release gate
@@ -43,4 +43,6 @@ M-AUC-RC2,0.1.1,Correct historical pagination and preserve raw records,P1,Implem
 M-AUTH-RC2,0.1.1,Suspend rejected credentials,P1,Implemented; unit tested,Assistant,Error 2 blocks subsequent calls in process,
 M-041,0.1.3,Historical normalisation and incremental queue,P1,Locally tested,Assistant,Resumable batches and duplicate protection,M-020
 M-042,0.1.3,Historical search stats UID history and status,P1,Locally tested,Assistant,Bounded filters and private exports,M-041
-M-043,0.1.3,Production indexing and command validation,P1,Pending review,Assistant,Monitor queue and collector alongside Discord smoke tests,M-042
+M-043,0.1.3,Production indexing and command validation,P1,Partial,Assistant,33 synced and indexing progressing - incremental drain and Discord interaction pending,M-042
+M-044,0.2.0,Equipment and ongoing watchlist collection,P1,Locally tested,Assistant,Schema 5 retention scans and five commands,M-021
+M-045,0.2.0,Live watch validation,P1,Pending review,Assistant,Verify scoped pagination and delayed publications with command smoke tests,M-044

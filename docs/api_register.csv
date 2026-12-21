@@ -1,5 +1,5 @@
 Workload,Candidate endpoint,Verification,Source
-Items,/v2/market/{item_id}/itemmarket,Lowest listing consumed - full schema pending,https://www.torn.com/api.html
+Items,/v2/market/{item_id}/itemmarket,Shared unfiltered first page for alerts and prices,utils/market_source.py
 Points,/market/?selections=pointsmarket,Pending exact schema verification,https://www.torn.com/api.html
 Logs,/user/?selections=log,Pending exact schema verification,https://www.torn.com/api.html
 Shoplifting,/torn/?selections=shoplifting,Pending exact schema verification,https://www.torn.com/api.html
@@ -10,3 +10,5 @@ Points v2,/v2/market/pointsmarket,Parser tested - T1 restoration reported,https:
 Historical auctions,/v2/market/auctionhouse,Endpoint confirmed; complete DESC prev verified with fixtures - live check pending,https://www.torn.com/forums.php?p=threads&t=16401584
 Continuous auctions,/v2/market/auctionhouse,Same complete/100/DESC contract - recovery simulated,utils/auction_live.py
 Historical sale analytics,Local PostgreSQL only,No new Torn API requests,utils/auction_queries.py
+Equipment listings,/v2/market/{id}/itemmarket,OpenAPI 6.28.6 and two item 23 samples - UID price amount offset delay 3600 - filtered scope offline,https://www.torn.com/swagger/openapi.json
+Active auctions,/v2/market/{id}/auctionhouse,OpenAPI 6.28.6 - two global ongoing ASC samples confirmed inclusive from and delay 900 - item scope offline,https://www.torn.com/swagger/openapi.json

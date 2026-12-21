@@ -4,7 +4,7 @@ from utils.atomic import atomic_open
 import os
 import json
 import time
-from utils.api import get_json
+from utils.market_source import fetch_page
 from datetime import datetime
 from discord.ext import tasks
 import discord
@@ -85,8 +85,7 @@ async def check_item_prices_loop(bot):
         sell_threshold = info.get("sell")
 
         try:
-            url = f"https://api.torn.com/v2/market/{item_id}/itemmarket?key={api_key}"
-            data = await get_json(url)
+            data = await fetch_page('market', int(item_id))
 
             listings = data.get("itemmarket", {}).get("listings", [])
             if not listings:
@@ -144,8 +143,7 @@ async def log_item_price_history(bot):
     for name, info in combined_data.items():
         item_id = info.get("item_id")
         try:
-            url = f"https://api.torn.com/v2/market/{item_id}/itemmarket?key={api_key}"
-            data = await get_json(url)
+            data = await fetch_page('market', int(item_id))
 
             listings = data.get("itemmarket", {}).get("listings", [])
             if not listings:

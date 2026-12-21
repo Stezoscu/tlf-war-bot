@@ -1,0 +1,161 @@
+"""Private guild commands. Searches never issue Torn requests."""
+import json
+import time
+from typing import Literal
+
+import discord
+from discord import app_commands as app
+
+from commands.auctions import snapshot, warning
+from constants import GUILD_ID
+from utils.api import client
+from utils.auction_analysis import connection
+from utils.auction_queries import Filters, positive_id
+from utils.live_market import configure
+from utils.market_queries import compare, count_current, coverage, search
+from utils.market_source import BONUS_NAMES, INTERVAL
+
+
+async def respond(interaction, render):
+    await interaction.response.defer(ephemeral=True)
+    try:
+        async with connection(interaction.client.pool) as conn:
+            message = await render(conn)
+    except ValueError as exc:
+        message = str(exc)
+    except Exception as exc:
+        print(f'Market command unavailable ({type(exc).__name__})')
+        message = 'Market database busy or unavailable. Try again shortly.'
+    if len(message) > 1950:
+        message = message[:1900] + '\nOutput shortened. Narrow the filters.'
+    await interaction.followup.send(message, ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
+
+
+def age(date):
+    return f'<t:{int(date.timestamp())}:R>' if date else 'pending'
+
+
+def details(r):
+    bonuses = ', '.join(f"{b['title']} {b['value'] if b['value'] is not None else '?'}"
+                        for b in json.loads(r['bonuses'])) or 'no bonus recorded'
+    stats = ' '.join(k[0].upper() + '=' + str(r[k]) for k in ('damage','accuracy','quality')
+                     if r[k] is not None)
+    if r['armour'] is not None:
+        stats += f" Armour={r['armour']}"
+    identity = f"UID {r['uid'] or '?'}"
+    price = f"ask ${r['price']:,} ×{r['amount']}"
+    if r['source'] == 'auction':
+        identity = f"#{r['id']} " + identity
+        price = f"bid ${r['price']:,} ({r['bids']} bids) · ends <t:{r['ends']}:R>"
+    stale = time.time()-r['stamp'] > 2*max(INTERVAL[r['source']], r['delay'] or 0)
+    note = (' · stale' if stale else '') + (' · incomplete' if r['error'] else '')
+    return (f"**{r['name']}** {identity} · {r['rarity'] or 'unrated'} · {price}\n"
+            f"{stats} · {bonuses} · source <t:{r['stamp']}:R> · seen {age(r['last_seen'])}{note}")
+
+
+def search_command(name, source):
+    @app.command(name=name, description='Search watched equipment by name or ID, bonus range and minimum stats.')
+    async def command(interaction: discord.Interaction, item: str=None, bonus: str=None,
+                      bonus_min: float=None, bonus_max: float=None, secondary: str=None,
+                      rarity: str=None, damage: float=None, accuracy: float=None,
+                      armour: float=None, quality: float=None, min_price: int=None,
+                      max_price: int=None, uid: str=None, category: str=None,
+                      sort: Literal['lowest','highest','recent','ending','quality']=None):
+        async def render(conn):
+            filters = Filters(item=item, bonus=bonus, bonus_min=bonus_min, bonus_max=bonus_max,
+                              secondary=secondary, rarity=rarity, damage=damage, accuracy=accuracy,
+                              armour=armour, quality=quality, min_price=min_price, max_price=max_price,
+                              uid=uid, category=category)
+            rows = await search(conn, source, filters, sort or ('lowest' if source=='market' else 'ending'))
+            state = await coverage(conn, source)
+            heading = f"Cached {source} · {state['watches']} watched · {state['incomplete']} incomplete · {state['stale']} stale"
+            if len(rows)>5:
+                heading += ' · first 5 matches'
+            return heading + '\n' + ('\n'.join(map(details,rows[:5])) or 'No matching observations.')
+        await respond(interaction, render)
+    return command
+
+
+marketsearch = search_command('marketsearch', 'market')
+liveauctions = search_command('liveauctions', 'auction')
+
+
+def summary(stats, recent, capped, price):
+    if not stats:
+        return 'No matching indexed sales.'
+    delta = price-stats['median']
+    sales = ', '.join(f"${r['price']:,} <t:{r['ended']}:d>" for r in recent)
+    return (f"{'Newest ' if capped else ''}{stats['n']} sales · Q1 ${stats['q1']:,.0f} · "
+            f"median ${stats['median']:,.0f} · Q3 ${stats['q3']:,.0f} · difference {delta:+,.0f} USD\n"
+            f"Recent sales {sales}" + ('\nSmall sample (under 10).' if stats['small'] else ''))
+
+
+@app.command(description='Compare a watched equipment UID or auction ID with indexed sales.')
+@app.describe(identifier='Equipment UID for market, auction ID for auction')
+async def marketcompare(interaction: discord.Interaction, source: Literal['market','auction'], identifier: str):
+    async def render(conn):
+        rows = await search(conn, source, Filters(), identity=positive_id(identifier))
+        if len(rows)!=1:
+            return 'No unique current observation with that identifier.'
+        row = rows[0]
+        stats, recent, capped = await compare(conn, row)
+        progress, streams = await snapshot(conn)
+        note = warning(progress, next(s for s in streams if s['stream']=='primary'), interaction.client.live)
+        quality = 'quality within 5' if row['quality'] is not None else 'quality unrestricted'
+        return '\n'.join([details(row), f"90 days · item {row['item_id']} · same rarity and exact bonus set with values · {quality}",
+                          summary(stats,recent,capped,row['price']),
+                          'Index updated '+age(progress['updated_at'])+' · descriptive only.', note])
+    await respond(interaction, render)
+
+
+def authorised(interaction):
+    return interaction.guild_id == GUILD_ID and interaction.permissions.manage_guild
+
+
+@app.command(description='Manage shared equipment watches. Set adds or replaces a watch.')
+@app.default_permissions(manage_guild=True)
+@app.describe(bonus='Any for bonus weapons, Ranked for rare armour, All for unfiltered, or exact weapon bonus',
+              priority='5 is highest', item='Torn item ID')
+async def marketwatch(interaction: discord.Interaction, action: Literal['list','set','remove']='list',
+                      item: int=None, priority: int=3, bonus: str='Any'):
+    async def render(conn):
+        if not authorised(interaction):
+            return 'Manage Server permission is required in the configured guild.'
+        if action == 'list':
+            rows = await conn.fetch('SELECT * FROM market_watch WHERE enabled ORDER BY priority DESC,item_id')
+            return '\n'.join(f"{r['item_id']} · P{r['priority']} · {r['bonus'] or 'All'}"
+                             for r in rows) or 'No equipment watched.'
+        if item is None:
+            return 'Specify an item ID.'
+        bonus_name = BONUS_NAMES.get(' '.join(bonus.split()).casefold())
+        if not bonus_name:
+            return 'Use a Torn bonus title, Any or All.'
+        await configure(conn, item, priority, None if bonus_name=='All' else bonus_name, action=='remove')
+        return f'Watch {item} removed.' if action=='remove' else f'Watching item {item} · P{priority} · {bonus_name}.'
+    await respond(interaction, render)
+
+
+@app.command(description='Show source coverage, shared API demand and historical indexing.')
+async def marketstatus(interaction: discord.Interaction):
+    async def render(conn):
+        lines = []
+        for source in INTERVAL:
+            c = await coverage(conn, source)
+            count = await count_current(conn, source)
+            lines.append(f"{source} · {c['watches']} monitored · {count} observed · latest complete "
+                         f"{age(c['latest'])} · oldest complete {age(c['oldest'])} · "
+                         f"{c['incomplete']} incomplete · {c['stale']} stale · "
+                         f"{c['failures']} failing · {c['example'] or 'OK'}")
+        progress, streams = await snapshot(conn)
+        primary = next(s for s in streams if s['stream']=='primary')
+        calls = sum(time.monotonic()-t < 60 for t in client.calls)
+        lines.extend([f"Shared API {calls}/{client.limit} in last minute · delayed publications",
+                      f"Backfill {'complete' if progress['complete'] else 'partial'} · "
+                      f"primary completed {age(primary['last_completed_at'])} · "
+                      f"indexed {progress['processed']}/{progress['total']} · updated {age(progress['updated_at'])}",
+                      warning(progress, primary, interaction.client.live)])
+        return '\n'.join(lines)
+    await respond(interaction, render)
+
+
+COMMANDS = (marketsearch, liveauctions, marketcompare, marketwatch, marketstatus)

@@ -1,6 +1,6 @@
 from constants import get_api_key
 import os
-from utils.api import get_json
+from utils.market_source import fetch_page
 
 
 async def fetch_item_market_price(item_id: str):
@@ -13,8 +13,7 @@ async def fetch_item_market_price(item_id: str):
         raise RuntimeError("TORN_API_KEY not set in environment variables")
 
     try:
-        url = f"https://api.torn.com/v2/market/{item_id}/itemmarket?key={api_key}"
-        data = await get_json(url)
+        data = await fetch_page('market', int(item_id))
 
         listings = data.get("itemmarket", {}).get("listings", [])
         if listings:

@@ -95,15 +95,16 @@ class Filters:
                   and k not in ('since','until','days','start','end','bonus')]
         return ' · '.join([dates, bonus] + others)
 
-    def where(self):
+    def where(self, *, live=False):
         args = []
-        clauses = ['f.sold']
+        clauses = ['l.observed'] if live else ['f.sold']
 
         def bind(value):
             args.append(value)
             return '$' + str(len(args))
 
-        clauses.extend(['f.ended >= '+bind(self.start), 'f.ended < '+bind(self.end)])
+        if not live:
+            clauses.extend(['f.ended >= '+bind(self.start), 'f.ended < '+bind(self.end)])
         if self.item:
             if self.item.isdigit():
                 clauses.append('f.item_id='+bind(positive_id(self.item)))
@@ -125,12 +126,14 @@ class Filters:
         for primary, title in [(True,self.bonus),(False,self.secondary)]:
             if title is None:
                 continue
-            match = 'b.auction_id=f.id AND lower(b.title)=lower('+bind(title)+')'
+            relation = ('jsonb_to_recordset(f.bonuses) AS b(title text,value float8)'
+                        if live else 'auction_bonus b')
+            match = ('' if live else 'b.auction_id=f.id AND ') + 'lower(b.title)=lower('+bind(title)+')'
             if primary and self.bonus_min is not None:
                 match += ' AND b.value>='+bind(self.bonus_min)
             if primary and self.bonus_max is not None:
                 match += ' AND b.value<='+bind(self.bonus_max)
-            clauses.append('EXISTS(SELECT 1 FROM auction_bonus b WHERE '+match+')')
+            clauses.append('EXISTS(SELECT 1 FROM '+relation+' WHERE '+match+')')
         return ' AND '.join(clauses), args
 
 

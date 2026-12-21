@@ -1,6 +1,6 @@
 # Current architecture
 
-One Python Discord process runs guild commands, ready-event monitoring loops and setup-hook auction tasks. Existing points, item price observations, thresholds, bank, insurance, trains, war prediction, perks and shoplifting remain in place. JSON data stays on the persistent volume. Lowest returned Item Market prices are sampled. Individual listings and valuations are outside this release.
+One Python Discord process runs guild commands, ready-event monitoring loops and setup-hook collection tasks. Existing points, item price observations, thresholds, bank, insurance, trains, war prediction, perks and shoplifting remain in place. JSON data stays on the persistent volume. The lowest-price loops share unfiltered first pages with individual equipment collection.
 
 The shared aiohttp client restricts Torn endpoints, disables redirects, suspends code-2 credentials until restart and reserves at most 30 requests per rolling minute per process. This budget is shared with legacy commands. It does not coordinate other applications. API requests have no open database transaction.
 
@@ -24,7 +24,7 @@ On the first valid page, candidates are the first three available pairs within t
 
 last_response_at tracks received responses including HTTP errors and malformed bodies. Missing credentials and transport failures without a response do not refresh it. last_valid_page_at advances on accepted page commit. last_completed_at advances only on complete scan commit. Discord reports all three, blocked or incomplete coverage, and primary staleness based on validation time. An idle reconciliation between scheduled scans does not produce a stale primary warning.
 
-## Historical intelligence (schema 4, local candidate)
+## Historical intelligence (schema 4, deployed)
 
 A separate task installs the additive schema under advisory transaction lock 810104 after the main schema bootstrap. Empty derived tables and indexes are created before installing a statement-level AFTER INSERT trigger on auction_raw with a 500 ms lock timeout. Only IDs from actual inserts enter auction_pending in the source transaction. No raw payload is rewritten. This is a small synchronous write dependency. Keep the queue, function and trigger together and confirm INSERT and trigger privileges. Setup failure retries independently of the live task.
 
@@ -34,6 +34,18 @@ auction_facts retains one row per completed listing. A usable sale requires matc
 
 Partial B-trees cover sold rows by completion time, item ID and individual UID. The bonus index covers case-insensitive title, value and auction ID. Bonus filters use EXISTS to prevent multiplying sales. Autocomplete reads distinct terms. Parameterised queries use a fixed order allowlist, four-second search timeouts and bounded results. Broad text or stat filters can scan typed facts. Statistics use inclusive interpolated quartiles. Chart rendering and batch JSON parsing run off the event loop. The approximation and sample limits are described in the README.
 
+## Watched equipment (schema 5, local candidate)
+
+The independent task waits for v4. Its additive transaction takes lock 810105. Each market_watch item has two market_scan rows. A short SKIP LOCKED claim leases a source for five minutes. Fetches run without a database connection and use purpose-specific credentials. Commit requires the same lease. An interruption resumes from the first page after lease expiry. Reconfiguration invalidates prior leases. Higher priority advances the scheduling order by 30 seconds per point without indefinitely starving older work.
+
+[Torn OpenAPI 6.28.6](https://www.torn.com/swagger/openapi.json) describes /v2/market/{id}/itemmarket and /v2/market/{id}/auctionhouse. Both use up to 100 entries per request. Four permitted live calls on 21 December confirmed two pages each at limit 10. Item 23 had total 2917, offsets 0 and 10 and cache_delay 3600. Global ongoing auctions showed delay 900 and repeated the previous end time at the ASC from boundary. Both publications were older than the advertised minimum interval. These are delayed observations. Per-item ongoing and bonus-filtered calls are schema-based and tested offline. The two ignored exports had 18/67 and 15/33 listings versus metadata totals with no next link. Treat those scans as incomplete.
+
+Rebuild numeric continuations on the same endpoint. Validate scope, publication, totals where supplied and monotonic progress. Keep validated rows from partial scans. Only complete scans update absence within a watch. A cap, ambiguous full final page, missing boundary, malformed equipment, transport error or older publication cannot withdraw prior observations. Local Ranked filtering uses rarity or bonuses. Named bonus watches filter ongoing auctions locally. Item Market uses the documented weapon bonus parameter. No arbitrary URLs, seller or buyer details are saved.
+
+market_listing stores selected source fields and ordered bonuses by item, feed and identity. Item Market supplies a UID but no listing ID or subtype, so repeat listings of one UID can merge. Auctions use their own ID. The market_status view checks auction_raw by primary key and distinguishes completion evidence, elapsed end time, changed scope, observed and no longer observed. None proves a sale. Preserve first and last seen, source time and up to ten prior changed versions. Hourly cleanup removes at most 5000 live rows unseen for 30 days, never completed history. Small watch scope and primary keys avoid extra indexes. Queries apply existing typed predicates to projected JSONB with four-second limits.
+
+One page per source costs about five requests per watched item per hour, up to fifteen for three pages each. The single task spaces requests by at least 16 seconds (roughly 225/hour maximum). Busy watches can run late. The shared budget still covers all requests. At an illustrative 1 KiB per current row, 10,000 observations need roughly 10 MiB before retained changes, indexes, WAL and table overhead. Actual size depends on churn. Measure pg_total_relation_size('market_listing') after activation.
+
 ## Target and boundaries
 
-Maintain separate Faction Bot and Coach applications. Any future migration of legacy commands requires approval and replacement validation. Account-wide API coordination, structured market observations, deterministic valuation and authenticated interfaces are future work. No automated bidding or purchasing.
+Maintain separate Faction Bot and Coach applications. Any future migration of legacy commands requires approval and replacement validation. Account-wide API coordination, deterministic valuation and authenticated interfaces are future work. No automated bidding or purchasing.

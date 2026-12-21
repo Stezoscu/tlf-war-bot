@@ -1,6 +1,12 @@
-# Release operations for 0.1.3-rc.1
+# Release operations for 0.2.0-rc.1
 
-Local implementation only. Do not push before review. Production is already running 0.1.2-rc.1 with continuous collection enabled. Preserve the live flag, approved boundaries, credentials, shared API budget and both volumes. Do not repeat the previous release's disabled rollout. No new variables, external services or Torn permissions are needed.
+Local review only. After approval, deploy through the existing main branch integration. Preserve credentials, volumes, bootstrap boundaries and enabled continuous settings. No new service, variables or keys. Verify schema 5 follows schema 4, the continuous checkpoint advances, the history queue drains and five new commands sync. Check an existing price alert and price history. New watches start empty.
+
+Begin with one high-priority bonus weapon in /marketwatch. Inspect /marketstatus for both feeds and confirm publication clocks and completeness after a cache refresh. Check /marketsearch, /liveauctions and a matching /marketcompare. Test Ranked armour separately. Inspect partial scans before expanding. Expect at most 4 worker requests per rolling minute under the shared 30 limit. Watch database growth and stale counts. Remove a watch to stop its requests. If necessary roll back to 686d9fe, leaving schema 5 and all earlier state intact.
+
+## Previous operations for 0.1.3-rc.1
+
+Deployed with continuous collection enabled. Preserve the live flag, approved boundaries, credentials, shared API budget and both volumes.
 
 After release approval, record current worker progress and available disk space. Allow for indexes, WAL and variable bonus counts. Confirm the application database role can create tables, functions and a trigger. Deploy the reviewed revision through the existing service. The background schema 4 migration runs automatically. No manual backfill or reset is required. Monitor logs for normalisation retries, verify /health still shows collection progressing, and check /auctionstatus for advancing processed rows, queue catch-up and freshness. Confirm the four private commands, a known sale, a collectible, dual bonuses, CSV and chart in Discord. Verify an approved restart resumes indexing without duplicating sales. Do not claim full analytical coverage until both recovery and normalisation are complete.
 

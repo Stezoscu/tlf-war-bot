@@ -2,7 +2,16 @@
 
 Python Discord bot for completed Torn auction history, points and Item Market price monitoring, alerts and legacy guild commands. The entry point is `tfl_war_bot.py`. Read [current status](docs/PROJECT_STATE.md), [architecture](docs/ARCHITECTURE.md) and [operations](docs/DEPLOYMENT.md) before enabling workers. See [VERSION](VERSION) for the local release.
 
-## Historical auction commands (0.1.3-rc.1, local candidate)
+## Live equipment (0.2.0-rc.1, local candidate)
+
+The list starts empty. In the configured guild, a member with Manage Server can use `/marketwatch action:set item:23 priority:5 bonus:Any`. Set replaces the settings for one Torn item ID. Use `list` or `remove` to inspect or stop watches. Priority 5 goes first among similarly due scans. Up to 40 items share the schedule.
+
+* Use **Any** for bonus weapons, an exact Torn weapon bonus such as **Warlord** for a narrower watch, **Ranked** for local rarity or bonus filtering on armour, or **All** for unfiltered equipment. Ranked and All can miss expensive items beyond page three. No automatic whole-market scan.
+* `/marketsearch` and `/liveauctions` show up to five matches using exact name or item ID, category, UID, rarity, minimum stats, primary bonus range, secondary bonus and price bounds. Sort by price, quality, source time or auction ending. The source clock is Torn's publication time. Cached asks and bids can change before you see them. Disappearance does not establish a sale.
+* `/marketcompare source:market identifier:22030974566` takes a UID. For source auction use the auction ID. Compares the newest 1,000 matching indexed sales over 90 days by item ID, rarity, exact bonus names and values and quality within five points when present. Damage and accuracy can differ. Requires valued bonuses and rarity. Reports inclusive quartiles, median, current minus median, up to three recent sales and warnings below ten. Descriptive only.
+* `/marketstatus` shows coverage, source errors, freshness, indexed history and rolling process demand. Empty results may reflect a partial scan. Responses are private. The five commands read or configure local observations without fetching on demand.
+
+## Historical auction commands (0.1.3-rc.1, deployed)
 
 * `/auctionsearch` defaults to five recent sales over 90 days. Use autocomplete for exact item names, types/subtypes, rarities and bonuses. Item IDs and equipment UIDs are accepted. Combine minimum equipment stats, price and bid filters with primary bonus value bounds and a different secondary bonus. Sort by recent, oldest, highest or lowest. Up to 10 on screen or 500 with `export:true` and an explicit limit.
 * `/auctionstats` uses the same filters. It reports a descriptive sample, recent sales and optional `chart:true`. Samples below 10 are flagged. Above 10,000 matches, only the newest 10,000 are summarised and the response says so. The 30-day count is restricted to that sample and the selected dates. The trend compares median prices across the two halves of observed time when the span is at least 14 days and each half has at least five sales. These statistics are not valuations.
