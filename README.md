@@ -1,5 +1,7 @@
 # Torn Market Intelligence
 
+Use /findauction for active listings and /auctionsearch for completed sales. Run /remindertest to check private delivery. In the dashboard use Find & watch or Armour prices. [Practical trading guide](docs/PROGRAMME_LOG.md).
+
 See [Programme 4 usage](docs/PROGRAMME_LOG.md) for updated commands and privacy limits.
 
 Use /dashboard for a private two-minute code and [Today](https://endearing-reprieve-production-5dddb4f7.up.railway.app/). Use Setup to review your profile or /today for the private Discord briefing. All trades remain manual.

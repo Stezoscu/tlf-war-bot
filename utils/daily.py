@@ -58,7 +58,8 @@ def shortlist(rows,now):
                      f"{now-x['stamp']}s old · {ev['confidence']}/{ev['liquidity']} · "
                      f"{'personal limit' if d['personal'] else 'resale limit'} {cap if cap is not None else 'unset'}")
     if counts['personal']:
-        lines.append('Personal rule matches may be uncapped. Check Setup before considering a purchase.')
+        capped=sum(d.get('personal_limit') is not None for *_,d in ranked if d['personal'])
+        lines.append(f"Personal matches · {capped} capped · {counts['personal']-capped} uncapped. Review Setup.")
     lines.append('Bids may rise. Verify asks at <https://www.torn.com/page.php?sid=ItemMarket>.')
     return '\n'.join(lines)
 

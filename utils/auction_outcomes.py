@@ -175,6 +175,7 @@ def examples(results,page):
         if 'close' in r:
             lines.append(f"Close {r['close']:,} · notice {r['notice']}s · capital {r['capital']:,}")
         if 'profit' in r:
-            lines.append(f"Within cap {r['within']} · +5% {r['plus5']} · +10% {r['plus10']} "
+            lines.append(f"Within cap {r['within']} · +5% {(r['close']*105+99)//100:,} fits {r['plus5']} · "
+                         f"+10% {(r['close']*110+99)//100:,} fits {r['plus10']} "
                          f"· hypothetical {r['profit']:+,} ({r['roi']:+.1f}%)")
     return '\n'.join(lines+['Observed only. No win, ownership or realised return implied.'])

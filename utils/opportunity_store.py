@@ -58,30 +58,37 @@ async def edit(c,owner,change):
 
 
 async def observations(c):
-    rows = await c.fetch("""
-        SELECT l.source,l.identity,l.data,l.stamp,s.error IS NOT NULL OR
-               s.stamp IS DISTINCT FROM l.stamp AS incomplete
-        FROM market_status l JOIN market_scan s USING(item_id,source)
-        JOIN market_watch w USING(item_id)
-        WHERE w.enabled AND l.status='observed'
-        ORDER BY (s.error IS NULL AND s.stamp=l.stamp AND
-            extract(epoch FROM now())-l.stamp BETWEEN 0 AND
-            CASE WHEN l.source='auction' THEN 1800 ELSE 7200 END) DESC,
-            l.stamp DESC,l.source,l.identity LIMIT 1501
-    """,timeout=3)
-    if len(rows)>1500:
-        raise ValueError('Shared population exceeds 1500. Pause expansion and review coverage.')
-    items, uids = {}, {}
-    for r in rows:
-        x = dict(json.loads(r['data']),source=r['source'],identity=r['identity'],
-                 stamp=r['stamp'],error=r['incomplete'])
-        items[x['source'],x['identity']] = x
-        if x.get('uid'):
-            other = uids.setdefault(x['uid'],x)
-            if (any(x.get(k) is not None and other.get(k) is not None and x[k]!=other[k]
-                    for k in ('item_id','rarity','damage','accuracy','armour','quality'))
-                    or signature(x)!=signature(other)):
-                other['conflict']=x['conflict']=True
+    # A single cursor snapshot keeps cross-page identity checks consistent.
+    items,uids={},{}
+    count=0
+    async with c.transaction():
+        cursor=c.cursor("""
+            SELECT l.source,l.identity,l.data,l.stamp,s.error IS NOT NULL OR
+                   s.stamp IS DISTINCT FROM l.stamp AS incomplete
+            FROM market_status l JOIN market_scan s USING(item_id,source)
+            JOIN market_watch w USING(item_id)
+            WHERE w.enabled AND l.status='observed'
+            ORDER BY (s.error IS NULL AND s.stamp=l.stamp AND
+                extract(epoch FROM now())-l.stamp BETWEEN 0 AND
+                CASE WHEN l.source='auction' THEN 1800 ELSE 7200 END) DESC,
+                l.stamp DESC,l.source,l.identity LIMIT 1501
+        """,prefetch=250,timeout=3)
+        async for r in cursor:
+            count+=1
+            if count>1500:
+                raise ValueError('Shared population exceeds 1500. Pause expansion and review coverage.')
+            x = dict(json.loads(r['data']),source=r['source'],identity=r['identity'],
+                     stamp=r['stamp'],error=r['incomplete'])
+            items[x['source'],x['identity']] = x
+            if x.get('uid'):
+                other = uids.setdefault(x['uid'],x)
+                if (other.get('conflict') or any(x.get(k) is not None and other.get(k) is not None and x[k]!=other[k]
+                        for k in ('item_id','rarity','damage','accuracy','armour','quality'))
+                        or signature(x)!=signature(other)):
+                    other['conflict']=x['conflict']=True
+    for row in items.values():
+        if row.get('uid') and uids[row['uid']].get('conflict'):
+            row['conflict']=True
     return items
 
 

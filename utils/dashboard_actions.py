@@ -44,7 +44,7 @@ def forms(view,token,field):
         return form('Manage shared-feed auction watch',select('action',WATCH)+inputs('auction maximum committed')+
                     select('bid',['unchanged','yes','no'])+select('five',['unchanged','yes','no'])+
                     select('fifteen',['unchanged','yes','no'])+select('purpose',['unchanged','resale','personal']))
-    if view=='Vanguard':
+    if view in ('Vanguard','Armour'):
         return (form('Allocate realised profit',select('action',['allocate'])+inputs('percent'))+
                 form('Update an existing target',select('action',['target'])+inputs('name target maximum priority')))
     if view=='Preferences':
@@ -69,6 +69,8 @@ async def change(c,owner,f,now):
         from utils.onboarding import setup
         await opportunity_store.edit(c,owner,lambda s:setup(s,f))
         return 'Private settings updated. Check the summary and target list.'
+    if f.get('view')=='Armour' and action in ('target','allocate'):
+        views[action]='Armour'
     if views.get(action)!=f.get('view'):
         raise ValueError('Choose the matching section.')
     if action=='save':

@@ -253,3 +253,5 @@ No migration or variables. Check three previously incomplete scoped books, reque
 
 ## 0.4.5-rc.3
 Schema 9. Confirm week, validation, personal reminder clocks, collector progress and request budget. Rollback 82de938. No configuration changes.
+
+For 0.8.0 confirm all 52 commands sync and application ready follows. Verify the public HTTPS sign-in gate, synthetic private views, error-free collector loops and both financial comparisons. No schema or configuration change.

@@ -97,3 +97,13 @@ Optional [copy helper](../tools/copy_auction_id.user.js) for desktop and Torn PD
 ## 0.7.1-rc.2 Active command compatibility
 
 The initial rollout 4abf54c collided with historical /auctionsearch before guild sync and legacy startup. Preserve /auctionsearch for completed sales and use /findauction for active selection. 52 guild commands serialised offline before deployment.
+
+Railway 9b1ea26 · 52 guild commands synced and application ready marker confirmed. HTTPS, 24 reports, historical pages, zero auction queue and exact financial comparisons verified. No live user DM sent.
+
+## 0.8.0-rc.1 Armour research and reliable trading workflows
+
+Choose Armour prices and a slot. Compare Vanguard, Delta and Marauder or Assault, Dune and Riot. Each piece shows up to 100 confirmed ranked sales from the last 90 days, price median, inclusive lower quartile from four or more sales, rarity counts and top five bonuses. The example valuation uses the lowest fresh observed ask or the latest sold item with its own sale excluded. Neither proves fair value for a different UID. Funding gaps use the manual target when set and otherwise the quartile. No inferred personal caps. Set prices explicitly in Setup or use the confirmed target form.
+
+The 25 dashboard sections now use six groups and common shortcuts. The login form allows 10, 20 or 30 minutes with matching cookie and server expiry. Edge synthetic checks at 360 and 1280 pixels. Monitoring separates capped from uncapped matches and Outcomes shows illustrative premiums with confirmed auction comparisons. Preserve 29 December review and disabled opportunity notifications.
+
+22 December UTC. Measured 1192 observations before expansion with zero pending evaluations, 21/30 restart peak and no active personal watches. Added Delta Body 671 and Marauder Boots 678 around 18:22 followed by Marauder Face Mask 675 around 18:23 for slot coverage. Respectively 58, 66 and 67 confirmed 90-day sales. Negative historical pair aggregates preclude a profitability claim. All six feeds completed on one page, 1274 observations in total, 53/54 fresh at 18:24. Keep 27 watches. Read one consistent snapshot in 250-row batches and propagate UID conflicts across chunks. The 1500 guard and 64-work batches stay in force. No pagination or trading policy relaxations.

@@ -12,7 +12,27 @@ from utils import opportunity_store as db, planning, portfolio, auction_outcomes
 from utils.opportunity import policy, resale_ceiling, issues
 from utils.valuation_queries import resolve
 
-VIEWS = 'Overview Value History Market Personal Resale Immediate Early Near Combined Review Watches Portfolio Ledger Performance Capital Vanguard Monitoring Outcomes Preferences Decisions Health Setup Today'.split()
+VIEWS = 'Overview Value History Market Personal Resale Immediate Early Near Combined Review Watches Portfolio Ledger Performance Capital Vanguard Monitoring Outcomes Preferences Decisions Health Setup Today Armour'.split()
+GROUPS={
+    'Day and auctions':'Today Watches Early Near Outcomes',
+    'Research':'Value History Market Overview',
+    'Acquisition':'Armour Vanguard Personal Setup',
+    'Trading':'Portfolio Ledger Performance Capital',
+    'Opportunities':'Immediate Resale Combined Review',
+    'Monitoring':'Monitoring Decisions Preferences Health',
+}
+LABELS={'Watches':'Find & watch','Armour':'Armour prices','Vanguard':'My goals','Review':'Manual review',
+        'Personal':'Upgrades','Health':'Feed health','Near':'Ending soon','Immediate':'Available asks'}
+HELP={
+    'Value':'Choose UID for an individual piece. Manual mode uses the item ID and exact bonus stats. Confidence describes the valuation evidence. Liquidity reflects comparable sales activity.',
+    'Portfolio':'Costs include acquisition expenses. Unrealised results and potential net proceeds do not increase your recorded cash.',
+    'Ledger':'Use UID for the individual piece. A position is the ledger number assigned after purchase. Confirm only transactions you made.',
+    'Early':'An early bid is not a purchase price. Check remaining time and your limit before bidding.',
+    'Setup':'Target is your preferred price. Maximum is a personal cap. Required bonuses filter matches. Preferred bonuses only add context.',
+    'Armour':'Choose a slot to compare three sets. The lower quartile is the 25th percentile of recorded prices. DP means Donator Packs. Use Setup for a new rule or edit an existing target below.',
+    'Vanguard':'Current armour comes from Setup. A manual allocation uses positive realised resale profits only.',
+    'Personal':'An uncapped rule can match expensive pieces. Add a personal budget in Setup before acting.',
+}
 SCRIPT = """addEventListener('submit',e=>{
 if(e.submitter?.value!=='export')document.querySelector('progress').hidden=false
 });addEventListener('pageshow',()=>document.querySelector('progress').hidden=true)"""
@@ -26,6 +46,7 @@ button,input,select{font:inherit;border-radius:.4rem;border:1px solid #38546c;pa
 button,summary{cursor:pointer}button:hover,.active,button:focus{background:#80f1d0;color:#082130}
 small,a{color:#98c8de}input{width:12rem}label{display:grid;font-size:.9rem}
 h1{font-size:1.6rem;margin-bottom:0}nav button{font-size:.9rem}a{margin-right:1em}
+.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:1rem}section{min-width:0}
 progress{width:100%;accent-color:#80f1d0}progress[hidden]{display:none}
 label{max-width:100%;min-width:0}input{min-width:0}input[type=checkbox]{width:24px;height:24px}
 header,form{min-width:0}summary{padding:.35rem}button{min-height:44px}header a{font-size:.8rem}
@@ -46,6 +67,13 @@ def field(name,value=''):
 
 
 def filters(view,f):
+    if view=='Armour':
+        options=''.join(f'<option value="{slot}" {"selected" if f.get("slot")==slot else ""}>{slot.title()}</option>'
+                        for slot in ('head','body','hands','legs','feet'))
+        selected='selected' if f.get('group')=='alternatives' else ''
+        return (f'<label>Armour slot<select name=slot>{options}</select></label>'
+                '<label>Sets<select name=group><option value=targets>Vanguard, Delta, Marauder</option>'
+                f'<option value=alternatives {selected}>Assault, Dune, Riot</option></select></label><button>Compare</button>')
     names = {'History':'item uid bonus rarity days','Value':'identifier rarity bonus value second second_value damage accuracy armour quality',
              'Vanguard':'slot','Market':'item','Ledger':'item','Health':'item'}
     if view not in names and view not in VIEWS[4:11]:
@@ -114,6 +142,9 @@ async def report(c,owner,view,f,now):
         return [auction_watch.line(w,now) for w in await watches.watches(c,owner)]
     if view=='Portfolio':
         return await portfolio.inventory(c,owner,now,int(f.get('page',1)))
+    if view=='Armour':
+        from utils.armour_evidence import evidence
+        return await evidence(c,owner,f.get('slot') or 'head',now,f.get('group')=='alternatives')
     if view=='Vanguard':
         return await planning.plan(c,owner,now,f.get('slot') or None)
     settings,rev = await db.profile(c,owner)
@@ -122,10 +153,13 @@ async def report(c,owner,view,f,now):
         from utils.onboarding import checklist
         return checklist(settings)
     if view=='Monitoring':
-        return [await opportunity_alerts.weekly(c,scope,now)]
+        from utils.daily import shortlist
+        current,_=await db.current(c,owner,now)
+        return [shortlist(current,now),await opportunity_alerts.weekly(c,scope,now)]
     if view=='Outcomes':
         results = await auction_outcomes.review(c,scope,now)
-        return [auction_outcomes.examples(results,1),await auction_outcomes.review(c,scope,now,forward=True)]
+        return [auction_outcomes.summary(results),await auction_outcomes.review(c,scope,now,forward=True),
+                *(auction_outcomes.examples(results,i) for i in range(1,1+(len(results)+2)//3))]
     if view=='Preferences':
         return [f'{k} · {v}' for k,v in opportunity_alerts.preferences(settings.get('alerts',{})).items()]
     if view=='Decisions':
@@ -149,7 +183,12 @@ async def page(c,owner,csrf,f,message=''):
         raise ValueError('Invalid page')
     token = f'<input type=hidden name=csrf value="{escape(csrf)}">'
     selected = f'<input type=hidden name=view value="{view}">'
-    nav = ''.join(f'<button name=view value="{x}" class="{"active" if x==view else ""}">{x}</button>' for x in VIEWS)
+    def button(x):
+        return f'<button name=view value="{x}" class="{"active" if x==view else ""}">{escape(LABELS.get(x,x))}</button>'
+    nav=''.join(f'<section><strong>{name}</strong><nav>'+''.join(button(x) for x in names.split())+'</nav></section>'
+                for name,names in GROUPS.items())
+    quick=''.join(button(x) for x in ('Today','Watches','Value','Armour','Portfolio','Ledger','Immediate','Setup'))
+    help_text=f'<p>{escape(HELP[view])}</p>' if view in HELP else ''
     try:
         lines = await report(c,owner,view,f,int(time.time()))
     except ValueError:
@@ -195,10 +234,10 @@ async def page(c,owner,csrf,f,message=''):
     return f"""<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1">
     <title>{view} · Torn Market Intelligence</title><style>{CSS}</style>
     <header>TORN / MARKET INTELLIGENCE <a rel=noreferrer href="https://www.torn.com/amarket.php">Auction House ↗</a><a rel=noreferrer href="https://www.torn.com/page.php?sid=ItemMarket">Item Market ↗</a><form method=post>{token}<button name=view value=logout>Sign out</button></form></header>
-    <details><summary>Browse sections · {view}</summary><form method=post>{token}<nav>{nav}</nav></form></details>
-    <form method=post class=filters>{token}<button name=view value=Today>Today</button><button name=view value=Setup>Setup</button><button name=view value=Market>Market</button><button name=view value=Value>Value</button><button name=view value=Watches>Watches</button><button name=view value=Ledger>Ledger</button></form>
+    <details><summary>Browse sections · {view}</summary><form method=post>{token}<div class=groups>{nav}</div></form></details>
+    <form method=post class=filters>{token}{quick}</form>
     <progress hidden aria-label="Loading private report"></progress><script>{SCRIPT}</script>
-    <main><h1>{view} · {n}</h1><small>History and decisions show up to 100 rows. Private · cached prices may change · verify availability manually · silent alerts</small>
+    <main><h1>{escape(LABELS.get(view,view))} · {n}</h1>{help_text}<small>History and decisions show up to 100 rows. Private · cached prices may change · verify availability manually · silent alerts</small>
     <form method=post>{token}{selected}<div class=filters>{controls} {paging}</div></form>
     {notice}{tools}{cards}</main><a rel=noreferrer href="https://www.torn.com/amarket.php">Auction House</a>
     <a rel=noreferrer href="https://www.torn.com/page.php?sid=ItemMarket">Item Market</a></html>"""

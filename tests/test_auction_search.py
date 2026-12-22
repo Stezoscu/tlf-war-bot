@@ -98,3 +98,19 @@ def test_command_registration():
     names=[x.name for x in (*historical,*market,*opportunities,auctionwatch,findauction,remindertest)]
     assert len(names)==len(set(names))
     assert {'auctionsearch','findauction','remindertest'}<=set(names)
+
+
+def test_startup_registration_offline(monkeypatch):
+    import asyncio
+    import tfl_war_bot as bot
+    class StopBeforeSync(Exception):
+        pass
+    async def check(*,guild):
+        commands=bot.bot.tree.get_commands(guild=guild)
+        names={command.to_dict(bot.bot.tree)['name'] for command in commands}
+        assert {'auctionsearch','findauction','remindertest','dashboard','today'}<=names
+        assert len(names)==len(commands)
+        raise StopBeforeSync
+    monkeypatch.setattr(bot.bot.tree,'sync',check)
+    with pytest.raises(StopBeforeSync):
+        asyncio.run(bot.on_ready())

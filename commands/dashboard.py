@@ -6,7 +6,7 @@ from discord import app_commands as app
 @app.command(description="Private browser session for Market Intelligence")
 async def dashboard(interaction:discord.Interaction,
                     view:Literal['Overview','Portfolio','Ledger','Vanguard','Watches','Value','History',
-                                 'Early','Near','Market','Resale','Personal','Health','Performance','Setup','Today']='Today'):
+                                 'Early','Near','Market','Resale','Personal','Health','Performance','Setup','Today','Armour']='Today'):
     service = getattr(interaction.client,'dashboard',None)
     if not service or not service.ready:
         message = 'Sign-in unavailable. Retry after HTTPS checks finish. Discord commands remain available.'
@@ -14,7 +14,7 @@ async def dashboard(interaction:discord.Interaction,
         try:
             code = service.issue(interaction.user.id,view)
             message = (f'Open {view} at <https://{service.domain}/> and enter `{code}` within two minutes. '
-                       'Single use. Never share this code. Session expires after 30 minutes.')
+                       'Single use. Never share this code. Choose a session of 10, 20 or 30 minutes.')
         except ValueError:
             message = 'Busy. Try again shortly.'
     await interaction.response.send_message(message,ephemeral=True,delete_after=120)

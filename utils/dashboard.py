@@ -78,6 +78,10 @@ class Dashboard:
             if len(fields)>32 or any(len(v)>300 or '\x00' in v for v in fields.values()):
                 return web.Response(status=400)
             if 'code' in fields:
+                minutes=fields.get('minutes','30')
+                if minutes not in ('10','20','30'):
+                    return web.Response(status=400)
+                ttl=int(minutes)*60
                 while self.attempts and self.attempts[0]<=now-60:
                     self.attempts.popleft()
                 if len(self.attempts)>=30:
@@ -93,9 +97,9 @@ class Dashboard:
                 if len(self.sessions)>=100:
                     return web.Response(status=429)
                 key = secrets.token_urlsafe(32)
-                self.sessions[key] = owner,now+1800,secrets.token_urlsafe(24),grant[2]
+                self.sessions[key] = owner,now+ttl,secrets.token_urlsafe(24),grant[2]
                 out = web.Response(status=303,headers={'Location':'/'})
-                out.set_cookie(COOKIE,key,max_age=1800,secure=True,httponly=True,samesite='Strict',path='/')
+                out.set_cookie(COOKIE,key,max_age=ttl,secure=True,httponly=True,samesite='Strict',path='/')
                 return out
             if not session or not secrets.compare_digest(fields.pop('csrf','').encode(),session[2].encode()):
                 return web.Response(status=403)
@@ -114,7 +118,8 @@ class Dashboard:
             return web.Response(content_type='text/html',text="""<!doctype html><meta name=viewport content="width=device-width, initial-scale=1">
             <title>Torn Market Intelligence</title><h1>Private workspace</h1>
             <form method=post>Use /dashboard in Discord. Enter your two-minute code here only.
-            <input name=code type=password autocomplete=off required><button>Sign in</button></form>""")
+            <input name=code type=password autocomplete=off required><label>Session minutes
+            <select name=minutes><option>30</option><option>20</option><option>10</option></select></label><button>Sign in</button></form>""")
         if self.busy.locked():
             return web.Response(status=429,text='Another report is running. Try again shortly.')
         if fields.get('action')=='find' and fields.get('view')=='Watches':
@@ -143,7 +148,7 @@ class Dashboard:
                 fields=dict(settings.get('history_filter',{}),view='History')
                 message='Applied saved filters.' if len(fields)>1 else 'No filters saved yet.'
             elif action:
-                if fields.get('view') not in ('Ledger','Watches','Preferences','History','Vanguard','Setup'):
+                if fields.get('view') not in ('Ledger','Watches','Preferences','History','Vanguard','Setup','Armour'):
                     return web.Response(status=400)
                 csrf=secrets.token_urlsafe(24)
                 self.sessions[token]=owner,expires,csrf,landing
