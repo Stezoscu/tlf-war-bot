@@ -18,3 +18,4 @@ Legacy,2026-12-05,Running; partial validation,Restarted; alerts resumed; freezin
 0.4.5-rc.1,2026-12-22,Deployed 83880be,264 tests passed - schema 9
 0.4.5-rc.2,2026-12-22,Deployed 82de938,272 tests passed - schema 9
 0.4.5-rc.3,2026-12-22,Deployed 40fd4e3,274 tests passed - schema 9
+0.5.0-rc.1,2026-12-22,Tested,276 tests passed - schema 10

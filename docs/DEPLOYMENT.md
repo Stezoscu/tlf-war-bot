@@ -1,5 +1,7 @@
 # Release operations for 0.3.2-rc.1
 
+Confirm schema 10, bank comparison, guild sync and silent workers. Preserve seb_receipts.json alongside bank_of_seb.json on rollback. Never retry a pending adjustment without reconciliation. No new credentials or services.
+
 Deployed 79aec15. No new variables or services. On approved rollout confirm additive version 6, 40 guild commands, existing watches and healthy collectors. Use a consenting test account to verify a targeted listing outside the shared watchlist, private DM, extension handling, failed DM indication and removal. Confirm the response shape and freshness before relying on reminders. Verify no private details appear in guild messages or logs. Rolling back to cf7b199 leaves the new table intact and suspends reminders.
 
 ## Previous 0.3.1-rc.1 rollout

@@ -1,4 +1,6 @@
 # Changelog
+
+0.5.0-rc.1 · Legacy financial evidence · 276 tests. See [release evidence](PROGRAMME_LOG.md).
 2026-12-05: project control baseline; no application changes.
 
 ## 0.1.0-alpha.1

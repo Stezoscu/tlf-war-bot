@@ -1,5 +1,7 @@
 # Torn Market Intelligence
 
+See [Programme 2 usage](docs/PROGRAMME_LOG.md) for updated commands and privacy limits.
+
 Python Discord bot for completed Torn auction history, points and Item Market price monitoring, alerts and legacy guild commands. The entry point is `tfl_war_bot.py`. Read [current status](docs/PROJECT_STATE.md), [architecture](docs/ARCHITECTURE.md) and [operations](docs/DEPLOYMENT.md) before enabling workers. See [VERSION](VERSION) for the local release.
 
 The [roadmap](docs/roadmap.csv) includes deterministic valuation and currency reporting in 0.3.0. The [TornW3B investigation](docs/TORNW3B.md) records the outstanding questions for optional coverage.

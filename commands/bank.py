@@ -1,7 +1,8 @@
 import discord
 from discord import app_commands
 from discord.ext import commands
-from utils.bank import update_balance, get_balance, get_all_balances
+from utils.bank import get_balance, get_all_balances
+from utils import finance
 
 YOUR_DISCORD_USER_ID = 521438347705450507  # Replace with your Discord ID
 
@@ -19,7 +20,8 @@ async def deposit(interaction: discord.Interaction, user: discord.User, amount: 
         await interaction.response.send_message("❌ Amount must be positive.", ephemeral=True)
         return
 
-    update_balance(user.id, amount)
+    if not finance.apply(interaction.id, interaction.user.id, user.id, 'deposit', amount):
+        return await interaction.response.send_message('Duplicate or pending entry. Check statement before retrying.', ephemeral=True)
     balance = get_balance(user.id)
     await interaction.response.send_message(
         f"💰 Deposited {amount:n} T$ for {user.mention}. New balance: {balance:n} T$", ephemeral=True
@@ -40,7 +42,8 @@ async def withdraw(interaction: discord.Interaction, user: discord.User, amount:
         return
 
     # Allow negative balances for loans
-    update_balance(user.id, -amount)
+    if not finance.apply(interaction.id, interaction.user.id, user.id, 'withdraw', -amount):
+        return await interaction.response.send_message('Duplicate or pending entry. Check statement before retrying.', ephemeral=True)
     new_balance = get_balance(user.id)
     emoji = "🏧" if new_balance >= 0 else "💸"
     await interaction.response.send_message(
@@ -88,11 +91,24 @@ async def bank_adjust(interaction: discord.Interaction, user: discord.User, amou
         await interaction.response.send_message("❌ You don't have permission to use this command.", ephemeral=True)
         return
 
-    from utils.bank import update_balance, get_balance
-    update_balance(user.id, amount)
+    if not finance.apply(interaction.id, interaction.user.id, user.id, 'adjust', amount):
+        return await interaction.response.send_message('Duplicate or pending entry. Check statement before retrying.', ephemeral=True)
     new_balance = get_balance(user.id)
 
     verb = "credited" if amount >= 0 else "debited"
     await interaction.response.send_message(
         f"🛠️ {verb.capitalize()} {abs(amount):n} T$ for {user.mention}. New balance: {new_balance:n} T$", ephemeral=True
     )
+
+
+@app_commands.command(name="bank_history", description="Your latest mirrored Bank of Seb transactions")
+async def bank_history(interaction: discord.Interaction):
+    await interaction.response.defer(ephemeral=True)
+    try:
+        rows = await finance.history(interaction.client.pool, interaction.user.id)
+        lines = [f"<t:{r['stamp']}> {r['category']} {r['delta']:+,} T$ #{r['request']}" for r in rows]
+        msg = "Since import only, up to five minutes behind. Opening balances have no transaction history.\n"
+        msg += "\n".join(lines) or "No mirrored entries."
+    except Exception:
+        msg = "History unavailable. Use /check_statement for current balance."
+    await interaction.followup.send(msg, ephemeral=True)

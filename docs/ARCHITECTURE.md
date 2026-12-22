@@ -1,5 +1,7 @@
 # Current architecture
 
+See [Programme 2](PROGRAMME_LOG.md) for storage, request boundaries and failure handling.
+
 One Python Discord process runs guild commands, ready-event monitoring loops and setup-hook collection tasks. Existing points, item price observations, thresholds, bank, insurance, trains, war prediction, perks and shoplifting remain in place. JSON data stays on the persistent volume. The lowest-price loops share unfiltered first pages with individual equipment collection.
 
 The shared aiohttp client restricts Torn endpoints, disables redirects, suspends code-2 credentials until restart and reserves at most 30 requests per rolling minute per process. This budget is shared with legacy commands. It does not coordinate other applications. API requests have no open database transaction.
