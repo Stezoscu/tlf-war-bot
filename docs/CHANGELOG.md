@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.3-rc.1 · Coach integration readiness
+
+Added 14 read-only operations with disabled-by-default authentication, scoped owner grants, bounded reports, OpenAPI and a backend client example. Extracted the shared Vanguard progress calculation. No migration or new service.
+
 ## 0.8.2-rc.1 · Feed freshness
 
 Dashboard Overview and Health and Discord /marketstatus now separate due scans from complete feeds inside the opportunity age window. No scheduler changes.

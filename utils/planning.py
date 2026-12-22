@@ -54,18 +54,23 @@ def target_cost(rule,decisions):
     return (min(asks),True) if asks else (rule.get('target') or None,False)
 
 
+def vanguard_progress(settings, rows, now, capital):
+    profit,_ = results(rows,now,capital)
+    pct = settings.get('goal_pct',0)
+    covered = {r['slot'] for r in settings.get('owned',{}).values()
+               if r['slot'] in SLOTS[:5] and r['name'].casefold().startswith('vanguard ')}
+    return covered,pct,max(0,profit)*pct//100
+
+
 async def plan(c,owner,now,slot=None):
     settings,_ = await db.profile(c,owner)
     rows = await ledger.positions(c,owner)
     capital = policy(settings.get('policy',{}))['capital']
-    profit,_ = results(rows,now,capital)
-    pct = settings.get('goal_pct',0)
+    covered,pct,funds = vanguard_progress(settings,rows,now,capital)
     def funding(value):
         return money(value,settings.get('goal_rates'))
-    funds = max(0,profit)*pct//100
     owned = list(settings.get('owned',{}).values())
     slots = SLOTS[:5]
-    covered = {r['slot'] for r in owned if r['slot'] in slots and r['name'].casefold().startswith('vanguard ')}
     lines = [f"Vanguard owned {len(covered)}/5 · {pct}% notional realised allocation {funding(funds)}",
              "Compare one alternative at a time. Excludes replacement proceeds and unrealised gains. Check spent funds."]
     rules = sorted(settings.get('rules',{}).values(),key=lambda r:-r['priority'])

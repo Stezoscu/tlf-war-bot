@@ -40,3 +40,4 @@ Active command compatibility,0.7.1-rc.2 see Programme log,Deployed 9b1ea26
 Armour research and reliable trading workflows,0.8.0-rc.1 see Programme log,Deployed 7973533
 TornW3B bazaar preview,Dormant 0.8.1-rc.1 awaiting permission,14 synthetic cases passed
 Feed rollover coverage,0.8.2-rc.1,Age and due checks on disposable PostgreSQL
+Coach read API v1,0.8.3-rc.1 disabled by default,14 operations tested on disposable PostgreSQL

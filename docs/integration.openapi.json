@@ -1,0 +1,2447 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Market Intelligence read API",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "/integration/v1"
+    }
+  ],
+  "security": [
+    {
+      "service": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "service": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "paths": {
+    "/valuation": {
+      "post": {
+        "operationId": "valuation",
+        "tags": [
+          "market"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "uid": {
+                        "type": "integer",
+                        "format": "int64",
+                        "minimum": 1,
+                        "maximum": 9223372036854775807
+                      }
+                    },
+                    "required": [
+                      "uid"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "item_id": {
+                        "type": "integer",
+                        "format": "int64",
+                        "minimum": 1,
+                        "maximum": 9223372036854775807
+                      },
+                      "rarity": {
+                        "enum": [
+                          "yellow",
+                          "orange",
+                          "red"
+                        ]
+                      },
+                      "bonus": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "value": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1000000
+                      },
+                      "second": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "second_value": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1000000
+                      },
+                      "damage": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1000000
+                      },
+                      "accuracy": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1000000
+                      },
+                      "armour": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1000000
+                      },
+                      "quality": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1000000
+                      }
+                    },
+                    "required": [
+                      "item_id",
+                      "rarity",
+                      "bonus",
+                      "value"
+                    ],
+                    "additionalProperties": false,
+                    "dependentRequired": {
+                      "second": [
+                        "second_value"
+                      ],
+                      "second_value": [
+                        "second"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Read-only result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "const": 1
+                    },
+                    "as_of": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "item_id": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "cutoff": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "matches": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "uid": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "format": "int64"
+                            },
+                            {"type":"null"}
+                          ]
+                        },
+                        "oldest": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "format": "int64"
+                            },
+                            {"type":"null"}
+                          ]
+                        },
+                        "newest": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "format": "int64"
+                            },
+                            {"type":"null"}
+                          ]
+                        },
+                        "observation_stamp": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "format": "int64"
+                            },
+                            {"type":"null"}
+                          ]
+                        },
+                        "model": {"type":"string"},
+                        "method": {"type":"string"},
+                        "confidence": {"type":"string"},
+                        "liquidity": {"type":"string"},
+                        "unreliable": {"type":"boolean"},
+                        "limitations": {
+                          "type": "array",
+                          "items": {"type":"string"}
+                        },
+                        "fair": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "format": "int64"
+                            },
+                            {"type":"null"}
+                          ]
+                        },
+                        "lower": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "format": "int64"
+                            },
+                            {"type":"null"}
+                          ]
+                        },
+                        "upper": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "format": "int64"
+                            },
+                            {"type":"null"}
+                          ]
+                        }
+                      },
+                      "required": [
+                        "item_id",
+                        "cutoff",
+                        "matches",
+                        "uid",
+                        "oldest",
+                        "newest",
+                        "observation_stamp",
+                        "model",
+                        "method",
+                        "confidence",
+                        "liquidity",
+                        "unreliable",
+                        "limitations",
+                        "fair",
+                        "lower",
+                        "upper"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "version",
+                    "as_of",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "See INTEGRATION_API.md",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {"type":"string"}
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/comparables": {
+      "post": {
+        "operationId": "comparables",
+        "tags": [
+          "market"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "uid": {
+                        "type": "integer",
+                        "format": "int64",
+                        "minimum": 1,
+                        "maximum": 9223372036854775807
+                      }
+                    },
+                    "required": [
+                      "uid"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "item_id": {
+                        "type": "integer",
+                        "format": "int64",
+                        "minimum": 1,
+                        "maximum": 9223372036854775807
+                      },
+                      "rarity": {
+                        "enum": [
+                          "yellow",
+                          "orange",
+                          "red"
+                        ]
+                      },
+                      "bonus": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "value": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1000000
+                      },
+                      "second": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "second_value": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1000000
+                      },
+                      "damage": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1000000
+                      },
+                      "accuracy": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1000000
+                      },
+                      "armour": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1000000
+                      },
+                      "quality": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1000000
+                      }
+                    },
+                    "required": [
+                      "item_id",
+                      "rarity",
+                      "bonus",
+                      "value"
+                    ],
+                    "additionalProperties": false,
+                    "dependentRequired": {
+                      "second": [
+                        "second_value"
+                      ],
+                      "second_value": [
+                        "second"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Read-only result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "const": 1
+                    },
+                    "as_of": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "item_id": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "cutoff": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "matches": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "uid": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "format": "int64"
+                            },
+                            {"type":"null"}
+                          ]
+                        },
+                        "oldest": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "format": "int64"
+                            },
+                            {"type":"null"}
+                          ]
+                        },
+                        "newest": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "format": "int64"
+                            },
+                            {"type":"null"}
+                          ]
+                        },
+                        "observation_stamp": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "format": "int64"
+                            },
+                            {"type":"null"}
+                          ]
+                        },
+                        "model": {"type":"string"},
+                        "method": {"type":"string"},
+                        "confidence": {"type":"string"},
+                        "liquidity": {"type":"string"},
+                        "unreliable": {"type":"boolean"},
+                        "limitations": {
+                          "type": "array",
+                          "items": {"type":"string"}
+                        },
+                        "median": {
+                          "anyOf": [
+                            {"type":"number"},
+                            {"type":"null"}
+                          ]
+                        },
+                        "recent_30d": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "effective": {"type":"number"}
+                      },
+                      "required": [
+                        "item_id",
+                        "cutoff",
+                        "matches",
+                        "uid",
+                        "oldest",
+                        "newest",
+                        "observation_stamp",
+                        "model",
+                        "method",
+                        "confidence",
+                        "liquidity",
+                        "unreliable",
+                        "limitations",
+                        "median",
+                        "recent_30d",
+                        "effective"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "version",
+                    "as_of",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "See INTEGRATION_API.md",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {"type":"string"}
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/observations": {
+      "post": {
+        "operationId": "observations",
+        "tags": [
+          "market"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "item_id": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 1,
+                    "maximum": 9223372036854775807
+                  },
+                  "page": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 75,
+                    "default": 1
+                  }
+                },
+                "required": [
+                  "item_id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Read-only result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "const": 1
+                    },
+                    "as_of": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "page": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 75,
+                          "default": 1
+                        },
+                        "total": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "source": {"type":"string"},
+                              "name": {"type":"string"},
+                              "kind": {"type":"string"},
+                              "identity": {
+                                "type": "integer",
+                                "format": "int64"
+                              },
+                              "item_id": {
+                                "type": "integer",
+                                "format": "int64"
+                              },
+                              "price": {
+                                "type": "integer",
+                                "format": "int64"
+                              },
+                              "stamp": {
+                                "type": "integer",
+                                "format": "int64"
+                              },
+                              "uid": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "format": "int64"
+                                  },
+                                  {"type":"null"}
+                                ]
+                              },
+                              "rarity": {
+                                "anyOf": [
+                                  {"type":"string"},
+                                  {"type":"null"}
+                                ]
+                              },
+                              "ends": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "format": "int64"
+                                  },
+                                  {"type":"null"}
+                                ]
+                              },
+                              "issues": {
+                                "type": "array",
+                                "items": {"type":"string"}
+                              }
+                            },
+                            "required": [
+                              "source",
+                              "name",
+                              "kind",
+                              "identity",
+                              "item_id",
+                              "price",
+                              "stamp",
+                              "uid",
+                              "rarity",
+                              "ends",
+                              "issues"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 20
+                        }
+                      },
+                      "required": [
+                        "page",
+                        "total",
+                        "items"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "version",
+                    "as_of",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "See INTEGRATION_API.md",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {"type":"string"}
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/prices": {
+      "post": {
+        "operationId": "prices",
+        "tags": [
+          "market"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "item_id": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 1,
+                    "maximum": 9223372036854775807
+                  }
+                },
+                "required": [
+                  "item_id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Read-only result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "const": 1
+                    },
+                    "as_of": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "ask": {
+                          "type": "object",
+                          "properties": {
+                            "count": {
+                              "type": "integer",
+                              "format": "int64"
+                            },
+                            "lowest": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "format": "int64"
+                                },
+                                {"type":"null"}
+                              ]
+                            },
+                            "median": {
+                              "anyOf": [
+                                {"type":"number"},
+                                {"type":"null"}
+                              ]
+                            },
+                            "newest": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "format": "int64"
+                                },
+                                {"type":"null"}
+                              ]
+                            }
+                          },
+                          "required": [
+                            "count",
+                            "lowest",
+                            "median",
+                            "newest"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "bid": {
+                          "type": "object",
+                          "properties": {
+                            "count": {
+                              "type": "integer",
+                              "format": "int64"
+                            },
+                            "lowest": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "format": "int64"
+                                },
+                                {"type":"null"}
+                              ]
+                            },
+                            "median": {
+                              "anyOf": [
+                                {"type":"number"},
+                                {"type":"null"}
+                              ]
+                            },
+                            "newest": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "format": "int64"
+                                },
+                                {"type":"null"}
+                              ]
+                            }
+                          },
+                          "required": [
+                            "count",
+                            "lowest",
+                            "median",
+                            "newest"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "ask",
+                        "bid"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "version",
+                    "as_of",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "See INTEGRATION_API.md",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {"type":"string"}
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/conversion": {
+      "post": {
+        "operationId": "conversion",
+        "tags": [
+          "market"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 0
+                  },
+                  "dollars_per_pack": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 1,
+                    "maximum": 9223372036854775807
+                  },
+                  "gbp_per_25": {
+                    "type": "string",
+                    "pattern": "^[0-9]{1,7}(?:\\.[0-9]{1,4})?$"
+                  }
+                },
+                "required": [
+                  "amount"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Read-only result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "const": 1
+                    },
+                    "as_of": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "dollars": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "dollars_per_pack": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "calculated_at": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "whole": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "gbp_per_25": {"type":"string"},
+                        "packs": {"type":"string"},
+                        "gbp": {"type":"string"},
+                        "whole_gbp": {"type":"string"}
+                      },
+                      "required": [
+                        "dollars",
+                        "dollars_per_pack",
+                        "calculated_at",
+                        "whole",
+                        "gbp_per_25",
+                        "packs",
+                        "gbp",
+                        "whole_gbp"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "version",
+                    "as_of",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "See INTEGRATION_API.md",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {"type":"string"}
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "post": {
+        "operationId": "health",
+        "tags": [
+          "market"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Read-only result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "const": 1
+                    },
+                    "as_of": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "feeds": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "source": {"type":"string"},
+                              "watches": {
+                                "type": "integer",
+                                "format": "int64"
+                              },
+                              "usable": {
+                                "type": "integer",
+                                "format": "int64"
+                              },
+                              "due": {
+                                "type": "integer",
+                                "format": "int64"
+                              },
+                              "incomplete": {
+                                "type": "integer",
+                                "format": "int64"
+                              },
+                              "failures": {
+                                "type": "integer",
+                                "format": "int64"
+                              },
+                              "stale": {
+                                "type": "integer",
+                                "format": "int64"
+                              },
+                              "last_complete": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "format": "int64"
+                                  },
+                                  {"type":"null"}
+                                ]
+                              }
+                            },
+                            "required": [
+                              "source",
+                              "watches",
+                              "usable",
+                              "due",
+                              "incomplete",
+                              "failures",
+                              "stale",
+                              "last_complete"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "primary_completed": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "format": "int64"
+                            },
+                            {"type":"null"}
+                          ]
+                        },
+                        "primary_failures": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "format": "int64"
+                            },
+                            {"type":"null"}
+                          ]
+                        },
+                        "indexed": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "format": "int64"
+                            },
+                            {"type":"null"}
+                          ]
+                        }
+                      },
+                      "required": [
+                        "feeds",
+                        "primary_completed",
+                        "primary_failures",
+                        "indexed"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "version",
+                    "as_of",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "See INTEGRATION_API.md",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {"type":"string"}
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/equipment": {
+      "post": {
+        "operationId": "equipment",
+        "tags": [
+          "owner"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "page": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 75,
+                    "default": 1
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Read-only result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "const": 1
+                    },
+                    "as_of": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "page": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 75,
+                          "default": 1
+                        },
+                        "total": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {"type":"string"},
+                              "slot": {"type":"string"},
+                              "uid": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "format": "int64"
+                                  },
+                                  {"type":"null"}
+                                ]
+                              },
+                              "priority": {
+                                "type": "integer",
+                                "format": "int64"
+                              },
+                              "equipped": {
+                                "anyOf": [
+                                  {"type":"boolean"},
+                                  {"type":"null"}
+                                ]
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "slot",
+                              "uid",
+                              "priority",
+                              "equipped"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 20
+                        }
+                      },
+                      "required": [
+                        "page",
+                        "total",
+                        "items"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "version",
+                    "as_of",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "See INTEGRATION_API.md",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {"type":"string"}
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/targets": {
+      "post": {
+        "operationId": "targets",
+        "tags": [
+          "owner"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "page": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 75,
+                    "default": 1
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Read-only result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "const": 1
+                    },
+                    "as_of": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "page": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 75,
+                          "default": 1
+                        },
+                        "total": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {"type":"string"},
+                              "slot": {"type":"string"},
+                              "uid": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "format": "int64"
+                                  },
+                                  {"type":"null"}
+                                ]
+                              },
+                              "priority": {
+                                "type": "integer",
+                                "format": "int64"
+                              },
+                              "target": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "format": "int64"
+                                  },
+                                  {"type":"null"}
+                                ]
+                              },
+                              "maximum": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "format": "int64"
+                                  },
+                                  {"type":"null"}
+                                ]
+                              },
+                              "effective_limit": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "format": "int64"
+                                  },
+                                  {"type":"null"}
+                                ]
+                              },
+                              "required": {
+                                "anyOf": [
+                                  {"type":"string"},
+                                  {"type":"null"}
+                                ]
+                              },
+                              "preferred": {
+                                "anyOf": [
+                                  {"type":"string"},
+                                  {"type":"null"}
+                                ]
+                              },
+                              "set_name": {
+                                "anyOf": [
+                                  {"type":"string"},
+                                  {"type":"null"}
+                                ]
+                              },
+                              "damage": {
+                                "anyOf": [
+                                  {"type":"number"},
+                                  {"type":"null"}
+                                ]
+                              },
+                              "accuracy": {
+                                "anyOf": [
+                                  {"type":"number"},
+                                  {"type":"null"}
+                                ]
+                              },
+                              "armour": {
+                                "anyOf": [
+                                  {"type":"number"},
+                                  {"type":"null"}
+                                ]
+                              },
+                              "quality": {
+                                "anyOf": [
+                                  {"type":"number"},
+                                  {"type":"null"}
+                                ]
+                              },
+                              "minimum": {
+                                "anyOf": [
+                                  {"type":"number"},
+                                  {"type":"null"}
+                                ]
+                              },
+                              "preferred_value": {
+                                "anyOf": [
+                                  {"type":"number"},
+                                  {"type":"null"}
+                                ]
+                              },
+                              "independent_head": {
+                                "anyOf": [
+                                  {"type":"boolean"},
+                                  {"type":"null"}
+                                ]
+                              },
+                              "exception": {
+                                "anyOf": [
+                                  {"type":"boolean"},
+                                  {"type":"null"}
+                                ]
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "slot",
+                              "uid",
+                              "priority",
+                              "target",
+                              "maximum",
+                              "effective_limit",
+                              "required",
+                              "preferred",
+                              "set_name",
+                              "damage",
+                              "accuracy",
+                              "armour",
+                              "quality",
+                              "minimum",
+                              "preferred_value",
+                              "independent_head",
+                              "exception"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 20
+                        }
+                      },
+                      "required": [
+                        "page",
+                        "total",
+                        "items"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "version",
+                    "as_of",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "See INTEGRATION_API.md",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {"type":"string"}
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/upgrades": {
+      "post": {
+        "operationId": "upgrades",
+        "tags": [
+          "owner"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "page": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 75,
+                    "default": 1
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Read-only result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "const": 1
+                    },
+                    "as_of": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "page": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 75,
+                          "default": 1
+                        },
+                        "total": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "source": {"type":"string"},
+                              "name": {"type":"string"},
+                              "kind": {"type":"string"},
+                              "identity": {
+                                "type": "integer",
+                                "format": "int64"
+                              },
+                              "item_id": {
+                                "type": "integer",
+                                "format": "int64"
+                              },
+                              "price": {
+                                "type": "integer",
+                                "format": "int64"
+                              },
+                              "stamp": {
+                                "type": "integer",
+                                "format": "int64"
+                              },
+                              "uid": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "format": "int64"
+                                  },
+                                  {"type":"null"}
+                                ]
+                              },
+                              "rarity": {
+                                "anyOf": [
+                                  {"type":"string"},
+                                  {"type":"null"}
+                                ]
+                              },
+                              "ends": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "format": "int64"
+                                  },
+                                  {"type":"null"}
+                                ]
+                              },
+                              "issues": {
+                                "type": "array",
+                                "items": {"type":"string"}
+                              },
+                              "evaluated": {
+                                "type": "integer",
+                                "format": "int64"
+                              },
+                              "stage": {"type":"string"},
+                              "limit": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "format": "int64"
+                                  },
+                                  {"type":"null"}
+                                ]
+                              },
+                              "evidence": {
+                                "type": "object",
+                                "properties": {
+                                  "model": {"type":"string"},
+                                  "method": {"type":"string"},
+                                  "confidence": {"type":"string"},
+                                  "liquidity": {"type":"string"},
+                                  "fair": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "format": "int64"
+                                      },
+                                      {"type":"null"}
+                                    ]
+                                  },
+                                  "matches": {
+                                    "type": "integer",
+                                    "format": "int64"
+                                  }
+                                },
+                                "required": [
+                                  "model",
+                                  "method",
+                                  "confidence",
+                                  "liquidity",
+                                  "fair",
+                                  "matches"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "source",
+                              "name",
+                              "kind",
+                              "identity",
+                              "item_id",
+                              "price",
+                              "stamp",
+                              "uid",
+                              "rarity",
+                              "ends",
+                              "issues",
+                              "evaluated",
+                              "stage",
+                              "limit",
+                              "evidence"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 20
+                        },
+                        "population": {
+                          "type": "integer",
+                          "format": "int64"
+                        }
+                      },
+                      "required": [
+                        "page",
+                        "total",
+                        "items",
+                        "population"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "version",
+                    "as_of",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "See INTEGRATION_API.md",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {"type":"string"}
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/resale": {
+      "post": {
+        "operationId": "resale",
+        "tags": [
+          "owner"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "page": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 75,
+                    "default": 1
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Read-only result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "const": 1
+                    },
+                    "as_of": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "page": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 75,
+                          "default": 1
+                        },
+                        "total": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "source": {"type":"string"},
+                              "name": {"type":"string"},
+                              "kind": {"type":"string"},
+                              "identity": {
+                                "type": "integer",
+                                "format": "int64"
+                              },
+                              "item_id": {
+                                "type": "integer",
+                                "format": "int64"
+                              },
+                              "price": {
+                                "type": "integer",
+                                "format": "int64"
+                              },
+                              "stamp": {
+                                "type": "integer",
+                                "format": "int64"
+                              },
+                              "uid": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "format": "int64"
+                                  },
+                                  {"type":"null"}
+                                ]
+                              },
+                              "rarity": {
+                                "anyOf": [
+                                  {"type":"string"},
+                                  {"type":"null"}
+                                ]
+                              },
+                              "ends": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "format": "int64"
+                                  },
+                                  {"type":"null"}
+                                ]
+                              },
+                              "issues": {
+                                "type": "array",
+                                "items": {"type":"string"}
+                              },
+                              "evaluated": {
+                                "type": "integer",
+                                "format": "int64"
+                              },
+                              "stage": {"type":"string"},
+                              "limit": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "format": "int64"
+                                  },
+                                  {"type":"null"}
+                                ]
+                              },
+                              "evidence": {
+                                "type": "object",
+                                "properties": {
+                                  "model": {"type":"string"},
+                                  "method": {"type":"string"},
+                                  "confidence": {"type":"string"},
+                                  "liquidity": {"type":"string"},
+                                  "fair": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "format": "int64"
+                                      },
+                                      {"type":"null"}
+                                    ]
+                                  },
+                                  "matches": {
+                                    "type": "integer",
+                                    "format": "int64"
+                                  }
+                                },
+                                "required": [
+                                  "model",
+                                  "method",
+                                  "confidence",
+                                  "liquidity",
+                                  "fair",
+                                  "matches"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "source",
+                              "name",
+                              "kind",
+                              "identity",
+                              "item_id",
+                              "price",
+                              "stamp",
+                              "uid",
+                              "rarity",
+                              "ends",
+                              "issues",
+                              "evaluated",
+                              "stage",
+                              "limit",
+                              "evidence"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 20
+                        },
+                        "population": {
+                          "type": "integer",
+                          "format": "int64"
+                        }
+                      },
+                      "required": [
+                        "page",
+                        "total",
+                        "items",
+                        "population"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "version",
+                    "as_of",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "See INTEGRATION_API.md",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {"type":"string"}
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/watches": {
+      "post": {
+        "operationId": "watches",
+        "tags": [
+          "owner"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "page": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 75,
+                    "default": 1
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Read-only result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "const": 1
+                    },
+                    "as_of": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "page": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 75,
+                          "default": 1
+                        },
+                        "total": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "auction": {
+                                "type": "integer",
+                                "format": "int64"
+                              },
+                              "ends": {
+                                "type": "integer",
+                                "format": "int64"
+                              },
+                              "stamp": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "format": "int64"
+                                  },
+                                  {"type":"null"}
+                                ]
+                              },
+                              "fetched": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "format": "int64"
+                                  },
+                                  {"type":"null"}
+                                ]
+                              },
+                              "uid": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "format": "int64"
+                                  },
+                                  {"type":"null"}
+                                ]
+                              },
+                              "pending": {"type":"boolean"},
+                              "ceiling_enabled": {"type":"boolean"},
+                              "missing": {"type":"boolean"},
+                              "failed": {"type":"boolean"},
+                              "reminder_times": {
+                                "type": "array",
+                                "items": {
+                                  "type": "integer",
+                                  "format": "int64"
+                                }
+                              }
+                            },
+                            "required": [
+                              "auction",
+                              "ends",
+                              "stamp",
+                              "fetched",
+                              "uid",
+                              "pending",
+                              "ceiling_enabled",
+                              "missing",
+                              "failed",
+                              "reminder_times"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 20
+                        }
+                      },
+                      "required": [
+                        "page",
+                        "total",
+                        "items"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "version",
+                    "as_of",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "See INTEGRATION_API.md",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {"type":"string"}
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/capital": {
+      "post": {
+        "operationId": "capital",
+        "tags": [
+          "owner"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Read-only result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "const": 1
+                    },
+                    "as_of": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "capital": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "stock": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "committed": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "unknown": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "available": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "potential": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "uncapped": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "uncommitted": {
+                          "type": "integer",
+                          "format": "int64"
+                        }
+                      },
+                      "required": [
+                        "capital",
+                        "stock",
+                        "committed",
+                        "unknown",
+                        "available",
+                        "potential",
+                        "uncapped",
+                        "uncommitted"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "version",
+                    "as_of",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "See INTEGRATION_API.md",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {"type":"string"}
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/portfolio": {
+      "post": {
+        "operationId": "portfolio",
+        "tags": [
+          "owner"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "page": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 75,
+                    "default": 1
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Read-only result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "const": 1
+                    },
+                    "as_of": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "page": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 75,
+                          "default": 1
+                        },
+                        "total": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {"type":"string"},
+                              "uid": {
+                                "type": "integer",
+                                "format": "int64"
+                              },
+                              "purpose": {"type":"string"},
+                              "at": {
+                                "type": "integer",
+                                "format": "int64"
+                              },
+                              "cost": {
+                                "type": "integer",
+                                "format": "int64"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "uid",
+                              "purpose",
+                              "at",
+                              "cost"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 20
+                        },
+                        "personal": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "stock": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "realised": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "closed": {
+                          "type": "integer",
+                          "format": "int64"
+                        }
+                      },
+                      "required": [
+                        "page",
+                        "total",
+                        "items",
+                        "personal",
+                        "stock",
+                        "realised",
+                        "closed"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "version",
+                    "as_of",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "See INTEGRATION_API.md",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {"type":"string"}
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/vanguard": {
+      "post": {
+        "operationId": "vanguard",
+        "tags": [
+          "owner"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Read-only result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "const": 1
+                    },
+                    "as_of": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "covered": {
+                          "type": "array",
+                          "items": {"type":"string"}
+                        },
+                        "missing": {
+                          "type": "array",
+                          "items": {"type":"string"}
+                        },
+                        "allocation_percent": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "notional_funds": {
+                          "type": "integer",
+                          "format": "int64"
+                        }
+                      },
+                      "required": [
+                        "covered",
+                        "missing",
+                        "allocation_percent",
+                        "notional_funds"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "version",
+                    "as_of",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "See INTEGRATION_API.md",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {"type":"string"}
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

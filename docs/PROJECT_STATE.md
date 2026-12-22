@@ -1,5 +1,7 @@
 # Project state · 22 December 2026
 
+0.8.3-rc.1 · Coach API ready for disabled deployment. 339 tests passed. Schema 10. Independent owner mapping and credentials pending. [Handover](TORN_COACH_HANDOVER.md). Production 060d48b verified feed freshness and dormant provider reporting.
+
 0.8.2-rc.1 · Feed health by source · 333 tests passed. Railway bfadd8a verified dormant reporting, reminder polling and 52 synced commands on schema 10. Provider permission pending.
 
 0.8.1-rc.1 · Dormant bazaar reporting. The owner contacted Weav3r. No live access, storage, alerts or schema change. Official collection and private reminders remain independent.

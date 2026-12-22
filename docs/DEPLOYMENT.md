@@ -1,5 +1,7 @@
 # Release operations
 
+0.8.3-rc.1 · Deploy with COACH_API_ENABLED and COACH_PRIVATE_ENABLED absent or off. POST {} to /integration/v1/health and /integration/v1/equipment must return 404 while disabled. No schema change. Follow [grant provisioning and revocation](INTEGRATION_API.md) before access. Keep the verified dashboard domain, private cookies and HTTPS checks unchanged.
+
 0.8.2-rc.1 adds read-only refresh counts. Compare the fresh and complete count against official scan stamps. No new settings or migration.
 
 The dormant TornW3B preview has no startup hook, deployment settings or migration. Keep live access disabled pending documented permissions. Verify the awaiting permission notice in Market and /marketstatus and the Personal reminder polling ready log after startup. Do not call the provider for a smoke test.

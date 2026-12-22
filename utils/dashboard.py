@@ -33,6 +33,9 @@ class Dashboard:
         self.busy = asyncio.Lock()
         self.app = web.Application(client_max_size=8192)
         self.app.router.add_route('*','/',self.handle)
+        from utils.coach_api import Integration, PATH
+        self.integration = Integration(self)
+        self.app.router.add_route('*',PATH+'{op}',self.integration.handle)
 
     def issue(self,owner,view='Overview'):
         now = time.monotonic()

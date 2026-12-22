@@ -1,5 +1,7 @@
 # Torn Market Intelligence
 
+[Torn Coach handover](docs/TORN_COACH_HANDOVER.md) · [Read-only API v1](docs/INTEGRATION_API.md). Access defaults to disabled. No Coach database credentials or Torn calls.
+
 See /marketstatus and Dashboard → Feed health for fresh and complete feeds by source. A refresh can be due while prices are still fresh.
 
 [TornW3B preview](docs/TORNW3B.md) is disabled pending permission. Check /marketstatus or Market in the dashboard. Only official feeds collect data.
