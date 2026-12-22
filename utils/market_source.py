@@ -7,7 +7,7 @@ import time
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from constants import get_api_key
-from utils.api import TornError, client, get_json
+from utils.api import TornError, client, get_json, live_scan
 from utils.auction_analysis import integer, label, normalise
 
 INTERVAL = {'market': 3600, 'auction': 900}
@@ -61,6 +61,11 @@ async def fetch_page(source, item, cursor=None, bonus=None):
         stamp = integer(meta.get('cache_timestamp'))
         delay = integer(meta.get('cache_delay')) or 3600
         if stamp and stamp <= now:
+            if not live_scan.get():
+                client.lagged += int(now-stamp>=delay)
+                previous=_heads.get(item)
+                if previous and previous[1].get('itemmarket',{}).get('cache_timestamp')==stamp:
+                    client.repeats += 1
             _heads[item] = (max(now + 30, min(stamp + delay, now + 3600)), data)
             if len(_heads) > 128:
                 _heads.popitem(last=False)
@@ -154,7 +159,9 @@ async def scan(source, item, bonus=None, fetch=fetch_page, pause=16):
                 stamp, delay = data['auctionhouse_timestamp'], data['auctionhouse_delay']
             require(integer(stamp) and stamp <= time.time() + 60 and
                     (delay is None or (integer(delay) is not None and delay <= 2147483647)))
-            require(not page or (stamp, delay) == (result.stamp, result.delay))
+            if page and (stamp,delay)!=(result.stamp,result.delay):
+                result.error='mixed publications'
+                break
             require(isinstance(entries, list) and len(entries) <= 100 and (entries or not page))
             boundary = cursor or 0
             verified = {}
@@ -174,7 +181,9 @@ async def scan(source, item, bonus=None, fetch=fetch_page, pause=16):
             result.rows.update(verified)
             result.pages += 1
             if links['next'] is None:
-                require(total is None or total == len(result.rows))
+                if total is not None and total!=len(result.rows):
+                    result.error='terminal total mismatch'
+                    break
                 require(len(entries) < 100 or total == len(result.rows))
                 result.error = None
                 break

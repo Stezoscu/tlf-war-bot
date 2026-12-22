@@ -233,3 +233,6 @@ Verify additive schema 9 and command sync. Check both collector feeds and analys
 
 ## 0.4.3-rc.1
 No schema or credential changes. Verify 45 commands, API counters in process logs, stale suppressions and healthy collectors before expanding gradually. Observe the 500-row assessment cap. Preserve original scopes on rollback.
+
+## 0.4.4-rc.1
+No settings or migrations. Verify evaluation backlog drains, peak memory, API waits and command sync. Keep existing scopes and incomplete scans. Rollback to f380a35 restores the 500-row constraint. See [coverage evidence](releases/v0.4.4.md).

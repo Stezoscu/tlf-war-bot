@@ -55,3 +55,6 @@ Use /ledger for private manual acquisitions, listing history, confirmed disposal
 
 ## 0.4.3-rc.1 · 22 December 2026
 Aligned collection with publication clocks, triggered review after publication, added process and coverage counters and separated repeated observations. Trading gates unchanged.
+
+## 0.4.4-rc.1
+Batch and resume evaluations, store effective sample and 30-day sales, distinguish page failures and measure repeated legacy stamps. Personal reminder timing and silent delivery policy unchanged.

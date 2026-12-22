@@ -1,6 +1,6 @@
 # Next action
 
-Production 0.4.3-rc.1 · verified application 75c1620 · development paused for owner direction.
+Production 0.4.3-rc.1 · verified application 75c1620 · 0.4.4 tested. Verify worker, then expand gradually and stop.
 
 Continue silent monitoring. At the 29 December 2026 review compare the [four original watches and dated additions](releases/v0.4.3.md) separately by exposure time. Use first decision times where retained. Group by UID, source listing and price. Check subsequent evidence and distinguish manual review from would-send decisions. Use bounded read-only aggregates for the week if the 5,000-decision Discord window fills.
 

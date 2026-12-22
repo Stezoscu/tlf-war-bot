@@ -133,3 +133,6 @@ The nine schema versions are additive. Trade mutations and snapshots share an ow
 
 ## 0.4.3 scheduling
 See [clock alignment, reporting and rate accounting](releases/v0.4.3.md). Existing schema 9 JSONB stores recheck metadata. Only the process client records network attempts.
+
+## 0.4.4-rc.1
+The [bounded worker](releases/v0.4.4.md) supersedes the 500-row snapshot and earlier four-watch hold. Schema 9 is unchanged.

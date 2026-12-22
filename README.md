@@ -78,3 +78,6 @@ Use /ledger for private manual acquisitions, listing history, confirmed disposal
 
 ## Operational monitoring · 0.4.3
 Use /marketstatus page:1 for coverage and rolling API demand. Use /opportunityalerts action:report for private [decision counts and limitations](docs/releases/v0.4.3.md).
+
+## 0.4.4-rc.1
+Use /opportunities strategy:coverage to check [bounded evaluation and monitoring](docs/releases/v0.4.4.md). Early bids can rise before close.

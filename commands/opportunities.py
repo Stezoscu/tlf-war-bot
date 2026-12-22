@@ -114,11 +114,11 @@ def describe(d):
 @app.command(description='Review recently observed equipment and private opportunity reasons.')
 async def opportunities(interaction:discord.Interaction,
         strategy:Literal['eligible','personal','resale','both','manual','ineligible','all','coverage']='eligible',
-        page:app.Range[int,1,500]=1, evaluation:str=None):
+        page:app.Range[int,1,1500]=1, evaluation:str=None):
     async def render(c):
         rows,n=await db.current(c,interaction.user.id,int(time.time()))
         if strategy=='coverage':
-            return (f'{len(rows)} current evaluations / {n} observations (newest 500). '
+            return (f'{len(rows)} current evaluations / {n} observations (1500 population limit). '
                     'Limited to shared watches. See /marketstatus for scans and incomplete feeds.')
         if evaluation:
             key=positive_id(evaluation)

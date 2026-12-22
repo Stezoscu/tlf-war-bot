@@ -85,10 +85,13 @@ async def plan(c,owner,revision,settings,items,now):
             return []
         rows=await c.fetch("""
             SELECT o.id,o.result,a.outcome,a.decided FROM opportunity o
+            JOIN unnest($4::text[],$5::bigint[],$6::bigint[]) AS active(source,identity,stamp)
+                USING(source,identity,stamp)
             LEFT JOIN opportunity_alert a ON a.evaluation=o.id
             WHERE o.owner_id=$1 AND o.revision=$2 AND o.evaluated>=$3
             ORDER BY o.id DESC LIMIT 1500
-        """,owner,revision,now-1800,timeout=3)
+        """,owner,revision,now-1800,
+            [k[0] for k in items],[k[1] for k in items],[x['stamp'] for x in items.values()],timeout=3)
         last=await c.fetchval("""
             SELECT max(decided) FROM opportunity_alert WHERE owner_id=$1 AND outcome='would send'
         """,owner)
@@ -194,5 +197,5 @@ def report(rows):
     profits=[d['profit'] for d in hits if d['profit'] is not None]
     if profits:
         lines.append(f'Indicative profit min / median / max T${min(profits):,} / {median(profits):,.0f} / {max(profits):,}')
-    lines.append('Shared watches only, newest 500 listings. Gaps and delayed publications possible.')
+    lines.append('Shared watches only, 1500 population limit. Gaps and delayed publications possible.')
     return '\n'.join(lines)

@@ -37,7 +37,7 @@ class TornClient:
         self.started = time.monotonic()
         self.attempts = Counter()
         self.peak = 0
-        self.hits = 0
+        self.hits = self.lagged = self.repeats = 0
         self.waits = 0
 
     def usage(self):
@@ -47,7 +47,7 @@ class TornClient:
                           ('completed','active','market','personal','legacy_items','legacy'))
         return (f'API roll={used}/{self.limit} free={self.limit-used} peak={self.peak} '
                 f'elapsed_s={int(now-self.started)} attempts={self.attempts.total()} '
-                f'{totals} shared_hits={self.hits} waits={self.waits}')
+                f'{totals} shared_hits={self.hits} waits={self.waits} lagged={self.lagged} repeats={self.repeats}')
 
     async def reserve(self):
         while True:

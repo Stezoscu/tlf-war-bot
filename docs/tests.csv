@@ -53,3 +53,4 @@ T-H36,0.4.0-rc.1,Opportunity selection,PostgreSQL 18.7 isolation and regression,
 T-H37,0.4.1-rc.1,Opportunity alerts,PostgreSQL 18.7 isolation and regression,233 passed
 T-H38,0.4.2-rc.1,Manual ledger,PostgreSQL 18.7 isolation and regression,240 passed
 T-H39,0.4.3-rc.1,Operational optimisation,PostgreSQL 18.7 isolation and regression,248 passed including 8 new cases
+T-H40,0.4.4-rc.1,Coverage scaling,PostgreSQL 18.7 including 511-row restart,254 passed

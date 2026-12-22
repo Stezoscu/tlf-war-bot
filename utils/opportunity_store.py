@@ -66,8 +66,10 @@ async def observations(c):
         ORDER BY (s.error IS NULL AND s.stamp=l.stamp AND
             extract(epoch FROM now())-l.stamp BETWEEN 0 AND
             CASE WHEN l.source='auction' THEN 1800 ELSE 7200 END) DESC,
-            l.stamp DESC,l.source,l.identity LIMIT 500
+            l.stamp DESC,l.source,l.identity LIMIT 1501
     """,timeout=3)
+    if len(rows)>1500:
+        raise ValueError('Shared population exceeds 1500. Pause expansion and review coverage.')
     items, uids = {}, {}
     for r in rows:
         x = dict(json.loads(r['data']),source=r['source'],identity=r['identity'],
@@ -107,8 +109,9 @@ async def current(c,owner,now):
         await apply_balance(c,owner,settings)
     items = await observations(c)
     rows = await c.fetch("""
-        SELECT id,result FROM opportunity WHERE owner_id=$1 AND revision=$2
-        AND evaluated >= $3 ORDER BY id DESC LIMIT 1500
+        SELECT o.id,o.result FROM opportunity o JOIN market_status l USING(source,identity,stamp)
+        WHERE l.status='observed' AND owner_id=$1 AND revision=$2
+        AND evaluated >= $3 ORDER BY o.id DESC LIMIT 1500
     """,owner if rev else 0,rev,now-1800,timeout=3)
     results = []
     for r in rows:
@@ -148,36 +151,121 @@ async def profiles(pool):
             break
 
 
-async def cycle(pool,cache):
+BATCH = 64
+
+
+def batch(items, cache, waiting, now):
+    """FIFO reserve prevents continual new publications starving older work."""
+    for state in (cache,waiting):
+        for key in state.keys()-items.keys():
+            del state[key]
+    changed=[]
+    publications=[]
+    for key,x in items.items():
+        old=cache.get(key)
+        if old and old[0]==x and now-old[2]['valued_at']<900:
+            waiting.pop(key,None)
+            continue
+        waiting.setdefault(key,None)
+        if not old or dict(old[0],stamp=x["stamp"])!=x:
+            changed.append(key)
+        elif old[0]!=x:
+            publications.append(key)
+    fifo=list(waiting)
+    return list(dict.fromkeys(fifo[:BATCH//4]+changed+publications+fifo))[:BATCH]
+
+
+def reusable(old,x,now):
+    if not old or now-old[2]['valued_at']>=900:
+        return False
+    prior=old[0]
+    # A new publication alone need not repeat comparable queries.
+    return (fresh(prior,old[2]['valued_at']) and fresh(x,now)
+            and dict(prior,stamp=x['stamp'])==x)
+
+
+async def resume(c,items,cache,now):
+    rows=await c.fetch("""
+        SELECT o.result FROM opportunity o JOIN market_listing l
+        USING(source,identity,stamp)
+        WHERE owner_id=0 AND revision=0 AND evaluated>$1 AND l.observed AND NOT l.withdrawn
+        ORDER BY evaluated DESC LIMIT 1500
+    """,now-900,timeout=3)
+    for r in rows:
+        d=json.loads(r['result'])
+        x,ev=d['item'],d['evidence']
+        key=x['source'],x['identity']
+        if items.get(key)==x and 0<=now-ev.get('valued_at',0)<900:
+            cache[key]=(x,d['evaluated'],ev)
+
+
+def peak_kib():
+    try:
+        import resource
+        return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    except ImportError:
+        return 0
+
+
+async def cycle(pool,cache,waiting=None):
+    start=time.monotonic()
+    if waiting is None:
+        waiting={}
     async with connection(pool) as c:
         items=await observations(c)
+        if not cache:
+            await resume(c,items,cache,int(time.time()))
         await c.execute("""DELETE FROM opportunity WHERE id IN
             (SELECT id FROM opportunity WHERE evaluated<$1 ORDER BY evaluated LIMIT 500)
         """,int(time.time())-30*86400)
-    for key in cache.keys()-items.keys():
-        del cache[key]
-    for key,x in items.items():
+    work=batch(items,cache,waiting,int(time.time()))
+    valued=writes=0
+    for key in work:
+        x=items[key]
         now=int(time.time())
         old=cache.get(key)
-        if old and old[0]==x and now-old[1]<900:
-            continue
-        async with connection(pool) as c:
-            ev=await evaluate(c,x,now)
+        if reusable(old,x,now):
+            ev=old[2]
+        else:
+            try:
+                async with connection(pool) as c:
+                    ev=dict(await evaluate(c,x,now),valued_at=now)
+            except (ValueError, TypeError, ArithmeticError) as exc:
+                # Yield this position to older pending work on a malformed target.
+                waiting.pop(key,None)
+                cache.pop(key,None)
+                print(f"Opportunity target skipped ({type(exc).__name__})")
+                continue
+            valued+=1
+            await asyncio.sleep(.15)
         cache[key]=(x,now,ev)
-        await asyncio.sleep(.15)
+        waiting.pop(key,None)
     async for owner,settings,rev in profiles(pool):
         async with connection(pool) as c:
             done = {(r['source'],r['identity'],r['stamp']):r['evaluated'] for r in await c.fetch("""
-                SELECT source,identity,stamp,evaluated FROM opportunity
-                WHERE owner_id=$1 AND revision=$2 AND result->'policy'=$3::jsonb ORDER BY id DESC LIMIT 1500
-            """,owner,rev,json.dumps(policy(settings.get('policy',{}))))}
-        for key,x in items.items():
+                SELECT o.source,o.identity,o.stamp,o.evaluated FROM opportunity o
+                JOIN market_status l USING(source,identity,stamp)
+                WHERE owner_id=$1 AND revision=$2 AND l.status='observed'
+                  AND result->'policy'=$3::jsonb ORDER BY o.id DESC LIMIT 1500
+            """,owner,rev,json.dumps(policy(settings.get('policy',{}))),timeout=4)}
+        saved=0
+        for key in sorted(items,key=lambda k: cache[k][1] if k in cache else 0):
+            x=items[key]
+            if key not in cache or cache[key][0]!=x or key in waiting:
+                continue
             _,now,ev=cache[key]
             if done.get((*key,x['stamp']),0)>=now:
                 continue
+            if saved>=BATCH:
+                break
             d=assess(x,ev,settings,int(time.time()))
             async with connection(pool) as c:
                 await record(c,owner,rev,d)
+            saved+=1
+            writes+=1
+    print(f"Evaluation population={len(items)} backlog={len(waiting)} valued={valued} "
+          f"writes={writes} ms={int(1000*(time.monotonic()-start))} peak_kib={peak_kib()}",flush=True)
+    return bool(waiting or writes>=BATCH)
 
 
 async def monitor(pool,send):
@@ -195,7 +283,9 @@ async def monitor(pool,send):
 async def run(pool,send):
     ready=False
     cache={}
+    waiting={}
     while True:
+        more=False
         try:
             if not ready:
                 async with connection(pool) as c:
@@ -204,7 +294,7 @@ async def run(pool,send):
                     await trading_ledger.migrate(c)
                 ready=True
             published.clear()
-            await cycle(pool,cache)
+            more=await cycle(pool,cache,waiting)
             await monitor(pool,send)
         except Exception as exc:
             print(f'Opportunity scan delayed ({type(exc).__name__})')
@@ -213,6 +303,8 @@ async def run(pool,send):
         else:
             # Coalesce nearby publications without waiting for the two-minute fallback.
             await asyncio.sleep(5)
+            if more:
+                continue
             try:
                 await asyncio.wait_for(published.wait(),115)
             except TimeoutError:

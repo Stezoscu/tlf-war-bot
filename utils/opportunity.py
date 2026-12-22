@@ -82,7 +82,7 @@ def personal(item, profile):
 def evidence(v):
     a = v.assess()
     return dict(model=v.policy.version, method=a.version, confidence=a.confidence,
-                liquidity=a.liquidity.label, matches=len(v.matches), fair=v.value,
+                liquidity=a.liquidity.label, matches=len(v.matches), effective=v.effective, sales_30=a.liquidity.counts[2], fair=v.value,
                 gross=a.gross, net=a.net, supported=a.eligible, restriction=a.restriction,
                 rationale=list(a.reasons), haircut_base_pct=a.policy.gross_pct if a.policy else None,
                 fee_bps=a.policy.fee_bps if a.policy else None,
