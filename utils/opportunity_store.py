@@ -90,11 +90,7 @@ async def evaluate(c,x,now):
     return evidence(v)
 
 
-async def record(c,owner,revision,d):
-    x = d['item']
-    if x['source']=='auction':
-        d=dict(d,checks=[snapshot(d)])
-    return await c.fetchval("""
+RECORD_SQL = """
         INSERT INTO opportunity(owner_id,source,identity,stamp,evaluated,revision,result)
         VALUES($1,$2,$3,$4,$5,$6,$7)
         ON CONFLICT(owner_id,source,identity,stamp,revision) DO UPDATE
@@ -108,7 +104,18 @@ async def record(c,owner,revision,d):
               evaluated=excluded.evaluated
           WHERE opportunity.evaluated<excluded.evaluated
         RETURNING id
-    """,owner,x['source'],x['identity'],x['stamp'],d['evaluated'],revision,json.dumps(d))
+    """
+
+
+def record_args(owner,revision,d):
+    x = d['item']
+    if x['source']=='auction':
+        d=dict(d,checks=[snapshot(d)])
+    return owner,x['source'],x['identity'],x['stamp'],d['evaluated'],revision,json.dumps(d)
+
+
+async def record(c,owner,revision,d):
+    return await c.fetchval(RECORD_SQL,*record_args(owner,revision,d))
 
 
 async def current(c,owner,now):
@@ -262,7 +269,7 @@ async def cycle(pool,cache,waiting=None):
                 WHERE owner_id=$1 AND revision=$2 AND l.status='observed'
                   AND result->'policy'=$3::jsonb ORDER BY o.id DESC LIMIT 1500
             """,owner,rev,json.dumps(policy(settings.get('policy',{}))),timeout=4)}
-        saved=0
+        pending=[]
         for key in sorted(items,key=lambda k: cache[k][1] if k in cache else 0):
             x=items[key]
             if key not in cache or cache[key][0]!=x or key in waiting:
@@ -270,13 +277,15 @@ async def cycle(pool,cache,waiting=None):
             _,now,ev=cache[key]
             if done.get((*key,x['stamp']),0)>=now:
                 continue
-            if saved>=BATCH:
+            if len(pending)>=BATCH:
                 break
             d=assess(x,ev,settings,int(time.time()))
+            pending.append(record_args(owner,rev,d))
+        if pending:
+            # One atomic batch per profile. A failed write leaves every entry eligible for retry.
             async with connection(pool) as c:
-                await record(c,owner,rev,d)
-            saved+=1
-            writes+=1
+                await c.executemany(RECORD_SQL,pending,timeout=4)
+            writes+=len(pending)
     print(f"Evaluation population={len(items)} backlog={len(waiting)} valued={valued} "
           f"writes={writes} ms={int(1000*(time.monotonic()-start))} peak_kib={peak_kib()}",flush=True)
     return bool(waiting or writes>=BATCH)

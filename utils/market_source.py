@@ -198,6 +198,9 @@ async def scan(source, item, bonus=None, fetch=fetch_page, pause=16, *, local_bo
             result.stamp, result.delay = stamp, delay
             result.rows.update(verified)
             result.pages += 1
+            if market and total is not None and links['next'] is not None and len(result.rows)>=total:
+                result.error='inconsistent continuation'
+                break
             if links['next'] is None:
                 if total is not None and total!=len(result.rows):
                     result.error='terminal total mismatch'

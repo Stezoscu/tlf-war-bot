@@ -38,8 +38,16 @@ def publication_delay(job, result, now):
     return next_delay(source,stamp,result.delay,now,result.error is None)
 
 
+def filtered_pause(client):
+    # Keep adjacent pages close across cache rollovers only when the shared budget has room.
+    used=sum(time.monotonic()-t<60 for t in client.calls)
+    return 4 if used<=14 else 16
+
+
 def worker_pause(job, client):
     used=sum(time.monotonic()-t<60 for t in client.calls)
+    if used>=25:
+        return 25
     return 10 if job and job['source']=='auction' and used<=17 else 16
 
 
@@ -219,7 +227,7 @@ async def run(pool):
                 token = live_scan.set(True)
                 try:
                     if job['source']=='market' and bonus not in (None,'Any','All'):
-                        result=await scan('market',job['item_id'],'Any',local_bonus=bonus)
+                        result=await scan('market',job['item_id'],'Any',local_bonus=bonus,pause=filtered_pause(client))
                         if result.error=='terminal total mismatch':
                             result.error='ranked total mismatch'
                     else:

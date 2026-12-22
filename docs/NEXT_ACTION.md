@@ -1,6 +1,6 @@
 # Next action
 
-0.6.4-rc.1 · Check onboarding and expand measured coverage.
+0.6.5-rc.1 · Verify watch growth and proceed with the daily workspace.
 
 At the 29 December 2026 review use /opportunityalerts action:week for distinct listings and /opportunityalerts action:validation for verified closes. Compare the [seven inherited watches](releases/v0.4.3.md) with [three expansion cohorts](releases/v0.4.4.md) by exposure time. Account for restored Glock Wither and Frying Pan Plunder coverage on 22 December. Include Delta Pants from 17:03 UTC on 22 December as a separate cohort. Check publication clocks, ArmaLite mixed pages, API peaks with personal use and auction extensions. Keep watch scopes and safeguards. Private live reminder testing still needs a consenting watch.
 

@@ -59,3 +59,11 @@ Railway 5ed9387 · Verified HTTPS, 49 commands, 22 rendered views, 37 complete f
 ## 0.6.4-rc.1 Explicit private onboarding
 
 Use /dashboard view Setup. Record a self-reported player ID, available resale limit, personal per-item budget, goal DP and GBP rates, reminder defaults for new watches and silent alert preferences. Add the Dexterity preset for Vanguard, Delta and Marauder rules only. Record Dune, Riot or other owned pieces explicitly. Specify equipped state and independent helmet rules. No private inventory scope assumed. Verify any existing profile entries from older presets manually. No existing profile rewritten. Conversion overrides affect goals in /tradeplan and Vanguard. Service rates still apply to valuations and ledger records.
+
+Railway 99471f2 · 23 views, 49 commands and HTTPS confirmed. No changes to existing holdings or credentials. Identified 468 Assault Boots and 48 Marauder Gloves sales in 90 days. Added ranked items 668 and 679 at 17:50 UTC after verifying capacity.
+
+## 0.6.5-rc.1 Bounded collection and evaluation
+
+Keep the 1500 observation guard. Full population coverage tested in 24 batches of 64 with rejection at 1501. Each profile now writes one atomic batch per cycle using the same revision and timestamp checks. Filtered pages pause four seconds only with at most 14 requests already used, otherwise sixteen. The worker backs off at 25. Contradictory continuation totals stop the scan. Never combine publication clocks.
+
+22 December UTC cohorts on the existing account. Baseline 165/1028s with peak 21. Restart peak 25 with no waits. 17:50 Assault Boots 668 and Marauder Gloves 679 brought population to 1023. 17:52 Dune Helmet 660 and Delta Gloves 674 brought it to 1116. 17:53 Riot Body 656 added after checking headroom. Respective 90-day sales 468, 48, 297, 77 and 375. Observed pair results were negative in aggregate for each. These watches measure coverage and personal alternatives, not profitable trades. Retain the five Vanguard pieces and existing filtered weapon scopes. No active personal watch for live load measurement.

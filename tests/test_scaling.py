@@ -1,6 +1,6 @@
 import asyncio
 import time
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from test_auction_database import cluster, isolated
@@ -93,3 +93,39 @@ async def test_large_restart(c,another):
             (SELECT * FROM market_listing LIMIT 1) l CROSS JOIN generate_series(1000,2000) AS i""")
         with pytest.raises(ValueError):
             await db.observations(c)
+
+
+def test_filtered_budget_and_continuation():
+    from utils.live_market import filtered_pause,worker_pause
+    client=MagicMock(calls=[time.monotonic()]*12)
+    assert filtered_pause(client)==4
+    client.calls.extend([time.monotonic()]*15)
+    assert filtered_pause(client)==16 and worker_pause({'source':'auction'},client)==25
+    fetch=AsyncMock(return_value=market(total=1,link=ROOT+'itemmarket?bonus=Any&offset=1'))
+    result=asyncio.run(src.scan('market',23,'Any',fetch,0,local_bonus='Warlord'))
+    assert result.error=='inconsistent continuation' and fetch.await_count==1
+
+
+@isolated
+async def test_exact_population_bound(c,another):
+    await prepare(c)
+    await db.migrate(c)
+    await db.alerts.migrate(c)
+    await refresh(c,market(stamp=int(time.time())))
+    await c.execute("""
+        INSERT INTO market_listing(item_id,source,identity,data,observed,stamp)
+        SELECT item_id,source,i,data || jsonb_build_object('uid',i,'id',i),true,stamp
+        FROM market_listing CROSS JOIN generate_series(1,1499) AS i
+    """)
+    items=await db.observations(c)
+    assert len(items)==1500
+    cache,waiting={},{}
+    for _ in range(24):
+        for k in db.batch(items,cache,waiting,NOW):
+            cache[k]=(items[k],NOW,dict(EV,valued_at=NOW))
+            waiting.pop(k)
+    assert len(cache)==1500 and not waiting
+    await c.execute("""INSERT INTO market_listing(item_id,source,identity,data,observed,stamp)
+        SELECT item_id,source,9999,data,true,stamp FROM market_listing LIMIT 1""")
+    with pytest.raises(ValueError):
+        await db.observations(c)
