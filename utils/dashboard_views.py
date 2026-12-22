@@ -1,0 +1,147 @@
+"""Bounded server-rendered views. Every private query uses the session owner."""
+import re
+import time
+from datetime import datetime, timezone
+from html import escape
+
+from commands import auction_watch, ledger, valuation, opportunities
+from utils import auction_queries as history, auction_watch as watches, trading_ledger as trades
+from utils import opportunity_store as db, planning, portfolio, auction_outcomes, opportunity_alerts
+from utils.opportunity import policy, fresh
+from utils.valuation_queries import resolve
+
+VIEWS = 'Overview Value History Market Personal Resale Immediate Early Near Combined Review Watches Portfolio Ledger Performance Capital Vanguard Monitoring Outcomes Preferences Decisions Health'.split()
+CSS = """
+*{box-sizing:border-box}body{background:#0b1520;color:#e6eff8;font:16px/1.55 system-ui;margin:auto;max-width:1220px;padding:1rem}
+header,nav,.filters{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+header{justify-content:space-between;color:#70e6bf;letter-spacing:.08em;margin-bottom:1em}
+article,details{background:#152536;padding:1rem;margin:.7rem 0;border-radius:.65rem;border-left:3px solid #477490;white-space:pre-line;overflow-wrap:anywhere}
+button,input,select{font:inherit;border-radius:.4rem;border:1px solid #38546c;padding:.5rem;color:inherit;background:#102132;max-width:100%}
+button,summary{cursor:pointer}button:hover,.active,button:focus{background:#80f1d0;color:#082130}
+small,a{color:#98c8de}input{width:12rem}label{display:grid;font-size:.9rem}
+h1{font-size:1.6rem;margin-bottom:0}nav button{font-size:.9rem}a{margin-right:1em}
+@media(max-width:600px){nav{flex-wrap:nowrap;overflow:auto}body{padding:.6rem}label,input{width:100%}}
+"""
+
+
+def clean(text):
+    def date(m):
+        return datetime.fromtimestamp(int(m[1]),timezone.utc).strftime('%d %b %Y %H:%M UTC')
+    return escape(re.sub(r'<t:(\d{1,10}):\w>',date,str(text)))
+
+
+def field(name,value=''):
+    return f'<label>{name.replace("_"," ").title()}<input name="{name}" value="{escape(str(value))}" maxlength=120></label>'
+
+
+def filters(view,f):
+    names = {'History':'item uid bonus rarity days','Value':'identifier rarity bonus value second second_value damage accuracy armour quality',
+             'Vanguard':'slot','Market':'item','Ledger':'item','Health':'item'}
+    if view not in names and view not in VIEWS[4:11]:
+        return ''
+    fields = ''
+    if view=='Value':
+        fields = '<select name=source>'+''.join(f'<option {"selected" if x==f.get("source") else ""}>{x}</option>'
+                  for x in ('uid','historical','market','auction','manual'))+'</select>'
+    fields += ''.join(field(k,f.get(k,'')) for k in names.get(view,'item').split())
+    return fields+'<button>Apply</button>'
+
+
+async def report(c,owner,view,f,now):
+    item = f.get('item','').strip()
+    def matches(x):
+        return not item or item.casefold() in x['name'].casefold() or item in (str(x.get('item_id')),str(x.get('uid')))
+    if view in ('Overview','Health'):
+        state = await c.fetchrow("""SELECT (SELECT max(version) FROM market_schema_version) AS version,
+            (SELECT processed FROM auction_index_state LIMIT 1) AS processed,
+            (SELECT failures FROM auction_live_state WHERE stream='primary') AS failures""")
+        rows = await c.fetch("""SELECT item_id,source,stamp,pages,error FROM market_scan JOIN market_watch USING(item_id)
+                         WHERE enabled ORDER BY item_id,source LIMIT 100""")
+        lines = [f"Schema {state['version']} · indexed {state['processed']} · primary failures {state['failures']}",
+                 f"{len(rows)//2} watches · {sum(not r['error'] for r in rows)}/{len(rows)} scans complete · silent monitoring"]
+        if view=='Overview':
+            return lines+['Start with Market for observed listings or History for sold prices. Personal and Resale show current matches. All trades are manual.']
+        return lines+[f"Item {r['item_id']} {r['source']} · {r['pages']} pages · {now-r['stamp'] if r['stamp'] else '?'}s old · {r['error'] or 'complete'}"
+                      for r in rows if not item or str(r['item_id'])==item]
+    if view=='History':
+        filters = history.Filters(item=item or None,uid=f.get('uid') or None,bonus=f.get('bonus') or None,
+                                  rarity=f.get('rarity') or None,days=int(f.get('days') or 90))
+        rows = await history.find_sales(c,filters,100)
+        return [f"#{r['id']} {r['name']} · UID {r['uid']} · ${r['price']:,} · <t:{r['ended']}:f> · {', '.join(r['bonuses'])}" for r in rows]
+    if view=='Value':
+        if not f.get('identifier'):
+            return ['Choose the source and identifier. Manual mode uses the item ID, rarity, bonus and value plus applicable stats.']
+        source = f.get('source','uid')
+        manual = None
+        if source=='manual':
+            def number(k):
+                return float(f[k]) if f.get(k) else None
+            manual = valuation.manual_input(f.get('rarity'),f.get('bonus'),number('value'),f.get('second') or None,
+                     *[number(k) for k in ('second_value','damage','accuracy','armour','quality')])
+        v = await resolve(c,source,f['identifier'],manual)
+        return [valuation.render(v,True,True),auction_watch.pricing(v,None)]
+    if view=='Market':
+        return [f"{x['name']} · UID {x.get('uid')} · {x['source']} #{x['identity']} · ${x['price']:,} · {now-x['stamp']}s · {'fresh' if fresh(x,now) else 'stale or incomplete'}"
+                for x in (await db.observations(c)).values() if matches(x)]
+    if view in VIEWS[4:11]:
+        decisions,_ = await db.current(c,owner,now)
+        def selected(d):
+            return {'Personal':d['personal'],'Resale':d['resale'],'Review':d['manual'],
+                    'Combined':d['kind']=='both'}.get(view,auction_outcomes.stage(d,now)==
+                     {'Immediate':'immediate ask','Early':'early watch','Near':'near close'}.get(view))
+        return [opportunities.describe(d,now) for d in decisions if selected(d) and matches(d['item'])]
+    if view=='Watches':
+        return [auction_watch.line(w,now) for w in await watches.watches(c,owner)]
+    if view=='Portfolio':
+        return await portfolio.inventory(c,owner,now,int(f.get('page',1)))
+    if view=='Vanguard':
+        return await planning.plan(c,owner,now,f.get('slot') or None)
+    settings,rev = await db.profile(c,owner)
+    scope = owner if rev else 0
+    if view=='Monitoring':
+        return [await opportunity_alerts.weekly(c,scope,now)]
+    if view=='Outcomes':
+        return [auction_outcomes.summary(await auction_outcomes.review(c,scope,now)),await auction_outcomes.review(c,scope,now,forward=True)]
+    if view=='Preferences':
+        return [f'{k} · {v}' for k,v in opportunity_alerts.preferences(settings.get('alerts',{})).items()]
+    if view=='Decisions':
+        rows = await c.fetch("""SELECT evaluation,decided,outcome,delivery FROM opportunity_alert
+                            WHERE owner_id=$1 ORDER BY decided DESC LIMIT 100""",scope)
+        return [f"#{r['evaluation']} <t:{r['decided']}:f> · {r['outcome']} · {r['delivery']}" for r in rows]
+    capital = policy(settings.get('policy',{}))['capital']
+    if view=='Capital':
+        return [ledger.summary(await trades.balance(c,owner,capital,now),True)]
+    rows = await trades.positions(c,owner)
+    if view=='Performance':
+        return planning.results(rows,now,capital)[1]
+    return [ledger.position_line(r,now,True) for r in rows if matches(r['buy'])]
+
+
+async def page(c,owner,csrf,f):
+    view = f.get('view','Overview')
+    n = int(f.get('page','1'))
+    if view not in VIEWS or not 1<=n<=500:
+        raise ValueError('Invalid page')
+    token = f'<input type=hidden name=csrf value="{escape(csrf)}">'
+    selected = f'<input type=hidden name=view value="{view}">'
+    nav = ''.join(f'<button name=view value="{x}" class="{"active" if x==view else ""}">{x}</button>' for x in VIEWS)
+    lines = await report(c,owner,view,f,int(time.time()))
+    more = len(lines)>n*10
+    if view=='Portfolio':
+        more = any(l.startswith('Open ') and int(l.split()[1])>n*4 for l in lines)
+    else:
+        lines = lines[(n-1)*10:n*10]
+    if not lines:
+        lines = ['Nothing matched. Try a different filter or check Health for source coverage.']
+    cards = ''.join(f'<article>{clean(line)}</article>' for line in lines)
+    controls = filters(view,f)
+    paging = ''.join(f'<button name=page value={num}>{label}</button>' for num,label in
+                      [(n-1,'Previous'),(n+1,'Next')] if num>=1 and (num<n or more))
+    return f"""<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1">
+    <title>{view} · Torn Market Intelligence</title><style>{CSS}</style>
+    <header>TORN / MARKET INTELLIGENCE<form method=post>{token}<button name=view value=logout>Sign out</button></form></header>
+    <form method=post>{token}<nav>{nav}</nav></form>
+    <main><h1>{view} · {n}</h1><small>Private · cached prices may change · verify availability manually · silent alerts</small>
+    <form method=post>{token}{selected}<div class=filters>{controls} {paging}</div></form>
+    {cards}</main><a rel=noreferrer href="https://www.torn.com/amarket.php">Auction House</a>
+    <a rel=noreferrer href="https://www.torn.com/page.php?sid=ItemMarket">Item Market</a></html>"""

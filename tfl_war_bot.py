@@ -12,7 +12,8 @@ from commands.warpredict import warpredict, autopredict
 from commands.perks import check_gear_perk, list_gear_perks, check_job_perk, list_jobs, list_job_perks
 from commands.points import set_points_buy, set_points_sell, check_points_price
 from commands.items import check_item_price, item_price_graph, add_tracked_item_command, remove_tracked_item_command, list_tracked_items_command, set_item_threshold
-from utils import finance
+from utils import finance, dashboard
+from commands.dashboard import dashboard as dashboard_command
 from commands.bank import bank_history, deposit, withdraw, check_statement, loan_summary, bank_adjust
 from commands.trains_tracker import set_trains_data_command, view_trains_data, add_received_trains
 from commands.trains_auto_checker import start_train_log_checker
@@ -63,6 +64,7 @@ class MarketBot(commands.Bot):
         self.watch_task = None
         self.opportunity_task = None
         self.finance_task = None
+        self.dashboard = None
 
     async def setup_hook(self):
         self.pool = await initialise()
@@ -70,6 +72,7 @@ class MarketBot(commands.Bot):
             self.auction_task = asyncio.create_task(collect(self.pool))
         self.live.start(self.pool)
         if self.pool and not self.analysis_task:
+            self.dashboard = await dashboard.start(self.pool)
             self.finance_task = asyncio.create_task(finance.monitor(self.pool))
             self.analysis_task = asyncio.create_task(run_analysis(self.pool))
             self.market_task = asyncio.create_task(run_market(self.pool))
@@ -77,6 +80,8 @@ class MarketBot(commands.Bot):
             self.opportunity_task = asyncio.create_task(run_opportunities(self.pool,sender(self)))
 
     async def close(self):
+        if self.dashboard:
+            await self.dashboard.runner.cleanup()
         if self.finance_task:
             self.finance_task.cancel()
             await asyncio.gather(self.finance_task, return_exceptions=True)
@@ -178,7 +183,7 @@ async def on_ready():
         
         bot.tree.add_command(health, guild=guild)
         for command in (*auction_commands, *market_commands, valuation, auctionwatch, *opportunity_commands,
-                        opportunityalerts, ledger_command, bank_history, portfolio, tradeplan):
+                        opportunityalerts, ledger_command, bank_history, portfolio, tradeplan, dashboard_command):
             bot.tree.add_command(command, guild=guild)
         synced = await bot.tree.sync(guild=guild)
         print(f"🔁 Force-synced {len(synced)} commands to guild {guild.id}")
