@@ -60,4 +60,5 @@ M-054,0.4.2,Manual trading ledger,P1,Deployed,Assistant,Confirmed purchases and 
 M-055,0.3.0,Representative historical evaluation,P1,Complete,Assistant,1972 targets including 1000 held out - see VALUATION_STUDY.md,M-031
 M-058,0.4.3,Monitor coverage and process usage,P1,Deployed,Assistant,Recheck silent decisions by watch cohort on 29 December,M-053
 M-059,0.4.4,Validate coverage and silent bids,P1,Deployed,Assistant,Review publication gaps and subsequent auction outcomes on 29 December,M-058
-M-060,0.4.5,Separate early watches and verify auction closes,P1,Local,Assistant,Review retained ceilings and source gaps on 29 December,M-059
+M-060,0.4.5,Separate early watches and verify auction closes,P1,Deployed,Assistant,Review retained ceilings and source gaps on 29 December,M-059
+M-061,0.4.6,Bazaar permissions and practical discovery,P2,Deferred,Owner,See TORNW3B.md for unsent permission request,M-060
