@@ -7,7 +7,7 @@ from html import escape
 from commands import auction_watch, ledger, valuation, opportunities
 from utils import auction_queries as history, auction_watch as watches, trading_ledger as trades
 from utils import opportunity_store as db, planning, portfolio, auction_outcomes, opportunity_alerts
-from utils.opportunity import policy, fresh
+from utils.opportunity import policy, resale_ceiling, issues
 from utils.valuation_queries import resolve
 
 VIEWS = 'Overview Value History Market Personal Resale Immediate Early Near Combined Review Watches Portfolio Ledger Performance Capital Vanguard Monitoring Outcomes Preferences Decisions Health'.split()
@@ -27,7 +27,7 @@ h1{font-size:1.6rem;margin-bottom:0}nav button{font-size:.9rem}a{margin-right:1e
 def clean(text):
     def date(m):
         return datetime.fromtimestamp(int(m[1]),timezone.utc).strftime('%d %b %Y %H:%M UTC')
-    return escape(re.sub(r'<t:(\d{1,10}):\w>',date,str(text)))
+    return escape(re.sub(r'<t:(\d{1,10})(?::\w)?>',date,str(text)))
 
 
 def field(name,value=''):
@@ -79,9 +79,15 @@ async def report(c,owner,view,f,now):
             manual = valuation.manual_input(f.get('rarity'),f.get('bonus'),number('value'),f.get('second') or None,
                      *[number(k) for k in ('second_value','damage','accuracy','armour','quality')])
         v = await resolve(c,source,f['identifier'],manual)
-        return [valuation.render(v,True,True),auction_watch.pricing(v,None)]
+        settings,_ = await db.profile(c,owner)
+        await db.apply_balance(c,owner,settings)
+        assessment = v.assess()
+        ceiling = 'No supported purchase ceiling'
+        if assessment.eligible and not v.unreliable_source and source!='historical':
+            ceiling = f"Recorded resale ceiling ${resale_ceiling(settings['policy'],assessment.net):,} · verify actual cash"
+        return [valuation.render(v,True,True),ceiling]
     if view=='Market':
-        return [f"{x['name']} · UID {x.get('uid')} · {x['source']} #{x['identity']} · ${x['price']:,} · {now-x['stamp']}s · {'fresh' if fresh(x,now) else 'stale or incomplete'}"
+        return [f"{x['name']} · UID {x.get('uid')} · {x['source']} #{x['identity']} · ${x['price']:,} · {now-x['stamp']}s · {', '.join(issues(x,now)) or 'fresh'}"
                 for x in (await db.observations(c)).values() if matches(x)]
     if view in VIEWS[4:11]:
         decisions,_ = await db.current(c,owner,now)
@@ -101,7 +107,8 @@ async def report(c,owner,view,f,now):
     if view=='Monitoring':
         return [await opportunity_alerts.weekly(c,scope,now)]
     if view=='Outcomes':
-        return [auction_outcomes.summary(await auction_outcomes.review(c,scope,now)),await auction_outcomes.review(c,scope,now,forward=True)]
+        results = await auction_outcomes.review(c,scope,now)
+        return [auction_outcomes.examples(results,1),await auction_outcomes.review(c,scope,now,forward=True)]
     if view=='Preferences':
         return [f'{k} · {v}' for k,v in opportunity_alerts.preferences(settings.get('alerts',{})).items()]
     if view=='Decisions':
@@ -117,7 +124,8 @@ async def report(c,owner,view,f,now):
     return [ledger.position_line(r,now,True) for r in rows if matches(r['buy'])]
 
 
-async def page(c,owner,csrf,f):
+async def page(c,owner,csrf,f,message=''):
+    from utils.dashboard_actions import forms
     view = f.get('view','Overview')
     n = int(f.get('page','1'))
     if view not in VIEWS or not 1<=n<=500:
@@ -135,13 +143,17 @@ async def page(c,owner,csrf,f):
         lines = ['Nothing matched. Try a different filter or check Health for source coverage.']
     cards = ''.join(f'<article>{clean(line)}</article>' for line in lines)
     controls = filters(view,f)
+    if view=='History':
+        controls += '<button name=action value=save>Save filters</button><button name=action value=load>Load saved</button>'
+    tools = forms(view,token,field)
+    notice = '<article>'+clean(message)+'</article>' if message else ''
     paging = ''.join(f'<button name=page value={num}>{label}</button>' for num,label in
                       [(n-1,'Previous'),(n+1,'Next')] if num>=1 and (num<n or more))
     return f"""<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1">
     <title>{view} · Torn Market Intelligence</title><style>{CSS}</style>
     <header>TORN / MARKET INTELLIGENCE<form method=post>{token}<button name=view value=logout>Sign out</button></form></header>
     <form method=post>{token}<nav>{nav}</nav></form>
-    <main><h1>{view} · {n}</h1><small>Private · cached prices may change · verify availability manually · silent alerts</small>
+    <main><h1>{view} · {n}</h1><small>History and decisions show up to 100 rows. Private · cached prices may change · verify availability manually · silent alerts</small>
     <form method=post>{token}{selected}<div class=filters>{controls} {paging}</div></form>
-    {cards}</main><a rel=noreferrer href="https://www.torn.com/amarket.php">Auction House</a>
+    {notice}{tools}{cards}</main><a rel=noreferrer href="https://www.torn.com/amarket.php">Auction House</a>
     <a rel=noreferrer href="https://www.torn.com/page.php?sid=ItemMarket">Item Market</a></html>"""

@@ -61,3 +61,4 @@ T-H44,0.5.0-rc.1,Legacy financial evidence,PostgreSQL 18.7 and offline regressio
 T-H45,0.5.1-rc.1,Portfolio and capital,PostgreSQL 18.7 and offline regression,278 passed
 T-H46,0.5.2-rc.1,Trading results and goals,PostgreSQL 18.7 and offline regression,280 passed
 T-H47,0.6.0-rc.1,Private dashboard,PostgreSQL 18.7 and offline regression,283 passed
+T-H48,0.6.1-rc.1,Dashboard controls and private exports,PostgreSQL 18.7 and offline regression,287 passed

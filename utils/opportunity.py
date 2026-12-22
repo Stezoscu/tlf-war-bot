@@ -109,6 +109,13 @@ def fresh(x, now):
     return not issues(x,now)
 
 
+def resale_ceiling(p,net):
+    limits = [net-p['profit'], net*100//(100+p['roi']), p['limit'], p['capital']*p['exposure']//100]
+    if p['available'] is not None:
+        limits.append(p['available'])
+    return max(0,min(limits)-p['cost'])
+
+
 def assess(x, ev, profile, now):
     p = policy(profile.get('policy',{}))
     price = x['price']
@@ -127,10 +134,7 @@ def assess(x, ev, profile, now):
     ceiling = None
     ok = False
     if ev['supported'] and net is not None:
-        limits = [net-p['profit'], net*100//(100+p['roi']), p['limit'], p['capital']*p['exposure']//100]
-        if p['available'] is not None:
-            limits.append(p['available'])
-        ceiling = max(0,min(limits)-p['cost'])
+        ceiling = resale_ceiling(p,net)
         ok = valid and price<=ceiling
         if price>ceiling:
             reasons.append('above resale ceiling')

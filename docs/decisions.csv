@@ -38,3 +38,6 @@ D-31,Use progressive matching with weighted median and empirical P10 to P90,No f
 D-32,Separate completion replay from receipt-aware evaluation,Later backfill cannot prove contemporaneous knowledge,Implemented locally
 D-33,Keep sales-v1.1 separate from evidence-v1,Historical errors support screening but cannot establish resale floors or listing duration,Deployed
 D-34,Use manual private bid reports and reserve before DM,Cached prices cannot verify leadership and interrupted delivery is ambiguous,Deployed
+D-35,Retain single-process legacy authority,Opening balances have no prior transaction trail,Parallel comparison verified
+D-36,Keep realised and estimated values separate,Manual ownership and verified UID evidence only,Deployed
+D-37,Use ephemeral Discord sign-in and closed HTTPS gate,No configured public domain or new infrastructure,Local authentication tests passed

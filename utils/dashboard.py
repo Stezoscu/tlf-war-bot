@@ -31,13 +31,13 @@ class Dashboard:
         self.app = web.Application(client_max_size=8192)
         self.app.router.add_route('*','/',self.handle)
 
-    def issue(self,owner):
+    def issue(self,owner,view='Overview'):
         now = time.monotonic()
         self.codes = {k:v for k,v in self.codes.items() if v[1]>now and v[0]!=owner}
         if len(self.codes)>=100:
             raise ValueError('Busy. Try again shortly.')
         code = secrets.token_urlsafe(24)
-        self.codes[code] = owner,now+120
+        self.codes[code] = owner,now+120,view
         return code
 
     async def handle(self,r):
@@ -84,7 +84,7 @@ class Dashboard:
                 if len(self.sessions)>=100:
                     return web.Response(status=429)
                 key = secrets.token_urlsafe(32)
-                self.sessions[key] = owner,now+1800,secrets.token_urlsafe(24)
+                self.sessions[key] = owner,now+1800,secrets.token_urlsafe(24),grant[2]
                 out = web.Response(status=303,headers={'Location':'/'})
                 out.set_cookie(COOKIE,key,max_age=1800,secure=True,httponly=True,samesite='Strict',path='/')
                 return out
@@ -103,7 +103,34 @@ class Dashboard:
         async with self.busy, connection(self.pool) as c:
             if self.sessions.get(token)!=session or session[1]<=time.monotonic():
                 return web.Response(status=403)
-            body = await page(c,session[0],session[2],fields)
+            from utils.dashboard_actions import change
+            from utils import trading_ledger as trades
+            from utils.opportunity_store import profile
+            owner,expires,csrf,landing = session
+            if r.method=='GET':
+                fields['view']=landing
+            action=fields.get('action')
+            message=''
+            if action=='export':
+                data=trades.export(await trades.positions(c,owner),int(time.time()))
+                return web.Response(body=data,content_type='text/csv',
+                                    headers={'Content-Disposition':'attachment; filename="ledger.csv"'})
+            if action=='load':
+                settings,_=await profile(c,owner)
+                fields=dict(settings.get('history_filter',{}),view='History')
+                message='Applied saved filters.' if len(fields)>1 else 'No filters saved yet.'
+            elif action:
+                if fields.get('view') not in ('Ledger','Watches','Preferences','History','Vanguard'):
+                    return web.Response(status=400)
+                csrf=secrets.token_urlsafe(24)
+                self.sessions[token]=owner,expires,csrf,landing
+                try:
+                    async with c.transaction():
+                        message=await change(c,owner,fields,int(time.time()))
+                except ValueError as exc:
+                    message='No change. '+str(exc)
+                fields={'view':fields['view']}
+            body = await page(c,owner,csrf,fields,message)
             return web.Response(text=body,content_type='text/html')
 
 

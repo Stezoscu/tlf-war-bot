@@ -54,3 +54,79 @@ async def test_session(c,another):
         headers['Origin']='https://'+domain
         assert (await send(view='logout',csrf=csrf)).status==303
         assert (await send(**fields)).status==403
+
+
+@isolated
+async def test_actions(c,another):
+    from utils.dashboard_actions import change
+    from utils.opportunity_store import profile
+    from utils.auction_watch import watches,save
+    from test_auction_watch import gear
+    import pytest
+    await setup(c)
+    values = dict(action='buy',view='Ledger',name='Bow',uid='999',source='market',
+                  category='primary',purpose='resale',price='300',confirm='yes')
+    await change(c,2,values,NOW)
+    position = (await ledger.positions(c,2))[0]['id']
+    sale = dict(view='Ledger',action='sell',confirm='yes',position=str(position),price='400',source='market')
+    with pytest.raises(ValueError):
+        await change(c,1,sale,NOW)
+    with pytest.raises(ValueError):
+        await change(c,2,dict(sale,confirm=''),NOW)
+    await change(c,2,sale,NOW)
+    assert await c.fetchval('SELECT count(*) FROM trade_revision WHERE position=$1',position)==2
+    await change(c,2,dict(action='save',view='History',item='Bow'),NOW)
+    await change(c,2,dict(action='allocate',view='Vanguard',percent='50',confirm='yes'),NOW)
+    settings,_=await profile(c,2)
+    assert settings['history_filter']==dict(item='Bow') and settings['goal_pct']==50
+    assert (await profile(c,1))[0]=={}
+    item = gear()
+    stamp = item['ends']-1200
+    await save(c,2,1,stamp,add=True,data=item,stamp=stamp)
+    update=dict(view='Watches',auction='1',action='update',five='yes',confirm='yes')
+    with pytest.raises(ValueError):
+        await change(c,1,update,stamp)
+    await change(c,2,update,stamp)
+    assert (await watches(c,2))[0]['five']
+
+
+@isolated
+async def test_export_and_replay(c,another):
+    await setup(c)
+    await ledger.change(c,2,'buy',None,BUY,NOW)
+    domain = 'test.up.railway.app'
+    service = Dashboard(Pool(c),domain)
+    headers = {'Host':domain,'X-Forwarded-Proto':'https','Origin':'https://'+domain}
+    async with TestClient(TestServer(service.app)) as client:
+        async def submit(**fields):
+            return await client.post('/',headers=headers,data=fields,allow_redirects=False)
+        out = await submit(code=service.issue(1,'Ledger'))
+        key = out.cookies[COOKIE].value
+        headers['Cookie']=COOKIE+'='+key
+        csrf = service.sessions[key][2]
+        assert 'Record manual' in await (await client.get('/',headers=headers)).text()
+        out = await submit(view='Ledger',action='export',csrf=csrf,owner='2')
+        assert out.content_type=='text/csv' and b'Axe' not in await out.read()
+        data = dict(action='buy',view='Ledger',name='Bow',uid='999',source='market',
+                    category='primary',purpose='resale',price='300',confirm='yes',csrf=csrf)
+        out = await submit(**data)
+        assert 'Recorded position' in await out.text()
+        assert (await submit(**data)).status==403
+        assert len(await ledger.positions(c,1))==1
+
+
+def test_personal_ceiling():
+    from utils.opportunity import resale_ceiling,policy
+    assert resale_ceiling(policy(dict(available=2_000_000,cost=500)),300_000_000)==1_999_500
+    assert resale_ceiling(policy(dict(available=0)),200_000_000)==0
+
+
+@isolated
+async def test_expired_code(c,another):
+    service = Dashboard(Pool(c),'test.up.railway.app')
+    code=service.issue(1)
+    service.codes[code]=(1,0,'History')
+    headers={'Host':service.domain,'X-Forwarded-Proto':'https','Origin':'https://'+service.domain}
+    async with TestClient(TestServer(service.app)) as client:
+        assert (await client.post('/',headers=headers,data=dict(code=code))).status==403
+        assert not service.sessions

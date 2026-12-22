@@ -22,6 +22,6 @@ Release,Objective,Exit criteria,Status
 0.5.0,Financial integrity,Repeatable legacy comparisons,Deployed 3055b15
 0.5.1,Portfolio and capital,Private owned inventory and exposure,Deployed 59d6012
 0.5.2,Performance and planning,Confirmed returns and notional goal funding,Deployed 73fa082
-0.6.0,Private dashboard,Authenticated owner views,Tested
-0.6.1,Dashboard and Discord,Private actions and exports,Approved
+0.6.0,Private dashboard,Authenticated owner views,Deployed ef322aa
+0.6.1,Dashboard and Discord,Private actions and exports,Tested
 1.0.0,Production validation,All agreed gates passed,Planned
