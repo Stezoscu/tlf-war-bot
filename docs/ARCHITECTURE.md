@@ -107,3 +107,10 @@ Record UID, confirmed purchase price and acquisition date, listing price, sellin
 ## Target and boundaries
 
 Maintain separate Faction Bot and Coach applications. Any future migration of legacy commands requires approval and replacement validation. Account-wide API coordination and authenticated interfaces are future work. No automated bidding or purchasing.
+
+## Schema 7 · Opportunity selection
+Use /equipmentprofile action:preset once for the optional Dexterity build. It adds missing entries only. List shows two entries per page. Set owned or rule with exact Torn name, slot and priority. Replacing by name overwrites its fields. Higher priority replaces lower. Equipped is separate from owned. Use exception for slot overrides. set_name requires owning the rest of a set, independent_head exempts the head. Minimum attributes and required bonus are gates, preferences and targets are advisory. No combat scores.
+
+Use /tradingpolicy for tighter limits, a fixed cost in Torn dollars or a manual available amount. Reset restores defaults. /opportunities shows one private result per page including evaluation ID, observed price, headroom calculation and reasons. Check strategy:coverage and /marketstatus. Links are market landing pages. Bids can rise.
+
+A two-minute cycle scans up to 500 newest enabled observations and batches profiles by 25. Owner zero is the public baseline. Reuse evidence for unchanged observations up to 15 minutes. Incomplete scans, UID conflicts, expired auctions and publications older than two feed intervals suppress eligibility. The 30-day record is unique by owner, revision, source, listing and publication. Reassessment refreshes that row. Cleanup is bounded. A new profile revision may take a cycle to appear. No new provider or API budget. Initial expansion candidate is ranked Assault Gloves 669 after three healthy single-page feeds. Allow about five requests per hour per additional one-page watch. Defer broad weapons until pagination remains consistent.

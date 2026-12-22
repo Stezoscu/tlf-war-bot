@@ -43,3 +43,6 @@ Atomic legacy writes, purpose-specific credentials with fallback, retained price
 
 ## 0.3.2-rc.1 — 2026-12-21
 - Added private /auctionwatch management, end-time DMs, optional observed ceiling notifications and funding summaries. Schema 6 stores owner-specific watches and delivery state.
+
+## 0.4.0-rc.1 · 22 December 2026
+Private /equipmentprofile, /tradingpolicy and /opportunities add separate acquisition and resale assessments.

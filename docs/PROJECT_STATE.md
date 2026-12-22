@@ -1,8 +1,6 @@
-# Project state — 21 December 2026
+# Project state · 22 December 2026
 
-Production runs 0.3.1-rc.1 at cf7b199 on schema 5. Railway synced 39 commands. Read-only checks saw 605191 processed rows, 603975 eligible sales, zero queued rows and no failures across three shared watches. Primary coverage advanced with a new indexed sale. Market, auction and historical valuation checks exercised abstention, High/Active resale and conversion. [Evidence-v1](VALUATION.md) still needs forward evaluation.
-
-Local 0.3.2-rc.1 adds private auction tracking and DMs. Schema 6 is local only. Review pending. No new shared watches or automated bidding.
+Production 0.3.2-rc.1 at 79aec15. Schema 6, 40 synced commands, 605292 indexed, queue empty and targeted lookup and timing smoke passed. Real DM confirmation outstanding. Local 0.4.0-rc.1 passed 225 tests.
 
 0.2.1-rc.1 deployed at 522a032 with schema 5 unchanged. On 21 December all 605027 raw auctions were indexed, 603811 sales eligible, queue empty and 6054 historical pages preserved. All three watches remained active. Discord registered 38 commands. Five read-only production history and CSV samples passed across weapons and armour.
 

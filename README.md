@@ -66,3 +66,6 @@ $env:TEST_PG_BIN=Join-Path $env:LOCALAPPDATA 'TornMarket\PostgreSQL-18.7\pgsql\b
 The first command skips the database group unless opted in. The full suite creates a temporary SCRAM-protected cluster bound to loopback on an ephemeral port. It requires local initdb and pg_ctl, permission to run PostgreSQL and temporary disk space. No existing database, bot login, production environment file or Torn key is required.
 
 [Configuration example](.env.example) documents process variables. The application does not load dotenv files. Never use production credentials for development. Pushing main triggers deployment and requires explicit approval.
+
+## Opportunity selection · 0.4.0
+Private /equipmentprofile, /tradingpolicy and /opportunities add separate acquisition and resale assessments. See [usage and limitations](docs/releases/v0.4.0.md).

@@ -1,12 +1,12 @@
 # Next action
 
-Production 0.3.1-rc.1 · latest verified release cf7b199 · development 0.3.2-rc.1.
+Production 0.3.2-rc.1 · latest verified release 79aec15 · development 0.4.0-rc.1.
 
-Current task — Verify and deploy schema 6 personal watches.
+Current task — Roll out 0.4.0 after checks.
 
-Next — Implement 0.4.0 after successful rollout.
+Next — Start 0.4.1 silent alerts.
 
-Outstanding validation — Live targeted lookup and consenting DM test, forward evidence.
+Outstanding validation — Forward evidence, consenting Discord checks and silent monitoring.
 
 No known blocking decision. Live opportunity notifications require explicit owner approval.
 

@@ -49,3 +49,4 @@ T-H31,0.3.1-rc.1,Confidence liquidity movement and resale gates,Private commands
 T-H32,0.3.1-rc.1,Local study export validation,Report errors and subsequent comparable frequency,Exploratory results in VALUATION.md - forward validation pending
 T-H33,0.3.1-rc.1,Railway smoke cf7b199,Schema 5 and healthy collectors with valuation and comparison,Passed - 39 commands synced and historical High Active resale verified
 T-H34,0.3.2-rc.1,Private watches and DM scheduling,Owner isolation and extension recovery and exposure and additive migration,211 passed on disposable PostgreSQL 18.7 - live DM and API pending
+T-H36,0.4.0-rc.1,Opportunity selection,PostgreSQL 18.7 isolation and regression,225 passed

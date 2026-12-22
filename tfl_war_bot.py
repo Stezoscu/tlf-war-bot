@@ -38,6 +38,8 @@ from utils.auction_analysis import run as run_analysis
 from commands.auctions import COMMANDS as auction_commands
 from commands.market import COMMANDS as market_commands
 from commands.auction_watch import auctionwatch, deliver
+from commands.opportunities import COMMANDS as opportunity_commands
+from utils.opportunity_store import run as run_opportunities
 from utils.auction_watch import run as run_watches
 from commands.valuation import valuation
 from utils.live_market import run as run_market
@@ -55,6 +57,7 @@ class MarketBot(commands.Bot):
         self.analysis_task = None
         self.market_task = None
         self.watch_task = None
+        self.opportunity_task = None
 
     async def setup_hook(self):
         self.pool = await initialise()
@@ -65,8 +68,12 @@ class MarketBot(commands.Bot):
             self.analysis_task = asyncio.create_task(run_analysis(self.pool))
             self.market_task = asyncio.create_task(run_market(self.pool))
             self.watch_task = asyncio.create_task(run_watches(self, deliver))
+            self.opportunity_task = asyncio.create_task(run_opportunities(self.pool))
 
     async def close(self):
+        if self.opportunity_task:
+            self.opportunity_task.cancel()
+            await asyncio.gather(self.opportunity_task, return_exceptions=True)
         if self.watch_task:
             self.watch_task.cancel()
             await asyncio.gather(self.watch_task, return_exceptions=True)
@@ -161,7 +168,7 @@ async def on_ready():
         # 💥 One-time force clear existing commands to ensure freshness
         
         bot.tree.add_command(health, guild=guild)
-        for command in (*auction_commands, *market_commands, valuation, auctionwatch):
+        for command in (*auction_commands, *market_commands, valuation, auctionwatch, *opportunity_commands):
             bot.tree.add_command(command, guild=guild)
         synced = await bot.tree.sync(guild=guild)
         print(f"🔁 Force-synced {len(synced)} commands to guild {guild.id}")

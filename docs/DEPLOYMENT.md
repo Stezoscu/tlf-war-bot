@@ -221,3 +221,6 @@ Record state before an approved restart mid-recovery. Verify the persisted curso
 An empty or early terminal page, same-second saturation, invalid timestamp, missing inclusive boundary or timestamp conflict requires investigation. Do not skip seconds, manually advance a cursor or declare success. A rejected key remains suspended in process. Correct the credential securely and restart with approval. Inspect unresolved evidence under restricted access. Repeated evidence increments observations. Resolution status is for review and does not override validation.
 
 If unsafe or degraded, disable AUCTION_CONTINUOUS_ENABLED and restart with approval. If necessary restore the previous approved Railway deployment. Leave additive tables, raw rows, checkpoints and both volumes intact. Compare preflight evidence, verify legacy commands and document the incident. Re-enable only after the cause is understood and approval renewed.
+
+## 0.4.0-rc.1
+Verify additive schema 7 and command sync. Check both collector feeds and analysis. See [release checks](releases/v0.4.0.md). Application rollback to 79aec15 preserves new tables. No opportunity notification activation.

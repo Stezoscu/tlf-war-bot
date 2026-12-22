@@ -21,7 +21,7 @@ M-019,0.1.1,Historical auctions,P1,Production checkpoint verified,Assistant,5992
 M-020,0.1.2,Ongoing auctions,P1,Deployed - recovery observed,Assistant,Freshness and deduplication validated,Prior release gate
 M-021,0.2.0,Market modernisation,P1,Locally tested,Assistant,Shared observations and legacy price reuse,M-041
 M-022,0.3.0,Explainable deterministic valuation,P1,Locally tested,Assistant,Confirmed sales and UID evidence with reproducible explanations,M-041 and M-046
-M-023,0.4.0,Dual-strategy opportunity engine,P1,Planned,Assistant,Independent upgrade and resale decisions including both or neither,M-051 and M-052 and M-032
+M-023,0.4.0,Dual-strategy opportunity engine,P1,Locally tested,Assistant,Independent upgrade and resale decisions including both or neither,M-051 and M-052 and M-032
 M-024,0.5.0,Financial migration,P1,Pending,Assistant,Balances and log records reconciled,Prior release gate
 M-025,0.6.0,Dashboard and integration,P1,Pending,Assistant,Authenticated interfaces tested,Prior release gate
 M-026,1.0.0,Production validation,P1,Pending,Assistant,All agreed gates passed,Prior release gate
@@ -30,7 +30,7 @@ M-028,0.1.0,Account budget and cache isolation,P1,In progress,Assistant,No cross
 M-029,0.1.1,Raw auction retention,P1,In progress,Assistant,Raw storage and transactional cursor implemented; disabled pending live contract verification,Prior release gate
 M-030,0.1.2,Auction freshness,P1,Locally tested - live pending,Assistant,Expose cache delay and stale observations,Prior release gate
 M-031,0.3.0,Comparable sales model,P1,Locally tested,Assistant,Chronological holdouts without target or future leakage and sparse-data abstention,M-022
-M-032,0.4.0,Resale purchase ceiling,P1,Planned,Assistant,Fees and commitments and both net thresholds with resale-only exposure cap,M-051
+M-032,0.4.0,Resale purchase ceiling,P1,Locally tested,Assistant,Fees and commitments and both net thresholds with resale-only exposure cap,M-051
 M-033,0.5.0,Bank opening balances,P1,Pending,Assistant,No invented transactions; exact reconciliation,Prior release gate
 M-034,0.5.0,Insurance and train replay,P1,Pending,Assistant,Idempotent log processing and checkpoint transaction,Prior release gate
 M-035,0.6.0,War predictor cutover,P1,Pending,Assistant,Faction replacement validated before removal,Prior release gate
@@ -54,7 +54,7 @@ M-050,0.3.0,Reusable currency reporting,P1,Locally tested,Assistant,Exact and ce
 M-051,0.3.1,Confidence and liquidity,P1,Deployed,Assistant,Heuristic evidence-v1 and conditional resale assumptions,M-031
 M-057,0.3.2,Personal auction watches,P1,Implemented locally,Assistant,Private reminders and manual exposure - live listing and DM validation pending,M-051
 M-056,0.3.1,Forward evidence validation,P1,Pending,Assistant,Compare confidence errors and subsequent comparable volume on newly collected sales,M-051
-M-052,0.4.0,Private equipment profiles,P1,Planned,Assistant,Owner preferences and inventory with slot and set replacement rules,M-046
+M-052,0.4.0,Private equipment profiles,P1,Locally tested,Assistant,Owner preferences and inventory with slot and set replacement rules,M-046
 M-053,0.4.1,Private opportunity alerts,P1,Planned,Assistant,Freshness and confidence checks with deduplication and verified source links,M-023 and M-050
 M-054,0.4.2,Manual trading ledger,P1,Planned,Assistant,Confirmed purchases and sales with realised returns and historical rates,M-053
 M-055,0.3.0,Representative historical evaluation,P1,Complete,Assistant,1972 targets including 1000 held out - see VALUATION_STUDY.md,M-031
