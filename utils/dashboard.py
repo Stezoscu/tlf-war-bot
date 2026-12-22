@@ -22,6 +22,8 @@ HEADERS = {
 
 class Dashboard:
     def __init__(self,pool,domain):
+        self.ready = False
+        self.check = None
         self.pool = pool
         self.domain = domain
         self.codes = {}
@@ -52,7 +54,10 @@ class Dashboard:
 
     async def dispatch(self,r):
         from utils.dashboard_views import page
-        if (r.host!=self.domain or r.headers.get('X-Forwarded-Proto')!='https' or
+        if (r.headers.getall('Host',[])!=[self.domain] or
+                r.headers.getall('X-Forwarded-Proto',[])!=['https'] or
+                'Content-Encoding' in r.headers or 'Transfer-Encoding' in r.headers or
+                (r.method=='GET' and r.content_length) or
                 r.query_string or r.method not in ('GET','POST')):
             return web.Response(status=403)
         now = time.monotonic()
@@ -61,11 +66,14 @@ class Dashboard:
         session = self.sessions.get(token)
         fields = {}
         if r.method=='POST':
-            if (r.headers.get('Origin')!='https://'+self.domain or
+            if (r.headers.getall('Origin',[])!=['https://'+self.domain] or
                     r.content_type!='application/x-www-form-urlencoded' or
                     not r.content_length or r.content_length>8192):
                 return web.Response(status=403)
-            fields = dict(await r.post())
+            data = await r.post()
+            fields = dict(data)
+            if len(fields)!=len(data):
+                return web.Response(status=400)
             if len(fields)>32 or any(len(v)>300 or '\x00' in v for v in fields.values()):
                 return web.Response(status=400)
             if 'code' in fields:
@@ -90,9 +98,17 @@ class Dashboard:
                 return out
             if not session or not secrets.compare_digest(fields.pop('csrf','').encode(),session[2].encode()):
                 return web.Response(status=403)
+            if self.sessions.get(token)!=session or session[1]<=time.monotonic():
+                return web.Response(status=403)
             if fields.get('view')=='logout':
                 self.sessions.pop(token,None)
-                return web.Response(status=303,headers={'Location':'/'})
+                out=web.Response(status=303,headers={'Location':'/'})
+                out.set_cookie(COOKIE,'',max_age=0,path='/',secure=True,httponly=True,samesite='Strict')
+                return out
+        if session and session[0]<0:
+            return web.Response(text=f'check {session[0]}')
+        if not self.ready:
+            return web.Response(status=503,text='Sign-in temporarily unavailable.')
         if not session:
             return web.Response(content_type='text/html',text="""<!doctype html><meta name=viewport content="width=device-width, initial-scale=1">
             <title>Torn Market Intelligence</title><h1>Private workspace</h1>
@@ -141,12 +157,66 @@ async def start(pool):
     if not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,61}\.up\.railway\.app',domain) or not os.getenv('PORT'):
         return None
     dashboard = Dashboard(pool,domain)
-    runner = dashboard.runner = web.AppRunner(dashboard.app,access_log=None)
+    import logging
+    logger=logging.Logger('dashboard')
+    logger.disabled=True
+    runner = dashboard.runner = web.AppRunner(dashboard.app,access_log=None,logger=logger,
+            auto_decompress=False,keepalive_timeout=10,max_line_size=4096,max_field_size=4096)
     try:
         await runner.setup()
         await web.TCPSite(runner,'0.0.0.0',int(os.environ['PORT'])).start()
+        dashboard.check=asyncio.create_task(verify_edge(dashboard))
         return dashboard
     except Exception:
         await runner.cleanup()
         print('Dashboard unavailable')
         return None
+
+
+async def verify_edge(service):
+    """Exercise the actual TLS route before allowing guild sign-in on each boot."""
+    import aiohttp
+    origin = 'https://'+service.domain
+    url = origin+'/'
+    for pause in (2, 6, 15, 30, 60, 120):
+        await asyncio.sleep(pause)
+        try:
+            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=6)) as client:
+                async def request(status,fields=None,site=origin):
+                    async with client.request('GET' if fields is None else 'POST',url,
+                            data=fields,headers={'Origin':site},allow_redirects=False) as response:
+                        if response.status!=status or 'no-store' not in response.headers.get('Cache-Control',''):
+                            raise ValueError('routing')
+                        return response.cookies,await response.text()
+
+                await request(403,dict(action='export'))
+                for identity in (-1,-2):
+                    code = service.issue(identity)
+                    cookies,_ = await request(303,dict(code=code))
+                    cookie = cookies[COOKIE]
+                    key = cookie.value
+                    if not (cookie['secure'] and cookie['httponly'] and cookie['samesite']=='Strict'
+                            and cookie['path']=='/' and not cookie['domain']):
+                        raise ValueError('cookie')
+                    await request(403,dict(code=code))
+                    csrf = service.sessions[key][2]
+                    await request(403,dict(view='Ledger'))
+                    await request(403,dict(view='Ledger',csrf=csrf),'https://invalid.example')
+                    _,body = await request(200,dict(view='Ledger',owner='123',csrf=csrf))
+                    if body!=f'check {identity}':
+                        raise ValueError('isolation')
+                    if identity==-1:
+                        await request(303,dict(view='logout',csrf=csrf))
+                    else:
+                        service.sessions[key]=(identity,0,csrf,'Overview')
+                    await request(403,dict(view='Ledger',csrf=csrf))
+            service.ready=True
+            print('Dashboard HTTPS verified')
+            return
+        except Exception as exc:
+            print('Dashboard still closed',type(exc).__name__)
+        finally:
+            for table in (service.sessions,service.codes):
+                for k,row in list(table.items()):
+                    if row[0]<0:
+                        table.pop(k,None)

@@ -2,7 +2,7 @@
 
 Confirm schema 10, bank comparison, guild sync and silent workers. Preserve seb_receipts.json alongside bank_of_seb.json on rollback. Never retry a pending adjustment without reconciliation. No new credentials or services.
 
-The dashboard is intentionally offline. See [authentication and activation](PROGRAMME_LOG.md) for required owner-controlled networking and session checks. A successful Railway deployment alone does not make a browser endpoint available.
+On every deployment require the Dashboard HTTPS verified marker and confirm the private sign-in page. See [activation checks](PROGRAMME_LOG.md). The listener denies access until the checks succeed. Never roll back to pre-0.6.2 with DASHBOARD_HOST set.
 
 ## Previous 0.3.2-rc.1 rollout
 

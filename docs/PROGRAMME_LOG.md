@@ -1,4 +1,4 @@
-# Programme 2 release evidence
+# Programme 2 and 3 release evidence
 
 ## 0.5.0-rc.1 Legacy financial evidence
 
@@ -41,3 +41,9 @@ Use /dashboard view to choose your landing page without putting filter data or c
 Railway 3a12710 · Schema 10, 49 commands and 22 private views rendered offline against production at 17:19 UTC. Historical and UID valuation checks passed. 605391 indexed, no backlog or primary failures, 6054 historical pages and fingerprints, both balances and 25 insurance events matched. 19 fresh auction and 18 fresh complete market feeds. ArmaLite mixed clocks. 916 observations. No live deliveries.
 
 Seven-day window as of 17:19 UTC · 7120 retained decisions over 932 distinct listings. 4514 validity suppressions and zero duplicate alert suppressions. Zero immediate or near opportunities. Nineteen early candidates with 18 pending and none unknown. One closed above cap. Auction 605725 closed at 158372773 against 122599565. Even before adding 5% or 10% acquisition premiums, the illustrative result was a loss of 17383273. No actual trade inferred. Of 10 matched closes, 9 had forward prices and all nine were within 20% with 3.6% median absolute and +2.7% median signed error. Do not tune. Keep notifications disabled and hold coverage at 19 given the observed restart peak of 27/30 with zero waits. Revisit on 29 December.
+
+## 0.6.2-rc.1 Secure dashboard activation
+
+The existing Railway service uses its generated HTTPS route. DASHBOARD_HOST must equal RAILWAY_PUBLIC_DOMAIN. Remove DASHBOARD_HOST and redeploy to close. Every boot starts locked while two synthetic identities exercise the real TLS edge. These identities cannot enter database views. Sign-in opens only after public denial, single use, origin and CSRF enforcement, Secure HttpOnly SameSite Strict host cookies, isolation, logout and forced expiry succeed. Requests are limited to the exact host, forwarded HTTPS, root and bounded uncompressed forms. aiohttp updated to 3.14.5. Access logging disabled.
+
+Use /dashboard inside the existing Discord guild and enter the private two-minute code at https://endearing-reprieve-production-5dddb4f7.up.railway.app/. Never share it. A new sign-in replaces the previous session. Expiry after 30 minutes or restart. No assumption of owner identity. No additional service or plan. Traffic uses existing metered resources.

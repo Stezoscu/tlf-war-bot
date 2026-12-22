@@ -1,5 +1,7 @@
 # Current architecture
 
+See [Programme 3](PROGRAMME_LOG.md) for storage, request boundaries and failure handling.
+
 See [Programme 2](PROGRAMME_LOG.md) for storage, request boundaries and failure handling.
 
 One Python Discord process runs guild commands, ready-event monitoring loops and setup-hook collection tasks. Existing points, item price observations, thresholds, bank, insurance, trains, war prediction, perks and shoplifting remain in place. JSON data stays on the persistent volume. The lowest-price loops share unfiltered first pages with individual equipment collection.

@@ -24,4 +24,9 @@ Release,Objective,Exit criteria,Status
 0.5.2,Performance and planning,Confirmed returns and notional goal funding,Deployed 73fa082
 0.6.0,Private dashboard,Authenticated owner views,Deployed ef322aa
 0.6.1,Dashboard and Discord,Private actions and exports,Deployed 3a12710
+0.6.2,Secure dashboard,Authenticated HTTPS and proxy verification,Tested
+0.6.3,Dashboard usability,Mobile and desktop workflows,Approved
+0.6.4,Personal onboarding,Explicit equipment and personal preferences,Approved
+0.6.5,Market operations,Measured capacity and freshness,Approved
+0.7.0,Daily workspace,Private dashboard and Discord priorities,Approved
 1.0.0,Production validation,All agreed gates passed,Planned

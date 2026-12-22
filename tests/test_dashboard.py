@@ -31,6 +31,7 @@ async def test_session(c,another):
     await ledger.change(c,2,'buy',None,BUY,NOW)
     domain = 'test.up.railway.app'
     service = Dashboard(Pool(c),domain)
+    service.ready=True
     headers = {'Host':domain,'X-Forwarded-Proto':'https','Origin':'https://'+domain}
     async with TestClient(TestServer(service.app)) as client:
         assert (await client.get('/')).status==403
@@ -96,6 +97,7 @@ async def test_export_and_replay(c,another):
     await ledger.change(c,2,'buy',None,BUY,NOW)
     domain = 'test.up.railway.app'
     service = Dashboard(Pool(c),domain)
+    service.ready=True
     headers = {'Host':domain,'X-Forwarded-Proto':'https','Origin':'https://'+domain}
     async with TestClient(TestServer(service.app)) as client:
         async def submit(**fields):
@@ -130,3 +132,20 @@ async def test_expired_code(c,another):
     async with TestClient(TestServer(service.app)) as client:
         assert (await client.post('/',headers=headers,data=dict(code=code))).status==403
         assert not service.sessions
+
+
+@isolated
+async def test_locked_and_proxy(c,another):
+    domain='test.up.railway.app'
+    service=Dashboard(Pool(c),domain)
+    headers={'Host':domain,'X-Forwarded-Proto':'https','Origin':'https://'+domain}
+    async with TestClient(TestServer(service.app)) as client:
+        assert (await client.get('/',headers=headers)).status==503
+        service.ready=True
+        for header in ('Host','X-Forwarded-Proto'):
+            assert (await client.get('/',headers={**headers,header:'other'})).status==403
+        data=[('code','one'),('code','two')]
+        assert (await client.post('/',headers=headers,data=data)).status==400
+        service.sessions['expired']=(1,0,'csrf','Overview')
+        headers['Cookie']=COOKIE+'=expired'
+        assert (await client.post('/',headers=headers,data=dict(action='export',csrf='csrf'))).status==403

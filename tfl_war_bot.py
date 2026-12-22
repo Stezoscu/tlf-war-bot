@@ -81,6 +81,8 @@ class MarketBot(commands.Bot):
 
     async def close(self):
         if self.dashboard:
+            self.dashboard.check.cancel()
+            await asyncio.gather(self.dashboard.check,return_exceptions=True)
             await self.dashboard.runner.cleanup()
         if self.finance_task:
             self.finance_task.cancel()
