@@ -13,7 +13,7 @@ Release,Objective,Exit criteria,Status
 0.4.0,Dual-strategy opportunity engine,Independent private upgrades and capital-constrained resale classifications,Deployed 25dd23a
 0.4.1,Actionable opportunity alerts,Private configurable deduplicated alerts with verified links and freshness checks,Deployed a791a4c
 0.4.2,Trading ledger,Manual confirmed purchases and sales with realised results and historical conversion rates,Deployed 68308df
-0.4.3,Operational optimisation,Measured bounded expansion and silent reporting,Local
+0.4.3,Operational optimisation,Measured bounded expansion and silent reporting,Deployed
 0.5.0,Financial migration,Balances and log records reconciled,Planned
 0.6.0,Dashboard and integration,Authenticated interfaces tested,Planned
 1.0.0,Production validation,All agreed gates passed,Planned
