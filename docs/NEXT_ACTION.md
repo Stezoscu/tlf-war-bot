@@ -1,6 +1,6 @@
 # Next action
 
-0.8.0-rc.1 · Verify Programme 4 delivery and stop at 0.8.0. Review coverage, private limits and silent evidence on 29 December.
+0.8.0-rc.1 · Application 7973533 verified. Programme 4 complete. Stop at 0.8.0. Review coverage, private limits and silent evidence on 29 December.
 
 At the 29 December 2026 review use /opportunityalerts action:week for distinct listings and /opportunityalerts action:validation for verified closes. Compare the [seven inherited watches](releases/v0.4.3.md) with [three expansion cohorts](releases/v0.4.4.md) by exposure time. Account for restored Glock Wither and Frying Pan Plunder coverage on 22 December. Include Delta Pants from 17:03 UTC on 22 December as a separate cohort. Track the five new armour watches from 17:50 to 17:53 UTC separately. Separate the 18:22 and 18:23 Programme 4 cohorts. Check publication clocks, ArmaLite mixed pages, API peaks with personal use and auction extensions. Keep watch scopes and safeguards. Private live reminder testing still needs a consenting watch.
 

@@ -1,6 +1,6 @@
 # Project state · 22 December 2026
 
-0.8.0-rc.1 · Armour research and reliable trading workflows · 318 tests. See [release evidence](PROGRAMME_LOG.md).
+Production 7973533 · 52 commands · schema 10 · 0.8.0-rc.1 · Armour research and reliable trading workflows · 318 tests. See [release evidence](PROGRAMME_LOG.md).
 
 0.7.1-rc.2 · Active command compatibility · 313 tests. See [release evidence](PROGRAMME_LOG.md).
 
