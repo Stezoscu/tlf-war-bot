@@ -1,5 +1,7 @@
 # Changelog
 
+0.6.3-rc.1 · Practical dashboard workflows · 289 tests. See [release evidence](PROGRAMME_LOG.md).
+
 0.6.2-rc.1 · Secure dashboard activation · 288 tests. See [release evidence](PROGRAMME_LOG.md).
 
 0.6.1-rc.1 · Dashboard controls and private exports · 287 tests. See [release evidence](PROGRAMME_LOG.md).

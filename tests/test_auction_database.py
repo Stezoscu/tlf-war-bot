@@ -17,8 +17,12 @@ from utils.auctions import cursor_for
 from utils.database import migrate
 
 
-@pytest.fixture(scope='module')
-def cluster():
+@pytest.fixture(scope='session')
+def cluster(disposable_postgres):
+    return disposable_postgres
+
+
+def start_cluster():
     if os.getenv('RUN_DISPOSABLE_PG') != '1':
         pytest.skip('Set RUN_DISPOSABLE_PG=1 to create a temporary loopback cluster')
     bindir = Path(os.getenv('TEST_PG_BIN', 'C:/Program Files/PostgreSQL/17/bin'))

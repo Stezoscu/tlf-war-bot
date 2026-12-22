@@ -21,6 +21,7 @@ async def test_views(c,another):
     for view in VIEWS:
         html = await page(c,2,'secret',dict(view=view))
         assert 'foo' not in html
+        assert '<progress hidden' in html and 'Browse sections' in html
     own = await page(c,1,'secret',dict(view='Ledger'))
     assert 'foo&gt;' in own and '<foo>' not in own
 
@@ -149,3 +150,18 @@ async def test_locked_and_proxy(c,another):
         service.sessions['expired']=(1,0,'csrf','Overview')
         headers['Cookie']=COOKIE+'=expired'
         assert (await client.post('/',headers=headers,data=dict(action='export',csrf='csrf'))).status==403
+
+
+@isolated
+async def test_research_and_trades(c,another):
+    from utils.dashboard_actions import change
+    from test_live_market import refresh,auctions
+    from utils.auction_watch import watches
+    await setup(c)
+    await refresh(c,auctions(),source='auction')
+    await change(c,3,dict(view='Watches',action='watch',auction='1',confirm='yes'),int(__import__('time').time()))
+    assert len(await watches(c,3))==1
+    for view in ('Watches','Market'):
+        assert 'Benelli' in await page(c,3,'token',dict(view=view))
+    assert 'positive ID' in await page(c,3,'token',dict(view='Value',identifier='invalid'))
+    assert 'No confirmed sales' in await page(c,3,'token',dict(view='History',item='missing'))

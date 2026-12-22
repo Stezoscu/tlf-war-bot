@@ -8,11 +8,12 @@ from collections import deque
 
 from aiohttp import web
 from utils.auction_analysis import connection
+from utils.dashboard_views import SCRIPT_HASH
 
 COOKIE = '__Host-tmi'
 HEADERS = {
     'Cache-Control':'private, no-store',
-    'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+    'Content-Security-Policy':f"default-src 'none'; script-src 'sha256-{SCRIPT_HASH}'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
     'Referrer-Policy':'no-referrer',
     'X-Content-Type-Options':'nosniff',
     'X-Frame-Options':'DENY',

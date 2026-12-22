@@ -1,5 +1,7 @@
 """Bounded server-rendered views. Every private query uses the session owner."""
 import re
+import hashlib
+import base64
 import time
 from datetime import datetime, timezone
 from html import escape
@@ -11,6 +13,10 @@ from utils.opportunity import policy, resale_ceiling, issues
 from utils.valuation_queries import resolve
 
 VIEWS = 'Overview Value History Market Personal Resale Immediate Early Near Combined Review Watches Portfolio Ledger Performance Capital Vanguard Monitoring Outcomes Preferences Decisions Health'.split()
+SCRIPT = """addEventListener('submit',e=>{
+if(e.submitter?.value!=='export')document.querySelector('progress').hidden=false
+});addEventListener('pageshow',()=>document.querySelector('progress').hidden=true)"""
+SCRIPT_HASH=base64.b64encode(hashlib.sha256(SCRIPT.encode()).digest()).decode()
 CSS = """
 *{box-sizing:border-box}body{background:#0b1520;color:#e6eff8;font:16px/1.55 system-ui;margin:auto;max-width:1220px;padding:1rem}
 header,nav,.filters{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
@@ -20,7 +26,11 @@ button,input,select{font:inherit;border-radius:.4rem;border:1px solid #38546c;pa
 button,summary{cursor:pointer}button:hover,.active,button:focus{background:#80f1d0;color:#082130}
 small,a{color:#98c8de}input{width:12rem}label{display:grid;font-size:.9rem}
 h1{font-size:1.6rem;margin-bottom:0}nav button{font-size:.9rem}a{margin-right:1em}
-@media(max-width:600px){nav{flex-wrap:nowrap;overflow:auto}body{padding:.6rem}label,input{width:100%}}
+progress{width:100%;accent-color:#80f1d0}progress[hidden]{display:none}
+label{max-width:100%;min-width:0}input{min-width:0}input[type=checkbox]{width:24px;height:24px}
+header,form{min-width:0}summary{padding:.35rem}button{min-height:44px}header a{font-size:.8rem}
+nav{padding:.4rem 0}nav button{flex:auto}
+@media(max-width:600px){nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}body{padding:.6rem}label,input{width:100%}}
 """
 
 
@@ -87,7 +97,7 @@ async def report(c,owner,view,f,now):
             ceiling = f"Recorded resale ceiling ${resale_ceiling(settings['policy'],assessment.net):,} · verify actual cash"
         return [valuation.render(v,True,True),ceiling]
     if view=='Market':
-        return [f"{x['name']} · UID {x.get('uid')} · {x['source']} #{x['identity']} · ${x['price']:,} · {now-x['stamp']}s · {', '.join(issues(x,now)) or 'fresh'}"
+        return [f"{x['name']} · UID {x.get('uid')} · {x['source']} #{x['identity']} · cached {'ask' if x['source']=='market' else 'bid'} ${x['price']:,} · {now-x['stamp']}s old · {', '.join(issues(x,now)) or 'fresh'}"
                 for x in (await db.observations(c)).values() if matches(x)]
     if view in VIEWS[4:11]:
         decisions,_ = await db.current(c,owner,now)
@@ -133,7 +143,17 @@ async def page(c,owner,csrf,f,message=''):
     token = f'<input type=hidden name=csrf value="{escape(csrf)}">'
     selected = f'<input type=hidden name=view value="{view}">'
     nav = ''.join(f'<button name=view value="{x}" class="{"active" if x==view else ""}">{x}</button>' for x in VIEWS)
-    lines = await report(c,owner,view,f,int(time.time()))
+    try:
+        lines = await report(c,owner,view,f,int(time.time()))
+    except ValueError:
+        lines = ['Check the item, positive ID and numeric filters. For manual valuations include rarity and a bonus with its value. Some IDs lack retained evidence.']
+    if not lines:
+        lines = [{'Watches':'Use Manage to register an active shared auction by ID. For other auctions use /auctionwatch.',
+                  'Ledger':'Record a purchase first. Use the resulting position number when recording a sale.',
+                  'History':'No confirmed sales found. Try fewer filters or more days.',
+                  'Market':'No observations match. Search by name, item ID or UID.',
+                  'Personal':'No current matches. Check your profile and publication freshness.'}.get(view,
+                  'No matching records. Review Health for gaps or try broader filters.')]
     more = len(lines)>n*10
     if view=='Portfolio':
         more = any(l.startswith('Open ') and int(l.split()[1])>n*4 for l in lines)
@@ -151,8 +171,10 @@ async def page(c,owner,csrf,f,message=''):
                       [(n-1,'Previous'),(n+1,'Next')] if num>=1 and (num<n or more))
     return f"""<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1">
     <title>{view} · Torn Market Intelligence</title><style>{CSS}</style>
-    <header>TORN / MARKET INTELLIGENCE<form method=post>{token}<button name=view value=logout>Sign out</button></form></header>
-    <form method=post>{token}<nav>{nav}</nav></form>
+    <header>TORN / MARKET INTELLIGENCE <a rel=noreferrer href="https://www.torn.com/amarket.php">Auction House ↗</a><a rel=noreferrer href="https://www.torn.com/page.php?sid=ItemMarket">Item Market ↗</a><form method=post>{token}<button name=view value=logout>Sign out</button></form></header>
+    <details><summary>Browse sections · {view}</summary><form method=post>{token}<nav>{nav}</nav></form></details>
+    <form method=post class=filters>{token}<button name=view value=Market>Market</button><button name=view value=Value>Value</button><button name=view value=Watches>Watches</button><button name=view value=Ledger>Ledger</button></form>
+    <progress hidden aria-label="Loading private report"></progress><script>{SCRIPT}</script>
     <main><h1>{view} · {n}</h1><small>History and decisions show up to 100 rows. Private · cached prices may change · verify availability manually · silent alerts</small>
     <form method=post>{token}{selected}<div class=filters>{controls} {paging}</div></form>
     {notice}{tools}{cards}</main><a rel=noreferrer href="https://www.torn.com/amarket.php">Auction House</a>

@@ -47,3 +47,9 @@ Seven-day window as of 17:19 UTC · 7120 retained decisions over 932 distinct li
 The existing Railway service uses its generated HTTPS route. DASHBOARD_HOST must equal RAILWAY_PUBLIC_DOMAIN. Remove DASHBOARD_HOST and redeploy to close. Every boot starts locked while two synthetic identities exercise the real TLS edge. These identities cannot enter database views. Sign-in opens only after public denial, single use, origin and CSRF enforcement, Secure HttpOnly SameSite Strict host cookies, isolation, logout and forced expiry succeed. Requests are limited to the exact host, forwarded HTTPS, root and bounded uncompressed forms. aiohttp updated to 3.14.5. Access logging disabled.
 
 Use /dashboard inside the existing Discord guild and enter the private two-minute code at https://endearing-reprieve-production-5dddb4f7.up.railway.app/. Never share it. A new sign-in replaces the previous session. Expiry after 30 minutes or restart. No assumption of owner identity. No additional service or plan. Traffic uses existing metered resources.
+
+Railway 6c15750 · 49 commands. HTTPS self-check passed on the generated domain, HTTP 301 upgraded to HTTPS, login 200 no-store, unauthenticated export and query 403. 22 production reports rendered. Both balances and insurance matched. No live Discord user impersonated.
+
+## 0.6.3-rc.1 Practical dashboard workflows
+
+Collapsible navigation, quick actions, source links, hash-authorised loading progress, cached bid and ask labels and empty-state guidance. Tested 44 synthetic Edge frames, all 22 sections at widths 360 and 1280, forms expanded without page overflow. Disposable database workflows exercised market lookup, watch registration and updates, sales, owner separation and history. Live owner account interaction remains untested. Tests now reuse one loopback server per suite with new isolated schemas per scenario.
