@@ -148,6 +148,11 @@ async def save(conn, owner, aid, now, *, add=False, data=None, stamp=None, **cha
                     warned=CASE WHEN maximum IS DISTINCT FROM $3 THEN false ELSE warned END
                 WHERE owner_id=$1 AND auction=$2
             """, owner, aid, *values, now)
+        if values[2] and await conn.fetchval('SELECT EXISTS(SELECT 1 FROM market_schema_version WHERE version=9)'):
+            await conn.execute("""
+                INSERT INTO equipment_profile(owner_id,settings) VALUES($1,'{}')
+                ON CONFLICT DO NOTHING
+            """,owner)
 
 
 async def remove(conn, owner, aid):

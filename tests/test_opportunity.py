@@ -66,6 +66,7 @@ async def test_persistence(c,another):
     await prepare(c)
     await store.migrate(c)
     await store.migrate(c)
+    await store.trading_ledger.migrate(c)
     await refresh(c,market(stamp=int(time.time())))
     await store.edit(c,17,lambda s:configure(s,'rule','Benelli M1 Tactical','primary',{}))
     assert await store.profile(c,18)==({},0)

@@ -1,10 +1,10 @@
 # Next action
 
-Production 0.4.0-rc.1 · latest verified release 25dd23a · development 0.4.1-rc.1.
+Production 0.4.1-rc.1 · latest verified release a791a4c · development 0.4.2-rc.1.
 
-Current task — Roll out 0.4.1 after checks.
+Current task — Roll out 0.4.2 after checks.
 
-Next — Implement the manual ledger without waiting for the seven-day review.
+Next — Verify rollout and finalise monitoring review. Stop before 0.5.0.
 
 Outstanding validation — Forward evidence, consenting Discord checks and silent monitoring.
 

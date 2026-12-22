@@ -51,3 +51,4 @@ T-H33,0.3.1-rc.1,Railway smoke cf7b199,Schema 5 and healthy collectors with valu
 T-H34,0.3.2-rc.1,Private watches and DM scheduling,Owner isolation and extension recovery and exposure and additive migration,211 passed on disposable PostgreSQL 18.7 - targeted read verified - live DM pending
 T-H36,0.4.0-rc.1,Opportunity selection,PostgreSQL 18.7 isolation and regression,225 passed
 T-H37,0.4.1-rc.1,Opportunity alerts,PostgreSQL 18.7 isolation and regression,233 passed
+T-H38,0.4.2-rc.1,Manual ledger,PostgreSQL 18.7 isolation and regression,240 passed

@@ -11,4 +11,5 @@ Legacy,2026-12-05,Running; partial validation,Restarted; alerts resumed; freezin
 0.3.1-rc.1,2026-12-21,Deployed cf7b199,191 tests passed - evidence-v1 - schema 5 unchanged - production service smoke passed
 0.3.2-rc.1,2026-12-21,Deployed 79aec15,211 tests passed - schema 6 - targeted read and reminder timing verified
 0.4.0-rc.1,2026-12-22,Deployed 25dd23a,225 tests passed - additive schema 7
-0.4.1-rc.1,2026-12-22,Locally tested,233 tests passed - additive schema 8
+0.4.1-rc.1,2026-12-22,Deployed a791a4c,233 tests passed - additive schema 8
+0.4.2-rc.1,2026-12-22,Locally tested,240 tests passed - additive schema 9

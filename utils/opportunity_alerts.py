@@ -3,7 +3,7 @@ import json
 from collections import Counter
 from statistics import median
 
-from utils.opportunity import fresh
+from utils.opportunity import fresh, policy
 
 LIVE_APPROVED = False
 DEFAULT = dict(personal=True, resale=True, both=True, profit=10_000_000, roi=15,
@@ -98,7 +98,8 @@ async def plan(c,owner,revision,settings,items,now):
         for row in rows:
             d=json.loads(row['result'])
             x=d['item']
-            if items.get((x['source'],x['identity']))!=x or row['outcome']=='would send':
+            if (items.get((x['source'],x['identity']))!=x or row['outcome']=='would send'
+                    or d['policy']!=policy(settings.get('policy',{}))):
                 continue
             candidates.append((row,d))
         seen=set()

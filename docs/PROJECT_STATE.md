@@ -1,6 +1,6 @@
 # Project state · 22 December 2026
 
-Production 0.4.0-rc.1 at 25dd23a. Schema 7, 43 commands synced, 147 initial assessments persisted, 605293 indexed and queue empty. Ranked watch 669 added after capacity checks. Two market pages and one auction page succeeded. Local 0.4.1-rc.1 passed 233 tests.
+Production 0.4.1-rc.1 at a791a4c. Schema 8 and 44 synced commands. First silent batch of 278 included 51 manual and 141 suppressed stale or conflicting records. Zero notifications delivered. Local 0.4.2-rc.1 passed 240 tests.
 
 0.2.1-rc.1 deployed at 522a032 with schema 5 unchanged. On 21 December all 605027 raw auctions were indexed, 603811 sales eligible, queue empty and 6054 historical pages preserved. All three watches remained active. Discord registered 38 commands. Five read-only production history and CSV samples passed across weapons and armour.
 

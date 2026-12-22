@@ -227,3 +227,6 @@ Verify additive schema 7 and command sync. Check both collector feeds and analys
 
 ## 0.4.1-rc.1
 Verify additive schema 8 and command sync. Check both collector feeds and analysis. See [release checks](releases/v0.4.1.md). Application rollback to 25dd23a preserves new tables. No opportunity notification activation.
+
+## 0.4.2-rc.1
+Verify additive schema 9 and command sync. Check both collector feeds and analysis. See [release checks](releases/v0.4.2.md). Application rollback to a791a4c preserves new tables. No opportunity notification activation.

@@ -104,6 +104,8 @@ def describe(d):
     lines.append(' · '.join(d['reasons']))
     if d['policy']['available'] is None:
         lines.append('Actual available funds unknown.')
+    else:
+        lines.append(f"Recorded/manual cap ${d['policy']['available']:,} · actual funds unknown.")
     lines.append('Winning price may rise. <https://www.torn.com/amarket.php>' if auction
                  else 'Availability unconfirmed. <https://www.torn.com/page.php?sid=ItemMarket>')
     return '\n'.join(lines)

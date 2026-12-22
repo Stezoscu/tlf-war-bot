@@ -72,3 +72,6 @@ Private /equipmentprofile, /tradingpolicy and /opportunities add separate acquis
 
 ## Opportunity alerts · 0.4.1
 Private /opportunityalerts records silent decisions, rate limits, quiet hours and review examples. Live delivery is disabled. See [usage and limitations](docs/releases/v0.4.1.md).
+
+## Manual ledger · 0.4.2
+Use /ledger for private manual acquisitions, listing history, confirmed disposals, corrections, capital and bounded CSV. No automatic trading. See [usage and limitations](docs/releases/v0.4.2.md).

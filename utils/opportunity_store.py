@@ -4,7 +4,8 @@ import json
 import time
 
 from utils.auction_analysis import connection
-from utils.opportunity import assess, evidence, fresh
+from utils.opportunity import assess, evidence, fresh, policy
+from utils import trading_ledger
 from utils.valuation import signature
 from utils.valuation_queries import value_target
 from utils import opportunity_alerts as alerts
@@ -96,6 +97,8 @@ async def record(c,owner,revision,d):
 
 async def current(c,owner,now):
     settings,rev = await profile(c,owner)
+    if rev:
+        await apply_balance(c,owner,settings)
     items = await observations(c)
     rows = await c.fetch("""
         SELECT id,result FROM opportunity WHERE owner_id=$1 AND revision=$2
@@ -105,9 +108,19 @@ async def current(c,owner,now):
     for r in rows:
         d=json.loads(r['result'])
         x=d['item']
-        if items.get((x['source'],x['identity'])) == x and fresh(x,now):
+        if (items.get((x['source'],x['identity'])) == x and fresh(x,now)
+                and d['policy']==policy(settings.get('policy',{}))):
             results.append(dict(d,id=r['id']))
     return results, len(items)
+
+
+async def apply_balance(c,owner,settings):
+    p=policy(settings.get('policy',{}))
+    t=await trading_ledger.balance(c,owner,p['capital'],int(time.time()))
+    if t['stock'] or t['committed'] or t['realised']<0 or t['unknown']:
+        headroom=0 if t['unknown'] else max(0,t['available'])
+        p['available']=min(p['available'],headroom) if p['available'] is not None else headroom
+    settings['policy']=p
 
 
 async def profiles(pool):
@@ -121,7 +134,10 @@ async def profiles(pool):
             """,last)
         for r in batch:
             last=r['owner_id']
-            yield last,json.loads(r['settings']),r['revision']
+            settings=json.loads(r['settings'])
+            async with connection(pool) as c:
+                await apply_balance(c,last,settings)
+            yield last,settings,r['revision']
         if len(batch)<25:
             break
 
@@ -145,15 +161,15 @@ async def cycle(pool,cache):
         await asyncio.sleep(.15)
     async for owner,settings,rev in profiles(pool):
         async with connection(pool) as c:
-            done = {(r['source'],r['identity'],r['stamp'],r['evaluated']) for r in await c.fetch("""
+            done = {(r['source'],r['identity'],r['stamp']):r['evaluated'] for r in await c.fetch("""
                 SELECT source,identity,stamp,evaluated FROM opportunity
-                WHERE owner_id=$1 AND revision=$2 ORDER BY id DESC LIMIT 1500
-            """,owner,rev)}
+                WHERE owner_id=$1 AND revision=$2 AND result->'policy'=$3::jsonb ORDER BY id DESC LIMIT 1500
+            """,owner,rev,json.dumps(policy(settings.get('policy',{}))))}
         for key,x in items.items():
             _,now,ev=cache[key]
-            if (*key,x['stamp'],now) in done:
+            if done.get((*key,x['stamp']),0)>=now:
                 continue
-            d=assess(x,ev,settings,now)
+            d=assess(x,ev,settings,int(time.time()))
             async with connection(pool) as c:
                 await record(c,owner,rev,d)
 
@@ -179,6 +195,7 @@ async def run(pool,send):
                 async with connection(pool) as c:
                     await migrate(c)
                     await alerts.migrate(c)
+                    await trading_ledger.migrate(c)
                 ready=True
             await cycle(pool,cache)
             await monitor(pool,send)
