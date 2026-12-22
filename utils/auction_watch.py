@@ -193,7 +193,7 @@ async def observe(conn, w, data, stamp, now):
             or (data.get('bids') or 0) < (old.get('bids') or 0)
             or (data.get('price') or 0) < (old.get('price') or 0)
             or (stamp and (stamp > now or stamp <= (w['stamp'] or 0)))
-            or (not stamp and old.get('item_id') and data['ends'] < w['ends'])):
+            or (old.get('item_id') and data['ends'] < w['ends'])):
         return False
     await conn.execute("""
         UPDATE personal_auction SET data=$3,stamp=$4,fetched=$5,missing=false,
@@ -267,8 +267,11 @@ async def refresh_one(pool, now):
         for row in rows:
             if not data:
                 await conn.execute("""
-                    UPDATE personal_auction SET missing=true WHERE owner_id=$1 AND auction=$2
-                """, row['owner_id'], aid)
+                    UPDATE personal_auction SET missing=true,
+                        refresh=CASE WHEN NOT missing AND ends>$3 AND refresh IS NOT NULL
+                                     THEN least(refresh,$3+120) ELSE refresh END
+                    WHERE owner_id=$1 AND auction=$2
+                """, row['owner_id'], aid, now)
             else:
                 w = unpack(row)
                 if not stamp or stamp > (w['stamp'] or w['fetched']):
@@ -292,7 +295,10 @@ async def run(bot, deliver):
         while True:
             try:
                 if refresh and refresh.done():
-                    refresh.result()
+                    try:
+                        refresh.result()
+                    except Exception as exc:
+                        print(f'Personal refresh unavailable ({type(exc).__name__})')
                     refresh = None
                 async with connection(bot.pool) as conn:
                     if not ready:

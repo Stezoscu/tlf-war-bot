@@ -32,7 +32,15 @@ def require(condition):
         raise ValueError('Unverified market page')
 
 
-async def fetch_page(source, item, cursor=None, bonus=None):
+def background_expiry(now, stamp, delay, repeated):
+    # Delay is a publication clock, not a guarantee about the next update.
+    # Require identical observations and leave the boundary unextended.
+    if repeated and delay==3600 and delay<=now-stamp<2*delay-120:
+        return min(now+110,stamp+2*delay-120)
+    return now
+
+
+async def fetch_page(source, item, cursor=None, bonus=None, *, scheduled=False):
     key = get_api_key('items')
     if source == 'auction':
         key = os.getenv('TORN_API_KEY_AUCTIONS') or key
@@ -53,7 +61,9 @@ async def fetch_page(source, item, cursor=None, bonus=None):
     # Share only the unfiltered first page with existing threshold and price tasks.
     async with _locks[item % len(_locks)]:
         now = time.time()
-        if item in _heads and _heads[item][0] > now:
+        previous=_heads.get(item)
+        if previous and (previous[0]>now or
+                         (scheduled and len(previous)>2 and previous[2]>now)):
             client.hits += 1
             return _heads[item][1]
         data = await get_json(f'{BASE}{item}/itemmarket?' + urlencode(params))
@@ -63,10 +73,12 @@ async def fetch_page(source, item, cursor=None, bonus=None):
         if stamp and stamp <= now:
             if not live_scan.get():
                 client.lagged += int(now-stamp>=delay)
-                previous=_heads.get(item)
                 if previous and previous[1].get('itemmarket',{}).get('cache_timestamp')==stamp:
                     client.repeats += 1
-            _heads[item] = (max(now + 30, min(stamp + delay, now + 3600)), data)
+            same=(scheduled and previous and meta.get('cache_delay')==3600
+                  and meta.get('listings') and previous[1].get('itemmarket')==meta)
+            _heads[item] = (max(now + 30, min(stamp + delay, now + 3600)), data,
+                            background_expiry(now,stamp,delay,same))
             if len(_heads) > 128:
                 _heads.popitem(last=False)
         return data
@@ -131,12 +143,14 @@ def continuation(link, source, item, cursor, entries, bonus):
     return value
 
 
-async def scan(source, item, bonus=None, fetch=fetch_page, pause=16):
+async def scan(source, item, bonus=None, fetch=fetch_page, pause=16, *, local_bonus=None):
     result = Scan()
     cursor = total = None
     market = source == 'market'
     try:
-        for page in range(PAGE_LIMIT):
+        if local_bonus:
+            require(market and bonus=='Any' and local_bonus in BONUS_NAMES.values())
+        for page in range(4 if local_bonus else PAGE_LIMIT):
             if page:
                 await asyncio.sleep(pause)
             data = await fetch(source, item, cursor, bonus if market else None)
@@ -153,6 +167,8 @@ async def scan(source, item, bonus=None, fetch=fetch_page, pause=16):
                 if not page:
                     total = metadata.get('total')
                 require(total == metadata.get('total'))
+                if local_bonus:
+                    require(total is not None)
             else:
                 header = {}
                 entries = data['auctionhouse']
@@ -169,6 +185,8 @@ async def scan(source, item, bonus=None, fetch=fetch_page, pause=16):
                 require(entries[0]['timestamp'] == cursor and entries[0]['id'] in result.rows)
             for entry in entries:
                 row = equipment(source, item, entry, header)
+                if local_bonus:
+                    require(row['bonuses'])
                 if not market:
                     require(row['ends'] >= boundary)
                     boundary = row['ends']
@@ -194,4 +212,7 @@ async def scan(source, item, bonus=None, fetch=fetch_page, pause=16):
         result.error = 'unverified page'
     except TornError:
         result.error = 'request failed'
+    if local_bonus:
+        result.rows={k:r for k,r in result.rows.items()
+                     if any(b['title'].casefold()==local_bonus.casefold() for b in r['bonuses'])}
     return result

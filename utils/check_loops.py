@@ -85,7 +85,7 @@ async def check_item_prices_loop(bot):
         sell_threshold = info.get("sell")
 
         try:
-            data = await fetch_page('market', int(item_id))
+            data = await fetch_page('market', int(item_id), scheduled=True)
 
             listings = data.get("itemmarket", {}).get("listings", [])
             if not listings:
@@ -143,7 +143,7 @@ async def log_item_price_history(bot):
     for name, info in combined_data.items():
         item_id = info.get("item_id")
         try:
-            data = await fetch_page('market', int(item_id))
+            data = await fetch_page('market', int(item_id), scheduled=True)
 
             listings = data.get("itemmarket", {}).get("listings", [])
             if not listings:

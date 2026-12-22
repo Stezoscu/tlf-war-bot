@@ -22,6 +22,22 @@ def next_delay(source, stamp, delay, now, complete):
     return min(period, max(45, period - (now-stamp) % period + 5))
 
 
+def publication_delay(job, result, now):
+    source=job['source']
+    period=INTERVAL[source]
+    stamp=result.stamp
+    # One retry window when the old publication straddles the age cutoff.
+    if (not result.error and stamp and job['stamp']==stamp and
+            result.delay==period and 2*period<=now-stamp<2*period+60):
+        return 75
+    return next_delay(source,stamp,result.delay,now,result.error is None)
+
+
+def worker_pause(job, client):
+    used=sum(time.monotonic()-t<60 for t in client.calls)
+    return 10 if job and job['source']=='auction' and used<=17 else 16
+
+
 async def migrate(conn):
     async with conn.transaction():
         await conn.execute("SET LOCAL lock_timeout='500ms'")
@@ -100,7 +116,10 @@ async def claim(conn):
     return await conn.fetchrow("""
         WITH candidate AS (
             SELECT item_id,source,bonus FROM market_scan JOIN market_watch USING(item_id)
-            WHERE enabled AND due<=now()
+            WHERE enabled AND (due<=now() OR (
+                source='market' AND error='terminal total mismatch'
+                AND bonus NOT IN ('Any','All','Ranked')
+                AND attempted<now()-interval '10 minutes'))
             ORDER BY due-priority*interval '30 seconds',source,item_id
             LIMIT 1 FOR UPDATE OF market_scan SKIP LOCKED
         )
@@ -153,7 +172,7 @@ async def publish(conn, job, result):
                     WHERE item_id=$1 AND source=$2 AND observed AND NOT withdrawn
                       AND identity<>ALL($3::bigint[])
                 """, item, source, [r['id'] for r in rows], stamp)
-        interval = next_delay(source, stamp, result.delay, int(time.time()), result.error is None)
+        interval = publication_delay(job,result,int(time.time()))
         await conn.execute("""
             UPDATE market_scan SET lease=NULL, error=$3::text, pages=$4,
                 stamp=coalesce($5,stamp),delay=coalesce($6,delay),
@@ -180,6 +199,7 @@ async def run(pool):
     cleanup = 0
     report = time.monotonic()+60
     while True:
+        job=None
         try:
             async with connection(pool) as conn:
                 if not ready:
@@ -193,7 +213,12 @@ async def run(pool):
                 bonus = None if job['bonus']=='Ranked' else job['bonus']
                 token = live_scan.set(True)
                 try:
-                    result = await scan(job['source'], job['item_id'], bonus)
+                    if job['source']=='market' and bonus not in (None,'Any','All'):
+                        result=await scan('market',job['item_id'],'Any',local_bonus=bonus)
+                        if result.error=='terminal total mismatch':
+                            result.error='ranked total mismatch'
+                    else:
+                        result = await scan(job['source'], job['item_id'], bonus)
                 finally:
                     live_scan.reset(token)
                 async with connection(pool) as conn:
@@ -204,4 +229,4 @@ async def run(pool):
         if time.monotonic() >= report:
             print(client.usage(), flush=True)
             report = time.monotonic()+60
-        await asyncio.sleep(16)
+        await asyncio.sleep(worker_pause(job,client))

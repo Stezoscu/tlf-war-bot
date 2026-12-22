@@ -88,7 +88,7 @@ async def tradingpolicy(interaction:discord.Interaction, capital:int=None, expos
     await respond(interaction,render)
 
 
-def describe(d):
+def describe(d,now=None):
     x,e=d['item'],d['evidence']
     auction=x['source']=='auction'
     traits=', '.join(f"{safe(b['title'])} {b.get('value')}" for b in x.get('bonuses') or [])
@@ -99,7 +99,7 @@ def describe(d):
            ('bid ' if auction else 'ask ')+funding(x['price']),
            f"Fair {e['fair']} · {e['confidence']} / {e['liquidity']} · {e['matches']} sales",
            f"Capital {funding(d['capital'])} · {d['exposure']:.2f}% exposure"]
-    lines.insert(1,stage(d,d['evaluated'])+(f" · recorded end <t:{x['ends']}:R> · personal cap {d.get('personal_limit')}" if auction else ''))
+    lines.insert(1,stage(d,now if now is not None else d['evaluated'])+(f" · recorded end <t:{x['ends']}:R> · personal cap {d.get('personal_limit')}" if auction else ''))
     if d['profit'] is not None:
         lines += [f"Gross {e['gross']:,} · fee {d['fees']:,} · net {e['net']:,} T$",
                   f"Conditional at observed price {d['profit']:+,} T$ · {d['roi'] or 0:+.2f}% · resale ceiling {d['ceiling']}"]
@@ -124,7 +124,7 @@ async def opportunities(interaction:discord.Interaction,
                     'Limited to shared watches. See /marketstatus for scans and incomplete feeds.')
         if evaluation:
             key=positive_id(evaluation)
-            return next((describe(r) for r in rows if r['id']==key),'No current evaluation with that ID.')
+            return next((describe(r,int(time.time())) for r in rows if r['id']==key),'No current evaluation with that ID.')
         now=int(time.time())
         matches=[r for r in rows if (strategy=='early' and stage(r,now)=='early watch') or
                  (strategy=='actionable' and stage(r,now) in ('immediate ask','near close')) or strategy=='all' or r['kind']==strategy or
@@ -132,7 +132,7 @@ async def opportunities(interaction:discord.Interaction,
                  (strategy in ('personal','resale','manual') and r[strategy])]
         if page>len(matches):
             return 'No current result here. Check coverage or try again after the next scan.'
-        return f'{page}/{len(matches)} · cached evidence\n'+describe(matches[page-1])
+        return f'{page}/{len(matches)} · cached evidence\n'+describe(matches[page-1],now)
     await respond(interaction,render)
 
 

@@ -1,6 +1,7 @@
 """Private, bounded auction replays. No lookup of later valuations."""
 import json
 from collections import defaultdict
+from statistics import median
 
 from utils.opportunity import fresh
 
@@ -40,7 +41,7 @@ def snapshot(d):
     x=d['item']
     return dict(at=d['evaluated'],stamp=x['stamp'],bid=x['price'],ends=x['ends'],
                 uid=x.get('uid'),item=x['item_id'],stage=stage(d,d['evaluated']),
-                ceiling=d['ceiling'],net=d['evidence']['net'],cost=d['policy']['cost'],
+                fair=d['evidence'].get('fair'),ceiling=d['ceiling'],net=d['evidence']['net'],cost=d['policy']['cost'],
                 personal=d['personal'],resale=d['resale'],limit=d.get('personal_limit'))
 
 
@@ -84,7 +85,36 @@ def outcome(checks, sale, now):
     return result
 
 
-async def review(c,owner,now):
+def forward_review(groups,sales,now):
+    """One first retained, fresh pre-close estimate per auction, independent of price gates."""
+    errors=[]
+    matched=0
+    for aid,checks in groups.items():
+        sale=sales.get(aid)
+        if (not sale or not sale['sold'] or not sale['price'] or not sale['ended']
+                or sale['ended']>now or not sale['uid']):
+            continue
+        before=[z for z in checks if z['at']<sale['ended'] and z['stamp']<=z['at']]
+        if not before or any((z['uid'],z['item'])!=(sale['uid'],sale['item_id']) for z in checks):
+            continue
+        matched+=1
+        estimates=[z for z in before if z.get('fair') and z['stage']!='unknown'
+                   and z['at']-z['stamp']<=1800 and z['at']<z['ends']]
+        if estimates:
+            first=min(estimates,key=lambda z:z['at'])
+            errors.append(100*(first['fair']-sale['price'])/sale['price'])
+    lines=[f"Forward review · {len(groups)} auction IDs · {matched} verified closes · {len(errors)} priced",
+           "First retained fresh estimate before each close · latest 5000 auction rows in 7 days"]
+    if errors:
+        lines.append(f"Median absolute error {median(map(abs,errors)):.1f}% · median signed {median(errors):+.1f}%")
+        lines.append(f"Within 20% · {sum(abs(e)<=20 for e in errors)}/{len(errors)}")
+    if len(errors)<30:
+        lines.append("Small sample · insufficient for tuning.")
+    lines.append("Monitored auctions only. Missing outcomes excluded. No realised trading results.")
+    return '\n'.join(lines)
+
+
+async def review(c,owner,now,*,forward=False):
     rows=await c.fetch("""
         SELECT o.identity,o.result,a.result AS decision FROM opportunity o
         LEFT JOIN opportunity_alert a ON a.evaluation=o.id
@@ -94,13 +124,16 @@ async def review(c,owner,now):
     groups=defaultdict(list)
     for row in rows:
         d=json.loads(row['result'])
-        checks=d.get('checks') or [snapshot(d)]
+        checks=d.get('checks') or []
+        checks.append(snapshot(d))
         if row['decision']:
             checks.append(snapshot(json.loads(row['decision'])))
         groups[row['identity']].extend(checks)
     sales={s['id']:s for s in await c.fetch("""
         SELECT id,sold,ended,uid,item_id,price FROM auction_facts WHERE id=ANY($1::bigint[])
     """,list(groups),timeout=3)}
+    if forward:
+        return forward_review(groups,sales,now)
     return {k:r for k,v in groups.items() if (r:=outcome(v,sales.get(k),now))}
 
 
@@ -115,7 +148,7 @@ def summary(results):
 
 
 def examples(results,page):
-    lines=[summary(results)]
+    lines=[summary(results),f'Page {page} of {max(1,(len(results)+2)//3)}']
     ordered=sorted(results.items(),key=lambda pair:pair[1]['status']!='confirmed')
     for k,r in ordered[3*(page-1):3*page]:
         first,last=r['first'],r['last']

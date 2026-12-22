@@ -139,3 +139,6 @@ The [bounded worker](releases/v0.4.4.md) supersedes the 500-row snapshot and ear
 
 ## 0.4.5-rc.1
 See [timed reassessments and retained decision checks](releases/v0.4.5.md). No new schema or HTTP path.
+
+## 0.4.5-rc.2
+The [operational release](releases/v0.4.5-rc.2.md) narrows verified ranked books locally. Existing schema 9 checks also retain fair value. No extra service or schema.

@@ -1,6 +1,6 @@
 # Project state · 22 December 2026
 
-Production [0.4.5-rc.1](releases/v0.4.5.md) at 83880be. 264 tests passed. Schema 9, 45 commands, 605343 indexed and no pending analytical rows at 14:23 UTC. All 18 official watches retained. Personal reminders enabled. Opportunity delivery disabled. [0.4.6 deferred](TORNW3B.md). See [next action](NEXT_ACTION.md).
+[Operational improvements](releases/v0.4.5-rc.2.md) in regression. Production [0.4.5-rc.1](releases/v0.4.5.md) at 83880be. 264 tests passed. Schema 9, 45 commands, 605343 indexed and no pending analytical rows at 14:23 UTC. All 18 official watches retained. Personal reminders enabled. Opportunity delivery disabled. [0.4.6 deferred](TORNW3B.md). See [next action](NEXT_ACTION.md).
 
 ## Earlier deployments
 

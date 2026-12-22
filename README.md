@@ -84,3 +84,6 @@ Use /opportunities strategy:coverage to check [bounded evaluation and monitoring
 
 ## 0.4.5-rc.1
 See [actionable auctions](docs/releases/v0.4.5.md) for /opportunities strategy:early or actionable and /opportunityalerts action:outcomes.
+
+## 0.4.5-rc.2
+Use /opportunityalerts action:validation for a private forward check, /marketstatus for per-feed problems and /opportunityalerts action:outcomes for auction examples. See [operations](docs/releases/v0.4.5-rc.2.md).

@@ -312,6 +312,9 @@ async def run(pool,send):
             await monitor(pool,send)
         except Exception as exc:
             print(f'Opportunity scan delayed ({type(exc).__name__})')
+            if isinstance(exc,TimeoutError):
+                await asyncio.sleep(10)
+                continue
         if not ready:
             await asyncio.sleep(10)
         else:

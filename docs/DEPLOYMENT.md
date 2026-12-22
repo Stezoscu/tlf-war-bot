@@ -239,3 +239,6 @@ No settings or migrations. Verify evaluation backlog drains, peak memory, API wa
 
 ## 0.4.5-rc.1
 Preserve 18 scopes, schema 9 and personal reminders. Verify report, outcomes, 45 commands and worker health. Rollback 884b3ef retains data but restores early-bid counting.
+
+## 0.4.5-rc.2
+No migration or variables. Check three previously incomplete scoped books, request peaks, fresh coverage and /opportunityalerts validation. Rollback 83880be keeps storage compatible but restores filtered total mismatches.

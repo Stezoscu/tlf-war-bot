@@ -61,3 +61,6 @@ Batch and resume evaluations, store effective sample and 30-day sales, distingui
 
 ## 0.4.5-rc.1
 Separate early watches, timed auction assessments and immediate asks. Review confirmed closes using retained evidence. Delivery remains silent.
+
+## 0.4.5-rc.2
+Validated ranked-book filtering, bounded publication retries, scheduled cache reuse, independent reminder recovery, current timing labels and first-estimate forward tracking.

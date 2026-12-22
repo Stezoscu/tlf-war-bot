@@ -182,7 +182,7 @@ async def watch_lines(conn,page):
     rows=await conn.fetch("""
         WITH selected AS (SELECT item_id FROM market_watch WHERE enabled ORDER BY item_id
                           LIMIT 8 OFFSET $1)
-        SELECT s.item_id,s.source,s.pages,s.error IS NULL AS complete,s.stamp,
+        SELECT s.item_id,s.source,s.pages,s.error IS NULL AS complete,s.stamp,s.error,
                (SELECT name FROM auction_facts WHERE sold AND item_id=s.item_id
                 ORDER BY ended DESC,id DESC LIMIT 1) AS name
         FROM selected JOIN market_scan s USING(item_id) ORDER BY s.item_id,s.source
@@ -195,7 +195,7 @@ async def watch_lines(conn,page):
         age_s=now-r['stamp'] if r['stamp'] else None
         state='pending' if age_s is None else f'{age_s//60}m/{r["pages"]}p'
         if not r['complete']:
-            state+=' partial'
+            state+=' partial ('+(r['error'] or 'pending')[:25]+')'
         if age_s is not None and not 0<=age_s<=2*INTERVAL[r['source']]:
             state+=' stale'
         lines[-1]+=f" · {r['source']} {state}"
