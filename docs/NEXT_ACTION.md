@@ -1,12 +1,12 @@
 # Next action
 
-Production 0.4.1-rc.1 · latest verified release a791a4c · development 0.4.2-rc.1.
+Production 0.4.2-rc.1 · latest verified release 68308df (application; subsequent documentation only) · development 0.4.2-rc.1.
 
-Current task — Roll out 0.4.2 after checks.
+Current task — Approved development through 0.4.2 complete. Keep alerts silent.
 
-Next — Verify rollout and finalise monitoring review. Stop before 0.5.0.
+Next — Review approximately seven days of silent results around 29 December 2026 09:02 UTC. See docs/releases/v0.4.1.md. No 0.5.0 work without direction.
 
-Outstanding validation — Forward evidence, consenting Discord checks and silent monitoring.
+Outstanding validation — Consenting Discord DM and command round-trip, new-sale validation, delayed feeds and ongoing storage. No owner decision required now.
 
 No known blocking decision. Live opportunity notifications require explicit owner approval.
 

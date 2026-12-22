@@ -4,7 +4,7 @@ Python Discord bot for completed Torn auction history, points and Item Market pr
 
 The [roadmap](docs/roadmap.csv) includes deterministic valuation and currency reporting in 0.3.0. The [TornW3B investigation](docs/TORNW3B.md) records the outstanding questions for optional coverage.
 
-## Personal auction reminders (0.3.2-rc.1, local)
+## Personal auction reminders (0.3.2-rc.1)
 
 Use `/auctionwatch action:add auction:123456 maximum:180000000 purpose:resale five:true ceiling:true` with your auction ID. The bot checks retained observations first, then looks up the listing if necessary. If the listing cannot be retrieved, supply `end_utc` as future Unix seconds within seven days for an unverified reminder. Never paste a key. A credential-free Torn API listing reference is also accepted. A browser link to a specific listing could not be verified.
 

@@ -55,6 +55,6 @@ M-051,0.3.1,Confidence and liquidity,P1,Deployed,Assistant,Heuristic evidence-v1
 M-057,0.3.2,Personal auction watches,P1,Deployed,Assistant,Private reminders and manual exposure - DM validation pending,M-051
 M-056,0.3.1,Forward evidence validation,P1,Pending,Assistant,Compare confidence errors and subsequent comparable volume on newly collected sales,M-051
 M-052,0.4.0,Private equipment profiles,P1,Deployed,Assistant,Owner preferences and inventory with slot and set replacement rules,M-046
-M-053,0.4.1,Private opportunity alerts,P1,Locally tested,Assistant,Freshness and confidence checks with deduplication and verified source links,M-023 and M-050
-M-054,0.4.2,Manual trading ledger,P1,Locally tested,Assistant,Confirmed purchases and sales with realised returns and historical rates,M-053
+M-053,0.4.1,Private opportunity alerts,P1,Deployed silent,Assistant,Freshness and confidence checks with deduplication and verified source links,M-023 and M-050
+M-054,0.4.2,Manual trading ledger,P1,Deployed,Assistant,Confirmed purchases and sales with realised returns and historical rates,M-053
 M-055,0.3.0,Representative historical evaluation,P1,Complete,Assistant,1972 targets including 1000 held out - see VALUATION_STUDY.md,M-031

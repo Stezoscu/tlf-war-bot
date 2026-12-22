@@ -1,6 +1,8 @@
 # Project state · 22 December 2026
 
-Production 0.4.1-rc.1 at a791a4c. Schema 8 and 44 synced commands. First silent batch of 278 included 51 manual and 141 suppressed stale or conflicting records. Zero notifications delivered. Local 0.4.2-rc.1 passed 240 tests.
+Production 0.4.2-rc.1 at 68308df. Schema 9, 45 commands, 605293 indexed and 604077 eligible sales at 09:08 UTC, queue empty. Historical 6054 pages preserved. Four shared watches including ranked Assault Gloves (669). Personal reminders enabled. Automated opportunity delivery disabled. See [silent review](releases/v0.4.1.md) and [remaining checks](NEXT_ACTION.md).
+
+## Earlier deployments
 
 0.2.1-rc.1 deployed at 522a032 with schema 5 unchanged. On 21 December all 605027 raw auctions were indexed, 603811 sales eligible, queue empty and 6054 historical pages preserved. All three watches remained active. Discord registered 38 commands. Five read-only production history and CSV samples passed across weapons and armour.
 
