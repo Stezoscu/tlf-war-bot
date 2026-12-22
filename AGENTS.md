@@ -13,7 +13,8 @@ Maintain completed-auction ingestion and existing Discord commands in this repos
 * VERSION is authoritative. Use semantic release candidates such as 0.1.2-rc.1. Update README, deployment notes, project state, changelog and relevant CSV registers when behaviour or evidence changes. CSV registers are canonical.
 * Distinguish implemented, locally tested, deployed and production validated. Report assumptions, blockers, deviations and outstanding risks. Do not close findings without evidence. Stop and report immediate credential exposure, destructive actions or serious vulnerabilities for approval.
 
-## Authorised programme through 0.7.0
-Read [next action](docs/NEXT_ACTION.md), [workflow](docs/AUTONOMOUS_DEVELOPMENT.md), [authority](docs/DEVELOPMENT_AUTHORITY.md), [requirements](docs/PRODUCT_REQUIREMENTS.md) and the relevant docs/releases brief. Routine release pushes through 0.7.0 are authorised. Keep opportunity alerts silent. Follow [Programme 3](docs/PROGRAMME_3.md) through 0.7.0 inclusive. Preserve the environment approval controls and stop at 0.7.0.
+## Authorised programme through 0.8.0
+Read [next action](docs/NEXT_ACTION.md), [workflow](docs/AUTONOMOUS_DEVELOPMENT.md), [authority](docs/DEVELOPMENT_AUTHORITY.md), [requirements](docs/PRODUCT_REQUIREMENTS.md) and the relevant docs/releases brief. Routine release pushes through 0.8.0 are authorised. Keep opportunity alerts silent. Follow [Programme 4](docs/PROGRAMME_4.md) through 0.8.0 inclusive. Preserve the environment approval controls and stop at 0.8.0.
 
-Approved through 0.7.0 inclusive. Configure HTTPS on the existing Railway application only without new recurring charges. Verify authentication and external protections before private access. Implement usability, manual onboarding, measured coverage and the daily workspace. Keep legacy authority and trading safeguards unchanged.
+
+Approved through 0.8.0 inclusive. Prioritise auction registration and private reminder tests, mobile usability, evidence for acquisition planning and bounded coverage. Keep legacy authority, private data, silent monitoring and trading safeguards unchanged.

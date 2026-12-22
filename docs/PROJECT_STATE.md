@@ -1,5 +1,7 @@
 # Project state · 22 December 2026
 
+0.7.1-rc.1 · Mobile auction registration · 312 tests. See [release evidence](PROGRAMME_LOG.md).
+
 Production 97983dd · schema 10 · HTTPS verified · 0.7.0-rc.2 · Overdue feed recovery · 301 tests. See [release evidence](PROGRAMME_LOG.md).
 
 0.7.0-rc.1 · Daily trading workspace · 300 tests. See [release evidence](PROGRAMME_LOG.md).

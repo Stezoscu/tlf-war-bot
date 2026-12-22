@@ -1,4 +1,4 @@
-# Programme 2 and 3 release evidence
+# Programme release evidence
 
 ## 0.5.0-rc.1 Legacy financial evidence
 
@@ -85,3 +85,11 @@ At 18:02 UTC, 18 feeds were due while process utilisation sampled 14/30. When th
 Baseline during the first release rollout was 12 verified closes with 11 priced, all within 20% and median absolute error 3.6%. Of 27 early candidates, one closed above the ceiling, 26 remained pending, none near, none unknown and no fits at either illustrative premium. Keep the 29 December review.
 
 Railway 97983dd · Schema 10 and 50 guild commands. HTTPS verified. All 24 reports rendered, daily synthesis 524ms. 605397 indexed, zero pending, both collectors without failures, 6054 page fingerprints. Two balances and 25 events match. At 18:05 UTC 1189 observations and 47/48 complete feeds. All 24 auctions fresh. Market rollover still recovering. 8047 public decisions on 1207 distinct listings, 5379 validity suppressions, zero actionable immediate would-sends. Personal rule matches require independent review. No live opportunity deliveries. No active personal watches available for load measurement.
+
+## 0.7.1-rc.1 Mobile auction registration
+
+In Discord use /auctionsearch with an exact seller, item substring, exact bonus and optional percentage, UID or auction number. Choose from the first 20 active results within two minutes. In /dashboard select Watches and search, then use Watch this auction. Only that account can use the selection. A new search replaces the previous choices. An empty result never proves absence. /auctionwatch still supports the original controls. /remindertest sends one private test DM to the caller with a 60-second cooldown and leaves reminder state untouched.
+
+Torn [OpenAPI](https://www.torn.com/swagger/openapi.json) 6.29.1 provides no seller-side filter on public ongoing listings. Shared active rows plus one direct ID or exact item feed (lookup among latest 25000 sold records), otherwise up to three global pages. Maximum five supplementary requests per process minute within the same 30 call budget. Search stops at 23 rolling requests. The 90-second result cache and transient seller names never publish absence or persist identities. After restart some seller names need the next refresh.
+
+Optional [copy helper](../tools/copy_auction_id.user.js) for desktop and Torn PDA. Select an explicit visible auction ID label on the manually opened auction page and tap Copy auction ID. No network, storage, background navigation or bidding. No inference from circulation counts. See [Torn scripting rules](https://www.torn.com/forums.php?p=threads&t=16000717) and [Torn PDA script support](https://github.com/Manuito83/torn-pda/blob/master/userscripts/README.md). Syntax checked only. Real PDA clipboard support and live page label availability remain unverified.

@@ -1,5 +1,7 @@
 # Torn Market Intelligence
 
+See [Programme 4 usage](docs/PROGRAMME_LOG.md) for updated commands and privacy limits.
+
 Use /dashboard for a private two-minute code and [Today](https://endearing-reprieve-production-5dddb4f7.up.railway.app/). Use Setup to review your profile or /today for the private Discord briefing. All trades remain manual.
 
 See [Programme 3 usage](docs/PROGRAMME_LOG.md) for updated commands and privacy limits.

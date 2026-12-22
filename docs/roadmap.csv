@@ -30,4 +30,6 @@ Release,Objective,Exit criteria,Status
 0.6.5,Market operations,Measured capacity and freshness,Deployed 1e88469
 0.7.0,Daily workspace,Private dashboard and Discord priorities,Deployed a17c239
 0.7.0-rc.2,Overdue feed recovery,Preserve budget and scan integrity,Deployed 97983dd
+0.7.1,Mobile auction registration,Private selection and test reminders,Tested
+0.8.0,Practical trading and reliability,Planning evidence and operational validation,Approved
 1.0.0,Production validation,All agreed gates passed,Planned

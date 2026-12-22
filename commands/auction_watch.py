@@ -210,7 +210,11 @@ async def auctionwatch(interaction: discord.Interaction,
     prefs = dict(maximum=maximum, purpose=purpose, bid=bid, committed=committed,
                  notes=notes, fifteen=fifteen, five=five, ceiling=ceiling)
     try:
-        aid = store.identifier(auction or '') if action not in ('list','summary') else None
+        try:
+            aid = store.identifier(auction or '') if action not in ('list','summary') else None
+        except ValueError:
+            from utils.auction_search import HINT
+            raise ValueError(HINT) from None
         data = stamp = None
         if end_utc is not None and (action != 'add' or not 0 < end_utc-time.time() <= 7*86400):
             raise ValueError('Use a future UTC Unix timestamp within seven days on add.')
@@ -226,6 +230,9 @@ async def auctionwatch(interaction: discord.Interaction,
                     data = dict(id=aid, ends=end_utc, name='Unverified auction')
                 elif stamp and stamp > time.time():
                     raise ValueError('Invalid publication time. Retry after cache refresh.')
+        if action=='add' and not data:
+            from utils.auction_search import HINT
+            raise ValueError('No active listing verified. '+HINT)
         now = int(time.time())
         async with connection(bot.pool) as conn:
             if action in ('add','update'):

@@ -1,5 +1,7 @@
 # Current architecture
 
+See [Programme 4](PROGRAMME_LOG.md) for storage, request boundaries and failure handling.
+
 See [Programme 3](PROGRAMME_LOG.md) for storage, request boundaries and failure handling.
 
 See [Programme 2](PROGRAMME_LOG.md) for storage, request boundaries and failure handling.

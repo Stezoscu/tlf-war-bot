@@ -24,6 +24,22 @@ BONUS_NAMES = {name.casefold(): name for name in (
 ).split('|')}
 BASE = 'https://api.torn.com/v2/market/'
 _heads = OrderedDict()
+# Public names are transient and only valid for the exact observed publication.
+_sellers = OrderedDict()
+
+
+def remember_seller(entry,stamp):
+    seller=entry.get('seller')
+    name=label(seller.get('name')) if isinstance(seller,dict) else None
+    if name:
+        _sellers[entry['id']]=(stamp,name)
+    while len(_sellers)>1500:
+        _sellers.popitem(last=False)
+
+
+def seller_name(aid,stamp):
+    row=_sellers.get(aid)
+    return row[1] if row and row[0]==stamp and 0<=time.time()-stamp<=1800 else None
 _locks = [asyncio.Lock() for _ in range(32)]
 
 
@@ -122,8 +138,9 @@ def continuation(link, source, item, cursor, entries, bonus):
     parts = urlsplit(link)
     market = source == 'market'
     endpoint = 'itemmarket' if market else 'auctionhouse'
+    expected=f'/v2/market/{item}/{endpoint}' if item else '/v2/market/auctionhouse'
     require(parts.scheme == 'https' and parts.netloc == 'api.torn.com'
-            and parts.path == f'/v2/market/{item}/{endpoint}' and not parts.fragment)
+            and parts.path == expected and not parts.fragment)
     query = parse_qs(parts.query, keep_blank_values=True)
     name = 'offset' if market else 'from'
     require(set(query) <= {name, 'limit', 'key', 'comment', 'timestamp'} |
@@ -195,6 +212,9 @@ async def scan(source, item, bonus=None, fetch=fetch_page, pause=16, *, local_bo
                 if previous:
                     require(not market and previous == row and row['ends'] == cursor)
                 verified[row['id']] = row
+            if not market:
+                for entry in entries:
+                    remember_seller(entry,stamp)
             result.stamp, result.delay = stamp, delay
             result.rows.update(verified)
             result.pages += 1

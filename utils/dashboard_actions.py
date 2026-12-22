@@ -63,7 +63,7 @@ async def change(c,owner,f,now):
         return int(raw)
 
     action = f['action']
-    views = {**dict.fromkeys(TRADES,'Ledger'), **dict.fromkeys(WATCH,'Watches'),
+    views = {**dict.fromkeys(TRADES,'Ledger'), **dict.fromkeys((*WATCH,'pick'),'Watches'),
              'allocate':'Vanguard','target':'Vanguard','alerts':'Preferences','save':'History'}
     if f.get('view')=='Setup' and f.get('confirm')=='yes':
         from utils.onboarding import setup
@@ -80,6 +80,10 @@ async def change(c,owner,f,now):
         return 'Saved your historical search.'
     if f.get('confirm')!='yes':
         raise ValueError('Confirm the record first.')
+    if action=='pick':
+        from utils.auction_search import register
+        aid=await register(c,owner,f.get('choice'),number('maximum') if f.get('maximum') else None)
+        return f'Watching #{aid}. Review your reminders below.'
     if action in TRADES:
         if action=='buy' and f.get('position'):
             raise ValueError('Leave position blank when purchasing.')

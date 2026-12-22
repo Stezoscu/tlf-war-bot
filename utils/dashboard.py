@@ -117,6 +117,12 @@ class Dashboard:
             <input name=code type=password autocomplete=off required><button>Sign in</button></form>""")
         if self.busy.locked():
             return web.Response(status=429,text='Another report is running. Try again shortly.')
+        if fields.get('action')=='find' and fields.get('view')=='Watches':
+            from utils.auction_search import search
+            try:
+                fields={'view':'Watches','results':await search(self.pool,session[0],fields)}
+            except ValueError as exc:
+                fields={'view':'Watches','results':(str(exc),{})}
         async with self.busy, connection(self.pool) as c:
             if self.sessions.get(token)!=session or session[1]<=time.monotonic():
                 return web.Response(status=403)

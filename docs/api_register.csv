@@ -22,3 +22,4 @@ TornW3B usage,Anonymous reads proposed,Retention and automated alert permissions
 Valuation and currency,Local PostgreSQL and configuration,No additional API requests,utils/valuation_queries.py
 Personal auction lookup,/v2/market/{id}/auctionhouselisting,Public 15-minute ongoing cache - OpenAPI 6.29.1 and fixtures only,utils/auction_watch.py
 Bid discovery,/v2/user/auctionhouse,Seller listings only - unused,docs/ARCHITECTURE.md
+Active search,/v2/market/auctionhouse and scoped ongoing feeds,Up to 3 pages per query and 5 supplemental calls per minute within shared 30,utils/auction_search.py

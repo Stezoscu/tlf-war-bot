@@ -155,7 +155,7 @@ async def page(c,owner,csrf,f,message=''):
     except ValueError:
         lines = ['Check the item, positive ID and numeric filters. For manual valuations include rarity and a bonus with its value. Some IDs lack retained evidence.']
     if not lines:
-        lines = [{'Watches':'Use Manage to register an active shared auction by ID. For other auctions use /auctionwatch.',
+        lines = [{'Watches':'Search above and tap Watch this auction. Maximum is optional and never places a bid.',
                   'Ledger':'Record a purchase first. Use the resulting position number when recording a sale.',
                   'History':'No confirmed sales found. Try fewer filters or more days.',
                   'Market':'No observations match. Search by name, item ID or UID.',
@@ -173,6 +173,22 @@ async def page(c,owner,csrf,f,message=''):
     if view=='History':
         controls += '<button name=action value=save>Save filters</button><button name=action value=load>Load saved</button>'
     tools = forms(view,token,field)
+    if view=='Watches':
+        finder=(f'<form class=filters method=post>{token}{selected}<input type=hidden name=action value=find>'
+                +''.join(field(k) for k in ('seller','item','bonus','percentage','uid','auction'))+
+                '<button>Search active auctions</button></form>')
+        tips=('<p>Enter any one filter. Use an exact seller name, item name or equipment UID. '
+              'Percentage needs a bonus name. For extra coverage use the exact equipment name. '
+              'Circulation is an item count. It cannot identify an auction. Use /remindertest in Discord to check DMs.</p>')
+        results=f.get('results')
+        if isinstance(results,tuple):
+            from utils.auction_search import describe
+            finder+='<p>'+clean(results[0])+'</p>'
+            for key,(x,_) in results[1].items():
+                finder+=(f'<article>{clean(describe(x))}<form class=filters method=post>{token}{selected}'
+                         f'<input type=hidden name=choice value="{escape(key)}"><input type=hidden name=confirm value=yes>'
+                         +field('maximum')+'<button name=action value=pick>Watch this auction</button></form></article>')
+        tools=tips+finder+tools
     notice = '<article>'+clean(message)+'</article>' if message else ''
     paging = ''.join(f'<button name=page value={num}>{label}</button>' for num,label in
                       [(n-1,'Previous'),(n+1,'Next')] if num>=1 and (num<n or more))
