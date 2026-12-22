@@ -170,6 +170,25 @@ async def test_migration_and_recovery(conn, another):
 
 
 @isolated
+async def test_feed_health_at_rollover(conn, another):
+    from utils.market_queries import feed_health
+    await init(conn)
+    async with conn.transaction():
+        for source,window in [('market',7200),('auction',1800)]:
+            await conn.execute("""UPDATE market_scan SET error=NULL,due=now(),delay=9000,
+                stamp=floor(extract(epoch from now()))::bigint-$1::bigint WHERE source=$2""",window,source)
+            row = await coverage(conn,source)
+            assert row['usable']==row['due']==1 and '1/1 fresh and complete' in feed_health(row)
+            await conn.execute("UPDATE market_scan SET stamp=stamp-1 WHERE source=$1",source)
+            row = await coverage(conn,source)
+            assert row['stale']==1 and row['usable']==row['incomplete']==0
+            await conn.execute("""UPDATE market_scan SET stamp=floor(extract(epoch from now())),
+                error='mixed publications', due=now()+interval '1 hour' WHERE source=$1""",source)
+            row = await coverage(conn,source)
+            assert row['usable']==row['stale']==row['due']==0 and row['incomplete']==1
+
+
+@isolated
 async def test_price_history_and_absence(conn, another):
     await init(conn)
     await refresh(conn,market())

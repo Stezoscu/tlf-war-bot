@@ -72,3 +72,4 @@ T-H55,0.7.1-rc.1,Mobile auction registration,PostgreSQL 18.7 and offline regress
 T-H56,0.7.1-rc.2,Active command compatibility,PostgreSQL 18.7 and offline regression,313 passed
 T-H57,0.8.0-rc.1,Armour research and reliable trading workflows,PostgreSQL 18.7 and offline regression,318 passed
 T-H58,0.8.1-rc.1,TornW3B synthetic preview,14 contract and isolation cases plus PostgreSQL regression,332 passed
+T-H59,0.8.2-rc.1,Feed health at rollover,Inclusive fresh cutoff and incomplete exclusion,333 passed

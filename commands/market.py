@@ -17,7 +17,7 @@ from utils import bazaar
 from utils.auction_analysis import connection
 from utils.auction_queries import Filters, positive_id
 from utils.live_market import configure
-from utils.market_queries import compare, count_current, coverage, search
+from utils.market_queries import compare, count_current, coverage, feed_health, search
 from utils.market_source import BONUS_NAMES, INTERVAL
 
 
@@ -164,9 +164,9 @@ async def marketstatus(interaction: discord.Interaction, page: app.Range[int,1,5
         for source in INTERVAL:
             c = await coverage(conn, source)
             count = await count_current(conn, source)
-            lines.append(f"{source} · {c['watches']} monitored · {count} observed · latest complete "
+            lines.append(f"{feed_health(c)} · {count} observed · latest complete "
                          f"{age(c['latest'])} · oldest complete {age(c['oldest'])} · "
-                         f"{c['incomplete']} incomplete · {c['stale']} stale · "
+                         f"{c['stale']} outside freshness window · "
                          f"{c['failures']} failing · {c['example'] or 'OK'}")
         progress, streams = await snapshot(conn)
         primary = next(s for s in streams if s['stream']=='primary')

@@ -114,3 +114,7 @@ At 18:29 UTC, 8765 retained public decisions on 1293 distinct listings. 5620 sta
 
 
 By 18:32:35 UTC all 27 auction feeds were fresh again, 26/27 Item Market feeds fresh and ArmaLite still protected for mixed publications. The process used 58 calls in 190 seconds including 31 legacy, 4 completed and 23 active. At this sample 345 personal matches (328 asks and 17 early auctions) had no configured ceiling. These are research matches only. Confirm individual limits before judging affordability.
+
+## Dormant integration and feed reporting
+
+22 December 2026. Railway bfadd8a started with 52 synced commands and first reminder poll confirmed. Only official listing and opportunity sources were stored. Both private surfaces rendered the pending notice. No active personal watch or real DM test. At 19:00 UTC 27 complete auction scans included only seven inside the freshness window. By 19:02 this recovered to 22. The evaluation queue cleared. 0.8.2-rc.1 exposes both feed freshness and due work. Counts can overlap. The 1800 and 7200 second limits and 30 request budget remain unchanged.

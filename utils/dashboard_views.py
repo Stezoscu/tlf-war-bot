@@ -12,6 +12,7 @@ from utils import opportunity_store as db, planning, portfolio, auction_outcomes
 from utils.opportunity import policy, resale_ceiling, issues
 from utils.valuation_queries import resolve
 from utils import bazaar
+from utils.market_queries import coverage, feed_health
 
 VIEWS = 'Overview Value History Market Personal Resale Immediate Early Near Combined Review Watches Portfolio Ledger Performance Capital Vanguard Monitoring Outcomes Preferences Decisions Health Setup Today Armour'.split()
 GROUPS={
@@ -102,6 +103,8 @@ async def report(c,owner,view,f,now):
                          WHERE enabled ORDER BY item_id,source LIMIT 100""")
         lines = [f"Schema {state['version']} · indexed {state['processed']} · primary failures {state['failures']}",
                  f"{len(rows)//2} watches · {sum(not r['error'] for r in rows)}/{len(rows)} scans complete · silent monitoring"]
+        for source in ('market','auction'):
+            lines.append(feed_health(await coverage(c,source)))
         if view=='Overview':
             return lines+['Configure private preferences in Setup. Start with Market for observed listings or History for sold prices. Personal and Resale show current matches. All trades are manual.']
         return lines+[f"Item {r['item_id']} {r['source']} · {r['pages']} pages · {now-r['stamp'] if r['stamp'] else '?'}s old · {r['error'] or 'complete'}"

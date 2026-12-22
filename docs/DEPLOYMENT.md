@@ -1,5 +1,7 @@
 # Release operations
 
+0.8.2-rc.1 adds read-only refresh counts. Compare the fresh and complete count against official scan stamps. No new settings or migration.
+
 The dormant TornW3B preview has no startup hook, deployment settings or migration. Keep live access disabled pending documented permissions. Verify the awaiting permission notice in Market and /marketstatus and the Personal reminder polling ready log after startup. Do not call the provider for a smoke test.
 
 Verify /findauction, /remindertest and authenticated Watches. Do not send a live test message on another person’s behalf. No new variables.

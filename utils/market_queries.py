@@ -28,14 +28,21 @@ async def search(conn, source, filters, sort='lowest', identity=None):
                             *args, timeout=4)
 
 
+def feed_health(row):
+    return (f"{row['source']} · {row['usable']}/{row['watches']} fresh and complete"
+            f" · {row['due']} due · {row['incomplete']} incomplete")
+
+
 async def coverage(conn, source):
     return await conn.fetchrow("""
-        SELECT count(*) AS watches, max(completed) AS latest, min(completed) AS oldest,
+        SELECT $1::text AS source, count(*) AS watches, max(completed) AS latest, min(completed) AS oldest,
+            count(*) FILTER(WHERE due<=now()) AS due,
+            count(*) FILTER(WHERE error IS NULL AND floor(extract(epoch from now()))-stamp
+                BETWEEN 0 AND CASE WHEN source='market' THEN 7200 ELSE 1800 END) AS usable,
             count(*) FILTER(WHERE error IS NOT NULL) AS incomplete,
             count(*) FILTER(WHERE failures>0) AS failures,
-            count(*) FILTER(WHERE stamp IS NULL OR
-                extract(epoch from now())-stamp>2*greatest(delay,
-                    CASE WHEN source='market' THEN 3600 ELSE 900 END)) AS stale,
+            count(*) FILTER(WHERE stamp IS NULL OR floor(extract(epoch from now()))-stamp
+                NOT BETWEEN 0 AND CASE WHEN source='market' THEN 7200 ELSE 1800 END) AS stale,
             max(error) AS example
         FROM market_scan JOIN market_watch USING(item_id) WHERE enabled AND source=$1
     """, source, timeout=3)

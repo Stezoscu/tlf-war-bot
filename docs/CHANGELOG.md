@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.2-rc.1 · Feed freshness
+
+Dashboard Overview and Health and Discord /marketstatus now separate due scans from complete feeds inside the opportunity age window. No scheduler changes.
+
 ## 0.8.1-rc.1 · Dormant TornW3B integration
 
 Prepared bounded bazaar reads, UID reconciliation, volatile retention and attributed dashboard and Discord simulations. Live access disabled. The pending permission notice preserves Market page capacity and empty-state guidance. Reminder polling logs its first successful check without account details.

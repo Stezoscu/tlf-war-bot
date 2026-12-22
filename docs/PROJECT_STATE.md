@@ -1,5 +1,7 @@
 # Project state · 22 December 2026
 
+0.8.2-rc.1 · Feed health by source · 333 tests passed. Railway bfadd8a verified dormant reporting, reminder polling and 52 synced commands on schema 10. Provider permission pending.
+
 0.8.1-rc.1 · Dormant bazaar reporting. The owner contacted Weav3r. No live access, storage, alerts or schema change. Official collection and private reminders remain independent.
 
 Production 7973533 · 52 commands · schema 10 · 0.8.0-rc.1 · Armour research and reliable trading workflows · 318 tests. See [release evidence](PROGRAMME_LOG.md).
