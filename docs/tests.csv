@@ -59,3 +59,4 @@ T-H42,0.4.5-rc.2,Operations,PostgreSQL 18.7 and offline regression,272 passed
 T-H43,0.4.5-rc.3,Operational corrections,PostgreSQL 18.7 including 5012 decisions,274 passed
 T-H44,0.5.0-rc.1,Legacy financial evidence,PostgreSQL 18.7 and offline regression,276 passed
 T-H45,0.5.1-rc.1,Portfolio and capital,PostgreSQL 18.7 and offline regression,278 passed
+T-H46,0.5.2-rc.1,Trading results and goals,PostgreSQL 18.7 and offline regression,280 passed

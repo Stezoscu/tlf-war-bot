@@ -135,3 +135,33 @@ def test_watch_limits():
                1000000000,NOW)
     assert t['uncommitted']==1 and t['potential']==400
     assert t['committed']==0 and t['available']==919000000
+
+
+def test_actual_performance():
+    from utils.planning import results,allocate
+    profit,lines=results([dict(buy=dict(BUY,expected_profit=99),sale=SALE),
+                         dict(buy=dict(BUY,purpose='personal'),sale=SALE),
+                         dict(buy=BUY,sale=SALE,void=True),dict(buy=BUY)],NOW,10**9)
+    assert profit==15000000 and 'purchases 2' in str(lines)
+    assert '4,000,000' in str(lines) and 'expected $99' in str(lines)
+    with pytest.raises(ValueError):
+        allocate({},101)
+
+
+@isolated
+async def test_goals(c,another):
+    from utils.planning import plan,allocate
+    from utils.opportunity import preset
+    await setup(c)
+    def configure(s):
+        s.update(preset())
+        s['rules']['vanguard gloves']['target']=20000000
+        allocate(s,50)
+    await db.edit(c,1,configure)
+    key=await ledger.change(c,1,'buy',None,BUY,NOW)
+    assert 'gap T$20,000,000' in str(await plan(c,1,NOW,'hands'))
+    await ledger.change(c,1,'sell',key,SALE,NOW,True)
+    goals=str(await plan(c,1,NOW,'hands'))
+    assert 'gap T$12,500,000' in goals and '1 whole' in goals
+    assert 'Dune Gloves' in goals and 'Riot Helmet' not in goals
+    assert 'Dune Gloves' not in str(await plan(c,2,NOW))

@@ -131,12 +131,18 @@ async def change(c,owner,action,position,values,now,confirm=False):
                                      v['evaluation'],owner)
                 if not ref or json.loads(ref)['item'].get('uid')!=v.get('uid',r['buy'].get('uid')):
                     raise ValueError('Matching evaluation not found.')
+                decision=json.loads(ref)
+                v['expected_profit']=decision.get('profit')
+                v['estimate_at']=decision.get('evaluated')
             if v.get('uid') and r['buy'].get('uid',v['uid'])!=v['uid']:
-                r['buy'].pop('evaluation',None)
+                for k in ('evaluation','expected_profit','estimate_at'):
+                    r['buy'].pop(k,None)
                 r['buy'].pop('watch',None)
             if any(k in v and v[k]!=r['buy'].get(k) for k in ('name','uid','item_id')):
                 r.pop('mark',None)
             r['buy'].update(v)
+            if (r['buy'].get('estimate_at') or now+1)>r['buy']['at']:
+                r['buy'].pop('expected_profit',None)
         elif action=='mark':
             if 'sale' in r or v.get('uid')!=r['buy']['uid'] or not v.get('fair'):
                 raise ValueError('Holding changed. Refresh your portfolio.')

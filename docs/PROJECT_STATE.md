@@ -1,5 +1,7 @@
 # Project state · 22 December 2026
 
+0.5.2-rc.1 · Trading results and goals · 280 tests. See [release evidence](PROGRAMME_LOG.md).
+
 0.5.1-rc.1 · Portfolio and capital · 278 tests. See [release evidence](PROGRAMME_LOG.md).
 
 0.5.0-rc.1 · Legacy financial evidence · 276 tests. See [release evidence](PROGRAMME_LOG.md).
