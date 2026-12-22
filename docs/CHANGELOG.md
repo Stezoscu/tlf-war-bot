@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.8.4-rc.1 · Dashboard entry
+
+Dedicated session-independent /login page and safe HEAD responses. Same-origin referrers for clean HTML preserve browser form Origin. Strict POST, session, host, TLS, CSRF, query rejection and Coach grant checks remain in force.
 ## 0.8.3-rc.1 · Coach integration readiness
 
 Added 14 read-only operations with disabled-by-default authentication, scoped owner grants, bounded reports, OpenAPI and a backend client example. Extracted the shared Vanguard progress calculation. No migration or new service.

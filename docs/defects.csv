@@ -45,3 +45,4 @@ REL-030,Failed page refreshes last success,P1,Separate response valid page and s
 REL-031,Historical and new ID batch overlap,P1,Duplicate bonus key reproduced then fixed by deduplication before expansion,Regression passed locally,M-041
 REL-032,Item Market pages can have different cache timestamps,P2,Benelli adjacent pages 1797854074 and 1797854114,Open coverage limitation - conservative partial protection retained,M-047
 REL-033,Duplicate auction command name,P1,4abf54c interrupted guild registration and legacy startup,Corrected 9b1ea26 - 52 synced and ready,M-075
+REL-034,Desktop 403 before dashboard code entry,P1,Clean GET 200 - HEAD 403 - no-referrer may suppress form Origin,Isolated sign-in path and policy correction - original desktop cause unconfirmed,M-078

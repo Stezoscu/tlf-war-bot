@@ -21,6 +21,14 @@ HEADERS = {
 }
 
 
+def login_page():
+    return web.Response(content_type='text/html',text="""<!doctype html><meta name=viewport content="width=device-width, initial-scale=1">
+            <title>Torn Market Intelligence</title><h1>Private workspace</h1>
+            <form method=post action="/">Use /dashboard in Discord. Enter your two-minute code here only.
+            <input name=code type=password autocomplete=off required><label>Session minutes
+            <select name=minutes><option>30</option><option>20</option><option>10</option></select></label><button>Sign in</button></form>""")
+
+
 class Dashboard:
     def __init__(self,pool,domain):
         self.ready = False
@@ -33,6 +41,7 @@ class Dashboard:
         self.busy = asyncio.Lock()
         self.app = web.Application(client_max_size=8192)
         self.app.router.add_route('*','/',self.handle)
+        self.app.router.add_get('/login',self.handle)
         from utils.coach_api import Integration, PATH
         self.integration = Integration(self)
         self.app.router.add_route('*',PATH+'{op}',self.integration.handle)
@@ -54,6 +63,12 @@ class Dashboard:
         except Exception:
             response = web.Response(status=503,text='Unavailable. Check records before retrying.')
         response.headers.update(HEADERS)
+        # Native form POSTs need a non-null Origin. Only clean HTML pages can
+        # refer to this same origin. Nothing is sent to another origin.
+        if response.status==200 and response.content_type=='text/html':
+            response.headers['Referrer-Policy']='same-origin'
+        if response.status==403 and not response.body:
+            response.text='Market dashboard request rejected. Open the clean HTTPS /login link from Discord in a new tab.'
         return response
 
     async def dispatch(self,r):
@@ -61,10 +76,17 @@ class Dashboard:
         if (r.headers.getall('Host',[])!=[self.domain] or
                 r.headers.getall('X-Forwarded-Proto',[])!=['https'] or
                 'Content-Encoding' in r.headers or 'Transfer-Encoding' in r.headers or
-                (r.method=='GET' and r.content_length) or
-                r.query_string or r.method not in ('GET','POST')):
+                (r.method in ('GET','HEAD') and r.content_length) or
+                r.query_string or r.method not in ('GET','HEAD','POST')):
             return web.Response(status=403)
         now = time.monotonic()
+        # No session lookup, code redemption, DB read or service grant here.
+        if r.path=='/login' or r.method=='HEAD':
+            if r.method not in ('GET','HEAD'):
+                return web.Response(status=403)
+            if not self.ready:
+                return web.Response(status=503,text='Sign-in temporarily unavailable.')
+            return login_page()
         token = r.cookies.get(COOKIE,'')
         self.sessions = {k:v for k,v in self.sessions.items() if v[1]>now}
         session = self.sessions.get(token)
@@ -118,11 +140,7 @@ class Dashboard:
         if not self.ready:
             return web.Response(status=503,text='Sign-in temporarily unavailable.')
         if not session:
-            return web.Response(content_type='text/html',text="""<!doctype html><meta name=viewport content="width=device-width, initial-scale=1">
-            <title>Torn Market Intelligence</title><h1>Private workspace</h1>
-            <form method=post>Use /dashboard in Discord. Enter your two-minute code here only.
-            <input name=code type=password autocomplete=off required><label>Session minutes
-            <select name=minutes><option>30</option><option>20</option><option>10</option></select></label><button>Sign in</button></form>""")
+            return login_page()
         if self.busy.locked():
             return web.Response(status=429,text='Another report is running. Try again shortly.')
         if fields.get('action')=='find' and fields.get('view')=='Watches':

@@ -165,3 +165,61 @@ async def test_research_and_trades(c,another):
         assert 'Benelli' in await page(c,3,'token',dict(view=view))
     assert 'positive ID' in await page(c,3,'token',dict(view='Value',identifier='invalid'))
     assert 'No confirmed sales' in await page(c,3,'token',dict(view='History',item='missing'))
+
+def test_discord_landing_with_coach_enabled(monkeypatch):
+    import hashlib
+    import json
+    import secrets
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+    from commands.dashboard import dashboard
+    token=secrets.token_hex(32)
+    monkeypatch.setenv('COACH_API_ENABLED','1')
+    monkeypatch.setenv('COACH_PRIVATE_ENABLED','1')
+    monkeypatch.setenv('COACH_BINDINGS',json.dumps({hashlib.sha256(token.encode()).hexdigest():'42'}))
+
+    async def check():
+        host='test.up.railway.app'
+        origin='https://'+host
+        headers={'Host':host,'X-Forwarded-Proto':'https'}
+        service=Dashboard(None,host)
+        assert service.integration.grants
+        async with TestClient(TestServer(service.app)) as client:
+            assert (await client.get('/login',headers=headers)).status==503
+            service.ready=True
+            send=AsyncMock()
+            interaction=SimpleNamespace(client=SimpleNamespace(dashboard=service),user=SimpleNamespace(id=7),
+                                        response=SimpleNamespace(send_message=send))
+            await dashboard.callback(interaction,'Ledger')
+            message=send.call_args.args[0]
+            assert f'<{origin}/login>' in message and send.call_args.kwargs['ephemeral']
+            code=message.split(chr(96))[1]
+            assert service.codes[code][0]==7
+            for path in ('/','/login'):
+                reply=await client.get(path,headers=headers)
+                assert reply.status==200 and not reply.cookies
+                body=await reply.text()
+                assert 'name=code' in body and 'action="/"' in body and code not in body
+                assert reply.headers['Referrer-Policy']=='same-origin'
+                assert 'no-store' in reply.headers['Cache-Control']
+                assert (await client.head(path,headers=headers)).status==200
+                assert (await client.get(path+'?source=test',headers=headers)).status==403
+            for h in ('Host','X-Forwarded-Proto'):
+                assert (await client.get('/login',headers={**headers,h:'invalid'})).status==403
+            assert (await client.post('/login',headers=headers,data={'code':code})).status==405
+            async def redeem(site):
+                return await client.post('/',data={'code':code},headers={**headers,'Origin':site},allow_redirects=False)
+            assert (await redeem('null')).status==403
+            assert (await redeem('https://other.example')).status==403
+            response=await redeem(origin)
+            assert response.status==303
+            key=response.cookies[COOKIE].value
+            assert service.sessions[key][0]==7 and service.sessions[key][3]=='Ledger'
+            assert (await redeem(origin)).status==403
+            browser={**headers,'Cookie':COOKIE+'='+key}
+            assert 'name=code' in await (await client.get('/login',headers=browser)).text()
+            api=await client.post('/integration/v1/equipment',json={},headers=browser)
+            assert api.status==403
+            assert (await client.get('/',headers={**headers,'Authorization':'Bearer '+token})).status==200
+            assert len(service.sessions)==1
+    asyncio.run(check())

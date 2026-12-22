@@ -35,3 +35,4 @@ Legacy,2026-12-05,Running; partial validation,Restarted; alerts resumed; freezin
 0.8.1-rc.1,2026-12-22,Deployed bfadd8a,332 tests - schema 10 - provider access disabled
 0.8.2-rc.1,2026-12-22,Deployed 060d48b,333 tests - schema 10
 0.8.3-rc.1,2026-12-22,Deployed 4c0f60e - access disabled,339 tests - schema 10
+0.8.4-rc.1,2026-12-22,Local validation passed,Dedicated login and native form compatibility - 340 tests - schema unchanged

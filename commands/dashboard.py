@@ -13,7 +13,7 @@ async def dashboard(interaction:discord.Interaction,
     else:
         try:
             code = service.issue(interaction.user.id,view)
-            message = (f'Open {view} at <https://{service.domain}/> and enter `{code}` within two minutes. '
+            message = (f'Open {view} at <https://{service.domain}/login> and enter `{code}` within two minutes. '
                        'Single use. Never share this code. Choose a session of 10, 20 or 30 minutes.')
         except ValueError:
             message = 'Busy. Try again shortly.'
