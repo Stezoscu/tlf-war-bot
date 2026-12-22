@@ -13,6 +13,7 @@ from utils.valuation_queries import value_target
 from utils.equipment_history import sale_summaries
 from constants import GUILD_ID
 from utils.api import client
+from utils import bazaar
 from utils.auction_analysis import connection
 from utils.auction_queries import Filters, positive_id
 from utils.live_market import configure
@@ -159,6 +160,7 @@ async def marketwatch(interaction: discord.Interaction, action: Literal['list','
 async def marketstatus(interaction: discord.Interaction, page: app.Range[int,1,5]=1):
     async def render(conn):
         lines = [client.usage(), 'Process totals since startup · free = current rolling-minute slots']
+        lines.extend(await bazaar.report(conn,interaction.user.id,int(time.time())))
         for source in INTERVAL:
             c = await coverage(conn, source)
             count = await count_current(conn, source)

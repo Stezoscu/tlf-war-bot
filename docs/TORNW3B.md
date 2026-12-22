@@ -1,12 +1,22 @@
 # Bazaar decision · 22 December 2026
 
-**0.4.6 deferred.** The official API lacks a practical public equipment book for other sellers. The external provider's contract does not settle permissions for this workflow. No collector, credentials, Premium, operator contact or third-party listing requests. Keep 18 official watches. No valuation dependency on bazaar observations.
+**Local preparation only.** The owner contacted Weav3r on Discord. Permission remains pending. Silence grants no rights. No automated collection, live samples, third-party persistence, alerts or deployment. Existing official coverage continues independently.
+
+## Synthetic preview
+
+The published [OpenAPI contract](https://weav3r.dev/openapi-spec.json) informs the fixtures in tests/test_tornw3b.py. Run them with the repository pytest command. No credentials or live calls are needed. The anonymous transport refuses access before networking. No startup job or environment toggle is registered.
+
+Use one shared Budget(rpm) across both routes, with 1–5 calls per rolling minute and Retry-After suppression. Each requested item and route has up to three pages of 100. Cache.refresh accepts an injected client, an item ID and exact name, a ranked flag and a Unix clock. The RAM preview holds at most 20 route and item pairs. It defaults to current only. Cache(history_seconds=N) optionally keeps up to 500 replaced price observations for at most 30 days in synthetic exercises. Expiry is lazy on access or refresh. Restart drops everything. Do not use lazy expiry to promise a contractual deletion deadline.
+
+Only single-unit bazaar asks with positive equipment UIDs enter the preview. A bad page blocks the affected item. Unknown, stale or conflicting evidence cannot prove absence or sale. A 180-second age limit is a provisional simulation rule, not a provider guarantee. A ranked update and the older of generation and last check govern freshness. Content change time is separate. Exact agreement on item, UID and ask merges the routes. Any official observation for that UID takes precedence. Other sellers and unknown IDs cannot supply missing attributes.
+
+The dashboard Market page and private /marketstatus show source and disabled status. With injected fixtures they compare up to three unique asks against completed sales and private limits. These simulations bypass persistent opportunity processing. No ask enters sale evidence. Confirm permitted routes, limits, clock semantics, cache duration, UID joins, attribution and reporting separately before enabling anything. Alerts still require explicit owner approval.
 
 [Torn OpenAPI 6.29.1](https://www.torn.com/swagger/openapi.json) lists /market/bazaar and /market/{id}/bazaar for public-key directory lookups. Specialized results identify bazaars, opening status and customer counts. They lack prices, equipment UIDs and bonuses. /user/bazaar returns the key owner's own listings, with offset/limit, category-dependent details and sensitive access. No supported seller inventory fan-out was established. Do not enumerate sellers or request more permissions. [Torn API guidelines](https://www.torn.com/api.html) require appropriate disclosure of integrated services.
 
 Rechecked the [site](https://weav3r.dev/), [API page](https://www.weav3r.dev/api-docs.html), [OpenAPI contract](https://weav3r.dev/openapi-spec.json) and [terms](https://weav3r.dev/terms-of-service). The route matrix below still applies. Anonymous reads and provider-side caching are documented. Excessive automation is prohibited. No clear grant verified for ongoing private monitoring, even a current-only external cache, UID joins, retained observations or price history, automated private Discord alerts or direct purchase links. This is unresolved permission, not a finding of a blanket prohibition. Numeric ranked endpoint limits, the conflicting full-book caps, stable listing identity, armour stats and underlying observation latency remain open. Do not infer completeness from pages with mixed generation times, missing UIDs or incomplete totals. No third-party budget is active.
 
-## Owner message for Weav3r · unsent
+## Original proposed wording · owner has contacted Weav3r separately
 
 Hi Weav3r, may I poll /ranked-weapons and /marketplace/{itemId} anonymously for a small equipment watchlist in a private, noncommercial Torn bot, at most five total requests per minute or your lower limit? May I cache current asks in memory, match equipment UIDs to my own auction history, and send private Discord alerts with price and bazaar links? Separately, may I keep UID, price and timestamp changes for up to 30 days? Current-only operation is fine if required. No automated trading, mugging or public feed. Could you confirm route limits, required attribution, deletion rules, timestamp meaning and supported listing links? Thanks.
 

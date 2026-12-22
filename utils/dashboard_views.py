@@ -11,6 +11,7 @@ from utils import auction_queries as history, auction_watch as watches, trading_
 from utils import opportunity_store as db, planning, portfolio, auction_outcomes, opportunity_alerts
 from utils.opportunity import policy, resale_ceiling, issues
 from utils.valuation_queries import resolve
+from utils import bazaar
 
 VIEWS = 'Overview Value History Market Personal Resale Immediate Early Near Combined Review Watches Portfolio Ledger Performance Capital Vanguard Monitoring Outcomes Preferences Decisions Health Setup Today Armour'.split()
 GROUPS={
@@ -129,8 +130,10 @@ async def report(c,owner,view,f,now):
             ceiling = f"Recorded resale ceiling ${resale_ceiling(settings['policy'],assessment.net):,} · verify actual cash"
         return [valuation.render(v,True,True),ceiling]
     if view=='Market':
-        return [f"{x['name']} · UID {x.get('uid')} · {x['source']} #{x['identity']} · cached {'ask' if x['source']=='market' else 'bid'} ${x['price']:,} · {now-x['stamp']}s old · {', '.join(issues(x,now)) or 'fresh'}"
-                for x in (await db.observations(c)).values() if matches(x)]
+        official = await db.observations(c)
+        extra = await bazaar.report(c,owner,now,official,matches)
+        return extra+[f"{x['name']} · UID {x.get('uid')} · {x['source']} #{x['identity']} · cached {'ask' if x['source']=='market' else 'bid'} ${x['price']:,} · {now-x['stamp']}s old · {', '.join(issues(x,now)) or 'fresh'}"
+                      for x in official.values() if matches(x)]
     if view in VIEWS[4:11]:
         decisions,_ = await db.current(c,owner,now)
         def selected(d):

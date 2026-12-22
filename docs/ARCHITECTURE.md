@@ -1,5 +1,7 @@
 # Current architecture
 
+[TornW3B](TORNW3B.md) has an isolated anonymous client, independent budget and volatile preview. Private reports reuse completed-sale valuation and opportunity assessment without entering scheduled jobs, writes or notifications.
+
 See [Programme 4](PROGRAMME_LOG.md) for storage, request boundaries and failure handling.
 
 See [Programme 3](PROGRAMME_LOG.md) for storage, request boundaries and failure handling.

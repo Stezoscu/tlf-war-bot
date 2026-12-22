@@ -1,5 +1,7 @@
 # Torn Market Intelligence
 
+[TornW3B preview](docs/TORNW3B.md) is local and synthetic only. Production uses official feeds.
+
 Use /findauction for active listings and /auctionsearch for completed sales. Run /remindertest to check private delivery. In the dashboard use Find & watch or Armour prices. [Practical trading guide](docs/PROGRAMME_LOG.md).
 
 See [Programme 4 usage](docs/PROGRAMME_LOG.md) for updated commands and privacy limits.

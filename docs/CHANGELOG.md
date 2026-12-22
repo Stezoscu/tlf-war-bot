@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased · local TornW3B preview
+
+Prepared bounded bazaar reads, UID reconciliation, volatile retention and attributed dashboard and Discord simulations. Live access disabled.
+
 0.8.0-rc.1 · Armour research and reliable trading workflows · 318 tests. See [release evidence](PROGRAMME_LOG.md).
 
 0.7.1-rc.2 · Active command compatibility · 313 tests. See [release evidence](PROGRAMME_LOG.md).

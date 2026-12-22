@@ -98,7 +98,7 @@ def issues(x, now):
     age = now-x['stamp']
     if age < 0:
         reasons.append('future timestamp')
-    if age > 2*INTERVAL[x['source']]:
+    if age > (180 if x['source']=='bazaar' else 2*INTERVAL[x['source']]):
         reasons.append('stale '+x['source'])
     if x.get('error'):
         reasons.append('incomplete or superseded scan')
