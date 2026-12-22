@@ -236,3 +236,6 @@ No schema or credential changes. Verify 45 commands, API counters in process log
 
 ## 0.4.4-rc.1
 No settings or migrations. Verify evaluation backlog drains, peak memory, API waits and command sync. Keep existing scopes and incomplete scans. Rollback to f380a35 restores the 500-row constraint. See [coverage evidence](releases/v0.4.4.md).
+
+## 0.4.5-rc.1
+Preserve 18 scopes, schema 9 and personal reminders. Verify report, outcomes, 45 commands and worker health. Rollback 884b3ef retains data but restores early-bid counting.

@@ -5,4 +5,4 @@ Use [valuation](VALUATION.md) and [study](VALUATION_STUDY.md) as the policy and 
 
 Follow [watches](releases/v0.3.2.md), [opportunities](releases/v0.4.0.md), [silent alerts](releases/v0.4.1.md) and [ledger](releases/v0.4.2.md) in sequence. Existing roadmap and CSV registers remain authoritative for status.
 
-The [0.4.3 extension](releases/v0.4.3.md) authorises bounded watch expansion and operational measurement. The [0.4.4 release](releases/v0.4.4.md) extends this to bounded worker scaling, private validation and measured coverage. Stop there.
+The [0.4.3 extension](releases/v0.4.3.md) authorises bounded watch expansion and operational measurement. The [0.4.4 release](releases/v0.4.4.md) extends this to bounded worker scaling, private validation and measured coverage. Follow [actionable auctions](releases/v0.4.5.md) with a bounded bazaar review. No 0.4.6 integration unless practical and explicitly permitted.

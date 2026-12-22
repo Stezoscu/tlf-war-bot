@@ -138,7 +138,9 @@ def assess(x, ev, profile, now):
         reasons += [ev['restriction'] or 'unsupported resale', *ev['rationale']]
     review = valid and not ok and (x.get('rarity') or '').lower()=='orange'
     kind = 'both' if own and ok else 'personal' if own else 'resale' if ok else 'manual' if review else 'ineligible'
+    rule=profile.get('rules',{}).get(x['name'].casefold(),{})
     return dict(item=x, evidence=ev, policy=p, evaluated=now, age=now-x['stamp'], kind=kind,
+                personal_limit=rule.get('maximum'),
                 personal=own, resale=ok, manual=review, reasons=reasons, capital=cost,
                 exposure=100*cost/p['capital'], profit=profit, ceiling=ceiling,
                 roi=100*profit/cost if cost and profit is not None else None,

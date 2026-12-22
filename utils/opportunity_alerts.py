@@ -4,6 +4,7 @@ from collections import Counter
 from statistics import median
 
 from utils.opportunity import fresh, policy, issues
+from utils.auction_outcomes import stage
 
 LIVE_APPROVED = False
 DEFAULT = dict(personal=True, resale=True, both=True, profit=10_000_000, roi=15,
@@ -51,6 +52,9 @@ def decide(d,p,now,prior=None,last=None):
     x=d['item']
     if not fresh(x,now) or x.get('conflict') or d['evidence'].get('conflict'):
         return 'stale or conflicting'
+    status=stage(d,now)
+    if status in ('early watch','awaiting check','over ceiling','no bid room'):
+        return status
     if d['kind'] in ('manual','ineligible'):
         return d['kind']
     if p['destination']=='off' or not p[d['kind']]:
@@ -94,6 +98,8 @@ async def plan(c,owner,revision,settings,items,now):
             [k[0] for k in items],[k[1] for k in items],[x['stamp'] for x in items.values()],timeout=3)
         last=await c.fetchval("""
             SELECT max(decided) FROM opportunity_alert WHERE owner_id=$1 AND outcome='would send'
+              AND NOT (result->'item'->>'source'='auction' AND
+                       (result->'item'->>'ends')::bigint-decided>900)
         """,owner)
         selected=[]
         updates=[]
@@ -112,7 +118,10 @@ async def plan(c,owner,revision,settings,items,now):
             if decision in ('would send','quiet'):
                 old=await c.fetchval("""
                     SELECT result FROM opportunity_alert WHERE owner_id=$1 AND fingerprint=$2
-                    AND outcome='would send' ORDER BY decided DESC LIMIT 1
+                    AND outcome='would send'
+                    AND NOT (result->'item'->>'source'='auction' AND
+                         (result->'item'->>'ends')::bigint-decided>900)
+                    ORDER BY decided DESC LIMIT 1
                 """,owner,key)
                 decision=decide(d,p,now,json.loads(old) if old else None,last)
                 if key in seen:
@@ -153,7 +162,8 @@ async def deliver(pool,owner,selected,send):
 
 
 def report(rows):
-    outcomes=Counter(r['outcome'] for r in rows)
+    outcomes=Counter()
+    immediate,personal,resale,manual=set(),set(),set(),set()
     hits=[]
     listings, states, uids, eligible, publications = set(), set(), set(), set(), set()
     rejected=Counter()
@@ -171,7 +181,20 @@ def report(rows):
         checks+=row.get('rechecks') or 0
         if d['personal'] or d['resale']:
             eligible.add(key)
-        if row['outcome']=='would send':
+        status=stage(d,row['decided'])
+        decision=row['outcome']
+        if status=='early watch' and decision=='would send':
+            decision='historical early'
+        outcomes[decision]+=1
+        if status=='immediate ask':
+            immediate.add(key)
+        if d['personal']:
+            personal.add(key)
+        if d['resale']:
+            resale.add(key)
+        if d['manual']:
+            manual.add(key)
+        if decision=='would send':
             hits.append(d)
         elif row['outcome']=='stale or conflicting':
             problems=issues(x,row['decided'])
@@ -181,6 +204,7 @@ def report(rows):
         elif row['outcome'] in ('manual','ineligible'):
             rejected.update(d['reasons'])
     lines=[f"Silent · {len(hits)} would send / {len(rows)} decisions (latest 5000, 7 days)",
+           f"Unique listings · immediate asks {len(immediate)} · personal {len(personal)} · resale {len(resale)} · manual {len(manual)}",
            f"{len(uids)} UIDs · {len(listings)} source listings · {len(eligible)} eligible at assessment",
            f"{len(publications)} publications by listing · {len(publications)-len(listings)} repeat snapshots · {changed} updated decisions",
            f"{len(states)} listing/price combinations · {len(rows)-len(states)} repeated prices · "
@@ -196,6 +220,6 @@ def report(rows):
         lines.append(name+' · '+', '.join(f'{k} {n}' for k,n in Counter(map(fn,hits)).most_common(6)))
     profits=[d['profit'] for d in hits if d['profit'] is not None]
     if profits:
-        lines.append(f'Indicative profit min / median / max T${min(profits):,} / {median(profits):,.0f} / {max(profits):,}')
+        lines.append(f'Conditional at observed price min / median / max T${min(profits):,} / {median(profits):,.0f} / {max(profits):,}')
     lines.append('Shared watches only, 1500 population limit. Gaps and delayed publications possible.')
     return '\n'.join(lines)

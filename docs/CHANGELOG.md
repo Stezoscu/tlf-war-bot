@@ -58,3 +58,6 @@ Aligned collection with publication clocks, triggered review after publication, 
 
 ## 0.4.4-rc.1
 Batch and resume evaluations, store effective sample and 30-day sales, distinguish page failures and measure repeated legacy stamps. Personal reminder timing and silent delivery policy unchanged.
+
+## 0.4.5-rc.1
+Separate early watches, timed auction assessments and immediate asks. Review confirmed closes using retained evidence. Delivery remains silent.

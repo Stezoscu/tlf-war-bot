@@ -15,6 +15,8 @@ Release,Objective,Exit criteria,Status
 0.4.2,Trading ledger,Manual confirmed purchases and sales with realised results and historical conversion rates,Deployed 68308df
 0.4.3,Operational optimisation,Measured bounded expansion and silent reporting,Deployed
 0.4.4,Coverage scaling,Bounded restart and silent quality review,Deployed
+0.4.5,Actionable opportunities,Timed auction checks and verified closes,Local
+0.4.6,Bazaar discovery,Requires permitted practical source,Conditional
 0.5.0,Financial migration,Balances and log records reconciled,Planned
 0.6.0,Dashboard and integration,Authenticated interfaces tested,Planned
 1.0.0,Production validation,All agreed gates passed,Planned

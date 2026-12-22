@@ -48,7 +48,7 @@ async def test_restart_and_delivery(c,another):
     try:
         assert not await a.plan(other,1,1,{},items,NOW+1)
         assert not await a.plan(other,2,1,{},items,NOW+1)
-        y=dict(X,source='auction',ends=NOW+5000,stamp=NOW+901)
+        y=dict(X,source='auction',price=99_000_000,ends=NOW+1600,stamp=NOW+901)
         items={('auction',1):y}
         await db.record(c,1,1,assess(y,EV,{},NOW+901))
         assert not await a.plan(other,1,1,{},items,NOW+901)

@@ -9,6 +9,7 @@ from commands.auction_watch import funding, safe
 from commands.market import respond
 from utils import opportunity_store as db
 from utils.auction_queries import positive_id
+from utils.auction_outcomes import stage
 from utils.opportunity import DEFAULT, SLOTS, policy, preset
 
 
@@ -98,9 +99,10 @@ def describe(d):
            ('bid ' if auction else 'ask ')+funding(x['price']),
            f"Fair {e['fair']} · {e['confidence']} / {e['liquidity']} · {e['matches']} sales",
            f"Capital {funding(d['capital'])} · {d['exposure']:.2f}% exposure"]
+    lines.insert(1,stage(d,d['evaluated'])+(f" · recorded end <t:{x['ends']}:R> · personal cap {d.get('personal_limit')}" if auction else ''))
     if d['profit'] is not None:
         lines += [f"Gross {e['gross']:,} · fee {d['fees']:,} · net {e['net']:,} T$",
-                  f"Indicative profit {d['profit']:+,} T$ · {d['roi'] or 0:+.2f}% · resale ceiling {d['ceiling']}"]
+                  f"Conditional at observed price {d['profit']:+,} T$ · {d['roi'] or 0:+.2f}% · resale ceiling {d['ceiling']}"]
     lines.append(' · '.join(d['reasons']))
     if d['policy']['available'] is None:
         lines.append('Actual available funds unknown.')
@@ -113,7 +115,7 @@ def describe(d):
 
 @app.command(description='Review recently observed equipment and private opportunity reasons.')
 async def opportunities(interaction:discord.Interaction,
-        strategy:Literal['eligible','personal','resale','both','manual','ineligible','all','coverage']='eligible',
+        strategy:Literal['eligible','personal','resale','both','manual','ineligible','all','coverage','early','actionable']='eligible',
         page:app.Range[int,1,1500]=1, evaluation:str=None):
     async def render(c):
         rows,n=await db.current(c,interaction.user.id,int(time.time()))
@@ -123,8 +125,10 @@ async def opportunities(interaction:discord.Interaction,
         if evaluation:
             key=positive_id(evaluation)
             return next((describe(r) for r in rows if r['id']==key),'No current evaluation with that ID.')
-        matches=[r for r in rows if strategy=='all' or r['kind']==strategy or
-                 (strategy=='eligible' and (r['personal'] or r['resale'])) or
+        now=int(time.time())
+        matches=[r for r in rows if (strategy=='early' and stage(r,now)=='early watch') or
+                 (strategy=='actionable' and stage(r,now) in ('immediate ask','near close')) or strategy=='all' or r['kind']==strategy or
+                 (strategy=='eligible' and stage(r,now) in ('immediate ask','near close')) or
                  (strategy in ('personal','resale','manual') and r[strategy])]
         if page>len(matches):
             return 'No current result here. Check coverage or try again after the next scan.'

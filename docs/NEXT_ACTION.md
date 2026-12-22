@@ -1,6 +1,6 @@
 # Next action
 
-Production 0.4.4-rc.1 · verified application 884b3ef · await owner direction.
+Production 0.4.4-rc.1 · verified application 884b3ef · verify 0.4.5 then review permitted bazaar discovery.
 
 Continue silent monitoring. At the 29 December 2026 review compare the [seven inherited watches](releases/v0.4.3.md) and [three new cohorts](releases/v0.4.4.md) separately by exposure time. Use first decision times where retained. Group by UID, source listing and price. Check subsequent evidence and distinguish manual review from would-send decisions. Use bounded read-only aggregates for the week if the 5,000-decision Discord window fills.
 

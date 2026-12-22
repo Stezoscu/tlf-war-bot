@@ -81,3 +81,6 @@ Use /marketstatus page:1 for coverage and rolling API demand. Use /opportunityal
 
 ## 0.4.4-rc.1
 Use /opportunities strategy:coverage to check [bounded evaluation and monitoring](docs/releases/v0.4.4.md). Early bids can rise before close.
+
+## 0.4.5-rc.1
+See [actionable auctions](docs/releases/v0.4.5.md) for /opportunities strategy:early or actionable and /opportunityalerts action:outcomes.

@@ -1,6 +1,6 @@
 # Project state · 22 December 2026
 
-Production [0.4.4-rc.1](releases/v0.4.4.md) at 884b3ef. 254 tests passed. Schema 9 and 45 commands. 605318 indexed at 12:29 UTC with no pending rows. Eighteen watches, three incomplete filtered market feeds. Personal reminders preserved. Opportunity delivery disabled. See [remaining checks](NEXT_ACTION.md).
+[0.4.5](releases/v0.4.5.md) prepared for rollout. Production [0.4.4-rc.1](releases/v0.4.4.md) at 884b3ef. 254 tests passed. Schema 9 and 45 commands. 605318 indexed at 12:29 UTC with no pending rows. Eighteen watches, three incomplete filtered market feeds. Personal reminders preserved. Opportunity delivery disabled. See [remaining checks](NEXT_ACTION.md).
 
 ## Earlier deployments
 

@@ -7,6 +7,7 @@ from utils.auction_analysis import connection
 from utils.opportunity import assess, evidence, fresh, policy
 from utils import trading_ledger
 from utils.live_market import published
+from utils.auction_outcomes import window, snapshot
 from utils.valuation import signature
 from utils.valuation_queries import value_target
 from utils import opportunity_alerts as alerts
@@ -91,12 +92,19 @@ async def evaluate(c,x,now):
 
 async def record(c,owner,revision,d):
     x = d['item']
+    if x['source']=='auction':
+        d=dict(d,checks=[snapshot(d)])
     return await c.fetchval("""
         INSERT INTO opportunity(owner_id,source,identity,stamp,evaluated,revision,result)
         VALUES($1,$2,$3,$4,$5,$6,$7)
         ON CONFLICT(owner_id,source,identity,stamp,revision) DO UPDATE
           SET result=excluded.result || jsonb_build_object('rechecks',
-                coalesce((opportunity.result->>'rechecks')::bigint,0)+1),
+                coalesce((opportunity.result->>'rechecks')::bigint,0)+1)
+                || CASE WHEN excluded.source='auction' THEN jsonb_build_object('checks',
+                   CASE WHEN jsonb_array_length(coalesce(opportunity.result->'checks','[]'::jsonb))>=32
+                     THEN ((opportunity.result->'checks') - 1) || (excluded.result->'checks')
+                     ELSE coalesce(opportunity.result->'checks','[]'::jsonb) || (excluded.result->'checks') END)
+                   ELSE '{}'::jsonb END,
               evaluated=excluded.evaluated
           WHERE opportunity.evaluated<excluded.evaluated
         RETURNING id
@@ -159,11 +167,16 @@ def batch(items, cache, waiting, now):
     for state in (cache,waiting):
         for key in state.keys()-items.keys():
             del state[key]
+    urgent=[]
     changed=[]
     publications=[]
     for key,x in items.items():
         old=cache.get(key)
-        if old and old[0]==x and now-old[2]['valued_at']<900:
+        due=window(x,now) in ('15m','5m') and (
+            not old or window(old[0],old[2]['valued_at'])!=window(x,now) or old[0]!=x)
+        if due:
+            urgent.append(key)
+        if not due and old and old[0]==x and now-old[2]['valued_at']<900:
             waiting.pop(key,None)
             continue
         waiting.setdefault(key,None)
@@ -172,7 +185,7 @@ def batch(items, cache, waiting, now):
         elif old[0]!=x:
             publications.append(key)
     fifo=list(waiting)
-    return list(dict.fromkeys(fifo[:BATCH//4]+changed+publications+fifo))[:BATCH]
+    return list(dict.fromkeys(fifo[:BATCH//4]+urgent+changed+publications+fifo))[:BATCH]
 
 
 def reusable(old,x,now):
@@ -180,7 +193,8 @@ def reusable(old,x,now):
         return False
     prior=old[0]
     # A new publication alone need not repeat comparable queries.
-    return (fresh(prior,old[2]['valued_at']) and fresh(x,now)
+    return (window(prior,old[2]['valued_at'])==window(x,now)
+            and fresh(prior,old[2]['valued_at']) and fresh(x,now)
             and dict(prior,stamp=x['stamp'])==x)
 
 
@@ -306,6 +320,11 @@ async def run(pool,send):
             if more:
                 continue
             try:
-                await asyncio.wait_for(published.wait(),115)
+                now=int(time.time())
+                boundaries=(x['ends']-offset-now for x,_,ev in cache.values()
+                            if x['source']=='auction' for offset in (900,300)
+                            if x['ends']-offset>ev['valued_at'])
+                delay=max(1,min(115,min(boundaries,default=115)))
+                await asyncio.wait_for(published.wait(),delay)
             except TimeoutError:
                 pass

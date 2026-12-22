@@ -21,3 +21,4 @@ Opportunity alerts,0.4.1 configurable private Discord alerts,Deployed silent
 Manual ledger,0.4.2 confirmed trades and realised results,Deployed
 Operational reporting,0.4.3 process demand and unique decisions,Deployed
 Bounded evaluation,0.4.4 fair batches and recovery,Deployed
+Auction outcomes,0.4.5 timed checks and immediate asks,Local
