@@ -1,6 +1,6 @@
 # Project state · 22 December 2026
 
-[0.4.4](releases/v0.4.4.md) passed 254 tests locally. Production [0.4.3-rc.1](releases/v0.4.3.md) at 75c1620. 248 tests passed. Schema 9, 45 commands, 605315 indexed and 604099 eligible sales at 11:49 UTC, queue empty. Historical 6054 pages preserved. Seven watches, one incomplete feed. Personal reminders enabled. Opportunity delivery disabled. See [remaining checks](NEXT_ACTION.md).
+Production [0.4.4-rc.1](releases/v0.4.4.md) at 884b3ef. 254 tests passed. Schema 9 and 45 commands. 605318 indexed at 12:29 UTC with no pending rows. Eighteen watches, three incomplete filtered market feeds. Personal reminders preserved. Opportunity delivery disabled. See [remaining checks](NEXT_ACTION.md).
 
 ## Earlier deployments
 

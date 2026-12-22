@@ -59,4 +59,4 @@ M-053,0.4.1,Private opportunity alerts,P1,Deployed silent,Assistant,Freshness an
 M-054,0.4.2,Manual trading ledger,P1,Deployed,Assistant,Confirmed purchases and sales with realised returns and historical rates,M-053
 M-055,0.3.0,Representative historical evaluation,P1,Complete,Assistant,1972 targets including 1000 held out - see VALUATION_STUDY.md,M-031
 M-058,0.4.3,Monitor coverage and process usage,P1,Deployed,Assistant,Recheck silent decisions by watch cohort on 29 December,M-053
-M-059,0.4.4,Validate coverage and silent bids,P1,Local,Assistant,Review publication gaps and subsequent auction outcomes on 29 December,M-058
+M-059,0.4.4,Validate coverage and silent bids,P1,Deployed,Assistant,Review publication gaps and subsequent auction outcomes on 29 December,M-058
