@@ -52,3 +52,6 @@ Private /opportunityalerts records silent decisions, rate limits, quiet hours an
 
 ## 0.4.2-rc.1 · 22 December 2026
 Use /ledger for private manual acquisitions, listing history, confirmed disposals, corrections, capital and bounded CSV. No automatic trading.
+
+## 0.4.3-rc.1 · 22 December 2026
+Aligned collection with publication clocks, triggered review after publication, added process and coverage counters and separated repeated observations. Trading gates unchanged.

@@ -3,7 +3,7 @@ import json
 from collections import Counter
 from statistics import median
 
-from utils.opportunity import fresh, policy
+from utils.opportunity import fresh, policy, issues
 
 LIVE_APPROVED = False
 DEFAULT = dict(personal=True, resale=True, both=True, profit=10_000_000, roi=15,
@@ -126,7 +126,9 @@ async def plan(c,owner,revision,settings,items,now):
                 INSERT INTO opportunity_alert(evaluation,owner_id,fingerprint,decided,outcome,result)
                 VALUES($1,$2,$3,$4,$5,$6)
                 ON CONFLICT(evaluation) DO UPDATE SET outcome=excluded.outcome,
-                    decided=excluded.decided,result=excluded.result
+                    decided=excluded.decided,result=excluded.result || jsonb_build_object(
+                        'first_decision',coalesce(opportunity_alert.result->'first_decision',
+                            jsonb_build_object('at',opportunity_alert.decided,'outcome',opportunity_alert.outcome)))
                 WHERE opportunity_alert.outcome<>'would send'
             """,updates)
         return selected
@@ -149,9 +151,39 @@ async def deliver(pool,owner,selected,send):
 
 def report(rows):
     outcomes=Counter(r['outcome'] for r in rows)
-    hits=[json.loads(r['result']) for r in rows if r['outcome']=='would send']
+    hits=[]
+    listings, states, uids, eligible, publications = set(), set(), set(), set(), set()
+    rejected=Counter()
+    checks=changed=0
+    for row in rows:
+        d=json.loads(row['result'])
+        x=d['item']
+        key=(x['source'],x['identity'])
+        listings.add(key)
+        publications.add((*key,x['stamp']))
+        changed+=int('first_decision' in d)
+        states.add((*key,x['price']))
+        if x.get('uid'):
+            uids.add(x['uid'])
+        checks+=row.get('rechecks') or 0
+        if d['personal'] or d['resale']:
+            eligible.add(key)
+        if row['outcome']=='would send':
+            hits.append(d)
+        elif row['outcome']=='stale or conflicting':
+            problems=issues(x,row['decided'])
+            if d['evidence'].get('conflict'):
+                problems.append('UID item mismatch')
+            rejected.update(problems or ['earlier validity failure'])
+        elif row['outcome'] in ('manual','ineligible'):
+            rejected.update(d['reasons'])
     lines=[f"Silent · {len(hits)} would send / {len(rows)} decisions (latest 5000, 7 days)",
+           f"{len(uids)} UIDs · {len(listings)} source listings · {len(eligible)} eligible at assessment",
+           f"{len(publications)} publications by listing · {len(publications)-len(listings)} repeat snapshots · {changed} updated decisions",
+           f"{len(states)} listing/price combinations · {len(rows)-len(states)} repeated prices · "
+           f"{checks} additional same-publication evaluations since 0.4.3",
            ' · '.join(f'{k} {n}' for k,n in outcomes.items())]
+    lines.append('Overlapping reasons · '+', '.join(f'{k} {n}' for k,n in rejected.most_common(12)))
     def band(d):
         price=d['item']['price']
         return ['under 50m','50–100m','100–200m','200m+'][sum(price>=v*10**6 for v in (50,100,200))]

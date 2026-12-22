@@ -75,3 +75,6 @@ Private /opportunityalerts records silent decisions, rate limits, quiet hours an
 
 ## Manual ledger · 0.4.2
 Use /ledger for private manual acquisitions, listing history, confirmed disposals, corrections, capital and bounded CSV. No automatic trading. See [usage and limitations](docs/releases/v0.4.2.md).
+
+## Operational monitoring · 0.4.3
+Use /marketstatus page:1 for coverage and rolling API demand. Use /opportunityalerts action:report for private [decision counts and limitations](docs/releases/v0.4.3.md).

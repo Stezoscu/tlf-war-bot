@@ -6,6 +6,7 @@ import time
 from utils.auction_analysis import connection
 from utils.opportunity import assess, evidence, fresh, policy
 from utils import trading_ledger
+from utils.live_market import published
 from utils.valuation import signature
 from utils.valuation_queries import value_target
 from utils import opportunity_alerts as alerts
@@ -62,7 +63,10 @@ async def observations(c):
         FROM market_status l JOIN market_scan s USING(item_id,source)
         JOIN market_watch w USING(item_id)
         WHERE w.enabled AND l.status='observed'
-        ORDER BY l.stamp DESC,l.source,l.identity LIMIT 500
+        ORDER BY (s.error IS NULL AND s.stamp=l.stamp AND
+            extract(epoch FROM now())-l.stamp BETWEEN 0 AND
+            CASE WHEN l.source='auction' THEN 1800 ELSE 7200 END) DESC,
+            l.stamp DESC,l.source,l.identity LIMIT 500
     """,timeout=3)
     items, uids = {}, {}
     for r in rows:
@@ -89,7 +93,9 @@ async def record(c,owner,revision,d):
         INSERT INTO opportunity(owner_id,source,identity,stamp,evaluated,revision,result)
         VALUES($1,$2,$3,$4,$5,$6,$7)
         ON CONFLICT(owner_id,source,identity,stamp,revision) DO UPDATE
-          SET result=excluded.result,evaluated=excluded.evaluated
+          SET result=excluded.result || jsonb_build_object('rechecks',
+                coalesce((opportunity.result->>'rechecks')::bigint,0)+1),
+              evaluated=excluded.evaluated
           WHERE opportunity.evaluated<excluded.evaluated
         RETURNING id
     """,owner,x['source'],x['identity'],x['stamp'],d['evaluated'],revision,json.dumps(d))
@@ -197,8 +203,17 @@ async def run(pool,send):
                     await alerts.migrate(c)
                     await trading_ledger.migrate(c)
                 ready=True
+            published.clear()
             await cycle(pool,cache)
             await monitor(pool,send)
         except Exception as exc:
             print(f'Opportunity scan delayed ({type(exc).__name__})')
-        await asyncio.sleep(120 if ready else 10)
+        if not ready:
+            await asyncio.sleep(10)
+        else:
+            # Coalesce nearby publications without waiting for the two-minute fallback.
+            await asyncio.sleep(5)
+            try:
+                await asyncio.wait_for(published.wait(),115)
+            except TimeoutError:
+                pass

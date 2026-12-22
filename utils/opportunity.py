@@ -89,19 +89,38 @@ def evidence(v):
                 conflict=any(s['item_id']!=v.target['item_id'] for s in v.uid_sales))
 
 
+def issues(x, now):
+    reasons = []
+    age = now-x['stamp']
+    if age < 0:
+        reasons.append('future timestamp')
+    if age > 2*INTERVAL[x['source']]:
+        reasons.append('stale '+x['source'])
+    if x.get('error'):
+        reasons.append('incomplete or superseded scan')
+    if x['source']=='auction' and x.get('ends',0)<=now:
+        reasons.append('end elapsed')
+    if x.get('conflict'):
+        reasons.append('conflicting UID attributes')
+    return reasons
+
+
 def fresh(x, now):
-    return (0 <= now-x['stamp'] <= 2*INTERVAL[x['source']] and not x.get('error')
-            and (x['source']!='auction' or x.get('ends',0)>now))
+    return not issues(x,now)
 
 
 def assess(x, ev, profile, now):
     p = policy(profile.get('policy',{}))
     price = x['price']
     cost = price+p['cost']
-    valid = fresh(x,now) and price>0 and not ev.get('conflict') and not x.get('conflict')
+    problems = issues(x,now)
+    if ev.get('conflict'):
+        problems.append('UID item mismatch')
+    if price<=0:
+        problems.append('missing price')
+    valid = not problems
     own, reasons = personal(x,profile)
-    if not valid:
-        reasons.append('stale, incomplete, conflicting or missing price')
+    reasons.extend(problems)
     own = own and valid
     net = ev['net']
     profit = None if net is None else net-cost

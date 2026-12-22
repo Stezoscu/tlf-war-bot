@@ -7,7 +7,7 @@ import time
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from constants import get_api_key
-from utils.api import TornError, get_json
+from utils.api import TornError, client, get_json
 from utils.auction_analysis import integer, label, normalise
 
 INTERVAL = {'market': 3600, 'auction': 900}
@@ -54,6 +54,7 @@ async def fetch_page(source, item, cursor=None, bonus=None):
     async with _locks[item % len(_locks)]:
         now = time.time()
         if item in _heads and _heads[item][0] > now:
+            client.hits += 1
             return _heads[item][1]
         data = await get_json(f'{BASE}{item}/itemmarket?' + urlencode(params))
         meta = data.get('itemmarket') or {}

@@ -156,9 +156,9 @@ async def marketwatch(interaction: discord.Interaction, action: Literal['list','
 
 
 @app.command(description='Show source coverage, shared API demand and historical indexing.')
-async def marketstatus(interaction: discord.Interaction):
+async def marketstatus(interaction: discord.Interaction, page: app.Range[int,1,5]=1):
     async def render(conn):
-        lines = []
+        lines = [client.usage(), 'Process totals since startup · free = current rolling-minute slots']
         for source in INTERVAL:
             c = await coverage(conn, source)
             count = await count_current(conn, source)
@@ -168,14 +168,38 @@ async def marketstatus(interaction: discord.Interaction):
                          f"{c['failures']} failing · {c['example'] or 'OK'}")
         progress, streams = await snapshot(conn)
         primary = next(s for s in streams if s['stream']=='primary')
-        calls = sum(time.monotonic()-t < 60 for t in client.calls)
-        lines.extend([f"Shared API {calls}/{client.limit} in last minute · delayed publications",
+        lines.extend([
                       f"Backfill {'complete' if progress['complete'] else 'partial'} · "
                       f"primary completed {age(primary['last_completed_at'])} · "
                       f"indexed {progress['processed']}/{progress['total']} · updated {age(progress['updated_at'])}",
                       warning(progress, primary, interaction.client.live)])
+        lines.extend(await watch_lines(conn,page))
         return '\n'.join(lines)
     await respond(interaction, render)
+
+
+async def watch_lines(conn,page):
+    rows=await conn.fetch("""
+        WITH selected AS (SELECT item_id FROM market_watch WHERE enabled ORDER BY item_id
+                          LIMIT 8 OFFSET $1)
+        SELECT s.item_id,s.source,s.pages,s.error IS NULL AS complete,s.stamp,
+               (SELECT name FROM auction_facts WHERE sold AND item_id=s.item_id
+                ORDER BY ended DESC,id DESC LIMIT 1) AS name
+        FROM selected JOIN market_scan s USING(item_id) ORDER BY s.item_id,s.source
+    """,(page-1)*8,timeout=3)
+    lines=[f'Page {page} · age in minutes / pages · partial scans cannot prove absence']
+    now=int(time.time())
+    for r in rows:
+        if r['source']=='auction':
+            lines.append(f"#{r['item_id']} {(r['name'] or 'unknown')[:32]}")
+        age_s=now-r['stamp'] if r['stamp'] else None
+        state='pending' if age_s is None else f'{age_s//60}m/{r["pages"]}p'
+        if not r['complete']:
+            state+=' partial'
+        if age_s is not None and not 0<=age_s<=2*INTERVAL[r['source']]:
+            state+=' stale'
+        lines[-1]+=f" · {r['source']} {state}"
+    return lines
 
 
 COMMANDS = (marketsearch, liveauctions, marketcompare, marketwatch, marketstatus)

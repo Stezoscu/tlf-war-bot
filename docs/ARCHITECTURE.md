@@ -130,3 +130,6 @@ Inventory lists held items. Open shows resale stock. Show includes recent asks, 
 Capital and performance use integer dollars. Open resale cost includes acquisition costs. Net sale proceeds deduct fees and extra costs. Personal inventory is separate. Available recorded capital deducts open resale stock, unlinked reported bids and cumulative net losses, excluding gains from reinvestment. A linked watch or currently held UID is counted once. Unsettled bid reports remain until cleared, even after elapsed ends. Unknown committed amounts block private resale eligibility. The Vanguard goal view uses positive cumulative realised resale profit only. It cannot verify cash on hand.
 
 The nine schema versions are additive. Trade mutations and snapshots share an owner lock and transaction. Private opportunity settings receive a new revision after trades. Smoke checks use in-memory examples and read-only schema queries. Do not create fake production trades.
+
+## 0.4.3 scheduling
+See [clock alignment, reporting and rate accounting](releases/v0.4.3.md). Existing schema 9 JSONB stores recheck metadata. Only the process client records network attempts.

@@ -1,9 +1,23 @@
 """Shared asynchronous Torn transport. Conservative process-wide budget."""
 import asyncio
 import time
-from collections import deque
+from collections import Counter, deque
+from contextvars import ContextVar
 from urllib.parse import urlsplit, parse_qsl
 import aiohttp
+
+live_scan = ContextVar('live_scan', default=False)
+
+
+def workload(path):
+    # Only fixed labels leave the transport. Never retain paths, queries or credentials.
+    if path.endswith('/auctionhouselisting'):
+        return 'personal'
+    if path.endswith('/auctionhouse'):
+        return 'active' if live_scan.get() else 'completed'
+    if path.endswith('/itemmarket'):
+        return 'market' if live_scan.get() else 'legacy_items'
+    return 'legacy'
 
 class TornError(RuntimeError):
     pass
@@ -20,6 +34,20 @@ class TornClient:
         self.session = None
         self.last_success = None
         self.rejected_keys = set()
+        self.started = time.monotonic()
+        self.attempts = Counter()
+        self.peak = 0
+        self.hits = 0
+        self.waits = 0
+
+    def usage(self):
+        now = time.monotonic()
+        used = sum(now-t<60 for t in self.calls)
+        totals = ' '.join(f'{k}={self.attempts[k]}' for k in
+                          ('completed','active','market','personal','legacy_items','legacy'))
+        return (f'API roll={used}/{self.limit} free={self.limit-used} peak={self.peak} '
+                f'elapsed_s={int(now-self.started)} attempts={self.attempts.total()} '
+                f'{totals} shared_hits={self.hits} waits={self.waits}')
 
     async def reserve(self):
         while True:
@@ -29,8 +57,10 @@ class TornClient:
                     self.calls.popleft()
                 if len(self.calls) < self.limit:
                     self.calls.append(now)
+                    self.peak = max(self.peak,len(self.calls))
                     return
                 delay = 60 - (now - self.calls[0])
+                self.waits += 1
             await asyncio.sleep(max(delay, .01))
 
     async def get(self, url):
@@ -48,6 +78,7 @@ class TornClient:
         if self.session is None or self.session.closed:
             self.session = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15, connect=5))
         try:
+            self.attempts[workload(parts.path)] += 1
             async with self.session.get('https://api.torn.com'+parts.path, params=params, allow_redirects=False) as response:
                 if response.status != 200:
                     raise TornResponseError(f'Torn HTTP status {response.status}')

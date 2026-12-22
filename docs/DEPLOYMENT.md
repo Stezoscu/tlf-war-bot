@@ -230,3 +230,6 @@ Verify additive schema 8 and command sync. Check both collector feeds and analys
 
 ## 0.4.2-rc.1
 Verify additive schema 9 and command sync. Check both collector feeds and analysis. See [release checks](releases/v0.4.2.md). Application rollback to a791a4c preserves new tables. No opportunity notification activation.
+
+## 0.4.3-rc.1
+No schema or credential changes. Verify 45 commands, API counters in process logs, stale suppressions and healthy collectors before expanding gradually. Observe the 500-row assessment cap. Preserve original scopes on rollback.

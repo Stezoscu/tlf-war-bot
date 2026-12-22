@@ -4,3 +4,5 @@ Preserve all legacy services, schema evidence, volume files, watch scopes, API r
 Use [valuation](VALUATION.md) and [study](VALUATION_STUDY.md) as the policy and research references. Preserve sales-v1.1 and evidence-v1. Strong historical results are exploratory. Continue forward checks without retuning on outcomes. Personal acquisition is independent of resale ceilings. Keep the existing currency service and report GBP as indicative replacement only.
 
 Follow [watches](releases/v0.3.2.md), [opportunities](releases/v0.4.0.md), [silent alerts](releases/v0.4.1.md) and [ledger](releases/v0.4.2.md) in sequence. Existing roadmap and CSV registers remain authoritative for status.
+
+The [0.4.3 extension](releases/v0.4.3.md) authorises bounded watch expansion and operational measurement. Stop there.

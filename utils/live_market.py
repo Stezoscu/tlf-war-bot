@@ -5,10 +5,21 @@ import time
 import uuid
 
 from utils.auction_analysis import connection
+from utils.api import client, live_scan
 from utils.market_source import INTERVAL, scan
 
 MAX_WATCH = 40
 LOCK = 810105
+published = asyncio.Event()
+
+
+def next_delay(source, stamp, delay, now, complete):
+    period = max(INTERVAL[source], delay or 0)
+    if not complete or not stamp or now < stamp:
+        return period
+    # Delayed cache stamps can be a full period behind the visible publication.
+    # Aim just after the next boundary. Never retry tightly on a stalled cache.
+    return min(period, max(45, period - (now-stamp) % period + 5))
 
 
 async def migrate(conn):
@@ -142,7 +153,7 @@ async def publish(conn, job, result):
                     WHERE item_id=$1 AND source=$2 AND observed AND NOT withdrawn
                       AND identity<>ALL($3::bigint[])
                 """, item, source, [r['id'] for r in rows], stamp)
-        interval = max(INTERVAL[source], result.delay or 0)
+        interval = next_delay(source, stamp, result.delay, int(time.time()), result.error is None)
         await conn.execute("""
             UPDATE market_scan SET lease=NULL, error=$3::text, pages=$4,
                 stamp=coalesce($5,stamp),delay=coalesce($6,delay),
@@ -167,6 +178,7 @@ async def prune(conn):
 async def run(pool):
     ready = False
     cleanup = 0
+    report = time.monotonic()+60
     while True:
         try:
             async with connection(pool) as conn:
@@ -179,9 +191,17 @@ async def run(pool):
                 job = await claim(conn)
             if job:
                 bonus = None if job['bonus']=='Ranked' else job['bonus']
-                result = await scan(job['source'], job['item_id'], bonus)
+                token = live_scan.set(True)
+                try:
+                    result = await scan(job['source'], job['item_id'], bonus)
+                finally:
+                    live_scan.reset(token)
                 async with connection(pool) as conn:
-                    await publish(conn, job, result)
+                    if await publish(conn, job, result):
+                        published.set()
         except Exception as exc:
             print(f'Market scan paused ({type(exc).__name__})')
+        if time.monotonic() >= report:
+            print(client.usage(), flush=True)
+            report = time.monotonic()+60
         await asyncio.sleep(16)

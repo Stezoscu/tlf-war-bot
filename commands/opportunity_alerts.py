@@ -58,8 +58,9 @@ async def opportunityalerts(interaction:discord.Interaction,
             return 'Silent only · UTC hours · DM only if approved\n'+ ' · '.join(
                 f'{k}={v}' for k,v in preferences(s.get('alerts',{})).items())
         rows=await c.fetch("""
-            SELECT outcome,result,decided FROM opportunity_alert WHERE owner_id=$1 AND decided>=$2
-            ORDER BY decided DESC LIMIT 5000
+            SELECT a.outcome,a.result,a.decided,(o.result->>'rechecks')::bigint AS rechecks
+            FROM opportunity_alert a LEFT JOIN opportunity o ON o.id=a.evaluation
+            WHERE a.owner_id=$1 AND a.decided>=$2 ORDER BY a.decided DESC LIMIT 5000
         """,owner if rev else 0,int(time.time())-604800,timeout=4)
         prefix='Private profile\n' if rev else 'Public baseline without a profile\n'
         return prefix+(await example(c,rows) if action=='example' else report(rows))
