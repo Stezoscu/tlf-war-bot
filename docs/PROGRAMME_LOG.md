@@ -75,3 +75,11 @@ Railway 1e88469 · 24 watches, all ten added feeds complete in one page. Populat
 /dashboard opens Today by default. /today pages 1 to 4 use the same eight sections. Check the most urgent watches, reported commitments, early and near bids, immediate asks and manual cases. Listings are cached and manual review is mandatory. Broad personal matches may lack price caps. Check Setup before acting. The portfolio section marks the two oldest open resale positions, with all holdings in Portfolio. Goals show recorded and missing slots, manual targets or matching asks and notional realised funding. The summary uses aggregate validation only. No automatic trades or opportunity deliveries.
 
 Regression tests cover exact bid ceilings, unsupported valuations, empty goals, ownership, privacy and aggregate fields. Installed Edge rendered all 24 sections at 360 and 1280 pixels without horizontal overflow using synthetic content. No real account transactions performed.
+
+Railway a17c239 · 50 commands, 24 rendered views and 519ms synthetic daily service check. HTTPS verified. Schema 10, both financial checks matched and the completed auction queue was clear. At 18:02 UTC 18 feeds were due while API headroom remained. Follow up within 0.7.0.
+
+## 0.7.0-rc.2 Overdue feed recovery
+
+At 18:02 UTC, 18 feeds were due while process utilisation sampled 14/30. When the claimed job was already at least 45 seconds late, wait four seconds before checking for the next due job. Only after the first minute and with at most 14 requests used. No change to per-publication due times, API limits or freshness. At 25 used the worker still backs off. Check successive publication cycles and actual personal reminders before considering further coverage.
+
+Baseline during the first release rollout was 12 verified closes with 11 priced, all within 20% and median absolute error 3.6%. Of 27 early candidates, one closed above the ceiling, 26 remained pending, none near, none unknown and no fits at either illustrative premium. Keep the 29 December review.

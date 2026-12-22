@@ -74,4 +74,4 @@ M-070,0.6.2,HTTPS startup checks,P1,Deployed,Assistant,6c15750,M-069
 M-071,0.6.3,Mobile usability,P1,Deployed,Assistant,5ed9387,M-070
 M-072,0.6.4,Private onboarding,P1,Deployed,Assistant,99471f2,M-071
 M-073,0.6.5,Measured expansion,P1,Deployed,Assistant,1e88469,M-072
-M-074,0.7.0,Daily summary,P1,Tested,Assistant,Private dashboard and Discord,M-073
+M-074,0.7.0,Daily summary,P1,Deployed a17c239,Assistant,Private dashboard and Discord,M-073

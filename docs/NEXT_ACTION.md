@@ -1,6 +1,6 @@
 # Next action
 
-0.7.0-rc.1 · Programme 3 stops at this version. Check [release evidence](PROGRAMME_LOG.md). Verify existing holdings, personal limits and target rules in Setup. Keep opportunity delivery off.
+0.7.0-rc.2 · End of Programme 3. No work beyond 0.7.0. Use /dashboard and Setup to verify holdings and caps. Monitor catch-up after grouped publications. Keep alerts off.
 
 At the 29 December 2026 review use /opportunityalerts action:week for distinct listings and /opportunityalerts action:validation for verified closes. Compare the [seven inherited watches](releases/v0.4.3.md) with [three expansion cohorts](releases/v0.4.4.md) by exposure time. Account for restored Glock Wither and Frying Pan Plunder coverage on 22 December. Include Delta Pants from 17:03 UTC on 22 December as a separate cohort. Track the five new armour watches from 17:50 to 17:53 UTC separately. Check publication clocks, ArmaLite mixed pages, API peaks with personal use and auction extensions. Keep watch scopes and safeguards. Private live reminder testing still needs a consenting watch.
 

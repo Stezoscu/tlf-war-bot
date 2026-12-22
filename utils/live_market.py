@@ -48,6 +48,9 @@ def worker_pause(job, client):
     used=sum(time.monotonic()-t<60 for t in client.calls)
     if used>=25:
         return 25
+    # Drain already-due work only after startup, preserving headroom for legacy and personal calls.
+    if job and job.get('overdue') and used<=14 and time.monotonic()-client.started>=60:
+        return 4
     return 10 if job and job['source']=='auction' and used<=17 else 16
 
 
@@ -128,7 +131,8 @@ async def configure(conn, item, priority, bonus, remove=False):
 async def claim(conn):
     return await conn.fetchrow("""
         WITH candidate AS (
-            SELECT item_id,source,bonus FROM market_scan JOIN market_watch USING(item_id)
+            SELECT item_id,source,bonus,due<=now()-interval '45 seconds' AS overdue
+            FROM market_scan JOIN market_watch USING(item_id)
             WHERE enabled AND (due<=now() OR (
                 source='market' AND error='terminal total mismatch'
                 AND bonus NOT IN ('Any','All','Ranked')
@@ -139,7 +143,7 @@ async def claim(conn):
         UPDATE market_scan s SET lease=$1,due=now()+interval '5 minutes',attempted=now(),
             error='scan pending'
         FROM candidate c WHERE s.item_id=c.item_id AND s.source=c.source
-        RETURNING s.*,c.bonus
+        RETURNING s.*,c.bonus,c.overdue
     """, uuid.uuid4())
 
 

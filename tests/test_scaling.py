@@ -129,3 +129,22 @@ async def test_exact_population_bound(c,another):
         SELECT item_id,source,9999,data,true,stamp FROM market_listing LIMIT 1""")
     with pytest.raises(ValueError):
         await db.observations(c)
+
+
+@isolated
+async def test_overdue_headroom(c,another):
+    from utils.live_market import claim,worker_pause
+    await prepare(c)
+    await c.execute("UPDATE market_scan SET due=now()-interval '2 minutes' WHERE source='auction'")
+    job=await claim(c)
+    assert job['overdue'] and job['source']=='auction'
+    now=time.monotonic()
+    client=MagicMock(calls=[now]*14,started=now)
+    assert worker_pause(job,client)==10
+    client.started-=61
+    assert worker_pause(job,client)==4
+    client.calls.append(now)
+    assert worker_pause(job,client)==10
+    client.calls.extend([now]*10)
+    assert worker_pause(job,client)==25
+    assert not (await claim(c))['overdue']
