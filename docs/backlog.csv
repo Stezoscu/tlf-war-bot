@@ -51,7 +51,8 @@ M-047,Future,Investigate mixed Item Market publication times,P2,Open,Assistant,I
 M-048,0.2.2,TornW3B contract investigation,P2,Complete,Assistant,Five GET contracts and restrictions recorded in TORNW3B.md,M-046
 M-049,0.2.2,Optional TornW3B ingestion,P2,Deferred,Assistant,Anonymous scoped observations and verified provenance links with independent limits,M-048 and provider clarification
 M-050,0.3.0,Reusable currency reporting,P1,Locally tested,Assistant,Exact and ceiling pack counts plus configurable GBP replacement cost,Independent
-M-051,0.3.1,Confidence and liquidity,P1,Implemented locally,Assistant,Heuristic evidence-v1 and conditional resale assumptions,M-031
+M-051,0.3.1,Confidence and liquidity,P1,Deployed,Assistant,Heuristic evidence-v1 and conditional resale assumptions,M-031
+M-057,0.3.2,Personal auction watches,P1,Implemented locally,Assistant,Private reminders and manual exposure - live listing and DM validation pending,M-051
 M-056,0.3.1,Forward evidence validation,P1,Pending,Assistant,Compare confidence errors and subsequent comparable volume on newly collected sales,M-051
 M-052,0.4.0,Private equipment profiles,P1,Planned,Assistant,Owner preferences and inventory with slot and set replacement rules,M-046
 M-053,0.4.1,Private opportunity alerts,P1,Planned,Assistant,Freshness and confidence checks with deduplication and verified source links,M-023 and M-050

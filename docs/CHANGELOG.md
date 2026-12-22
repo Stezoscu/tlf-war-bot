@@ -40,3 +40,6 @@ Atomic legacy writes, purpose-specific credentials with fallback, retained price
 
 ## 0.3.1-rc.1 — 2026-12-21
 - Added explainable confidence, independent liquidity, movement and conditional gross and net resale assumptions to both private valuation views. Retained sales-v1.1, schema 5 and the existing watchlist.
+
+## 0.3.2-rc.1 — 2026-12-21
+- Added private /auctionwatch management, end-time DMs, optional observed ceiling notifications and funding summaries. Schema 6 stores owner-specific watches and delivery state.

@@ -1,0 +1,6 @@
+# Programme requirements
+Preserve all legacy services, schema evidence, volume files, watch scopes, API routing and the 30-request rolling minute budget. No HTTP in database transactions. Keep responses private and bind identity to Discord. Manual trading only. Never infer sales or ownership from disappearance. Cached bids and asks are observations. TornW3B stays deferred.
+
+Use [valuation](VALUATION.md) and [study](VALUATION_STUDY.md) as the policy and research references. Preserve sales-v1.1 and evidence-v1. Strong historical results are exploratory. Continue forward checks without retuning on outcomes. Personal acquisition is independent of resale ceilings. Keep the existing currency service and report GBP as indicative replacement only.
+
+Follow [watches](releases/v0.3.2.md), [opportunities](releases/v0.4.0.md), [silent alerts](releases/v0.4.1.md) and [ledger](releases/v0.4.2.md) in sequence. Existing roadmap and CSV registers remain authoritative for status.

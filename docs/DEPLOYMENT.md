@@ -1,6 +1,10 @@
-# Release operations for 0.3.1-rc.1
+# Release operations for 0.3.2-rc.1
 
-Local release pending review. Schema 5 and existing variables remain compatible. Optional assumptions are in [valuation](VALUATION.md). After approval verify collectors, queue, watches and private /valuation and /marketcompare responses. Check detailed mode, currency, bounded CSV, stale evidence suppression and orange manual review. No activation step. Previous build c59d8b5 remains compatible.
+Local only pending review. No new variables or services. On approved rollout confirm additive version 6, 40 guild commands, existing watches and healthy collectors. Use a consenting test account to verify a targeted listing outside the shared watchlist, private DM, extension handling, failed DM indication and removal. Confirm the response shape and freshness before relying on reminders. Verify no private details appear in guild messages or logs. Rolling back to cf7b199 leaves the new table intact and suspends reminders.
+
+## Previous 0.3.1-rc.1 rollout
+
+Deployed cf7b199. Schema 5 and existing variables remain compatible. Optional assumptions are in [valuation](VALUATION.md). No activation step. Previous build c59d8b5 remains compatible.
 
 ## Previous 0.3.0-rc.1 rollout
 

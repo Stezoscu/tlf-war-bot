@@ -4,6 +4,17 @@ Python Discord bot for completed Torn auction history, points and Item Market pr
 
 The [roadmap](docs/roadmap.csv) includes deterministic valuation and currency reporting in 0.3.0. The [TornW3B investigation](docs/TORNW3B.md) records the outstanding questions for optional coverage.
 
+## Personal auction reminders (0.3.2-rc.1, local)
+
+Use `/auctionwatch action:add auction:123456 maximum:180000000 purpose:resale five:true ceiling:true` with your auction ID. The bot checks retained observations first, then looks up the listing if necessary. If the listing cannot be retrieved, supply `end_utc` as future Unix seconds within seven days for an unverified reminder. Never paste a key. A credential-free Torn API listing reference is also accepted. A browser link to a specific listing could not be verified.
+
+* `list` orders active watches by recorded end, three per page. `show` adds equipment, funding and valuation where available. Use the UID with `/weaponhistory` or `/valuation`. Remove old records with `remove` to free one of 30 slots.
+* `update` changes only the specified settings. Use `bid:true` and optionally `committed` for your own report. Use zero to clear dollar amounts, disable ceiling notifications before clearing a maximum, and use a single hyphen to clear notes. Never put secrets in notes.
+* `summary` separates maximum exposure and reported commitments. Both-purpose items count once. Optional `gbp:true` shows replacement costs. Personal limits are yours, including amounts above the resale reference.
+* Enable DMs from this server. The 15-minute reminder defaults on. Five-minute and cached bid above maximum notices are optional. Late additions receive due reminders together on the next scheduler pass. Check the auction yourself. Prices and end times may have changed. No outbid, lead or win is inferred.
+
+Responses are private. Saved settings and notes persist in PostgreSQL until removal. No bidding, automatic bid discovery, shared watchlist changes or opportunity alerts.
+
 ## Equipment valuation (0.3.1-rc.1)
 
 Both private commands show [confidence, sale frequency and resale assumptions](docs/VALUATION.md). Use `detailed:true` for transaction gaps, volume and movement evidence. High confidence and Active liquidity permit a separate 85% gross scenario with an assumed 3% selling fee. This is a planning assumption. No listing duration, guaranteed price or trade recommendation is implied.

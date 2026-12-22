@@ -12,3 +12,6 @@ Maintain completed-auction ingestion and existing Discord commands in this repos
 * Run the offline suite with .venv-market and the disposable PostgreSQL tests for ingestion or schema changes. Never use DATABASE_URL for tests. Report skipped tests and blockers honestly. Review git status, diff and new files before handover.
 * VERSION is authoritative. Use semantic release candidates such as 0.1.2-rc.1. Update README, deployment notes, project state, changelog and relevant CSV registers when behaviour or evidence changes. CSV registers are canonical.
 * Distinguish implemented, locally tested, deployed and production validated. Report assumptions, blockers, deviations and outstanding risks. Do not close findings without evidence. Stop and report immediate credential exposure, destructive actions or serious vulnerabilities for approval.
+
+## Authorised programme through 0.4.2
+Read [next action](docs/NEXT_ACTION.md), [workflow](docs/AUTONOMOUS_DEVELOPMENT.md), [authority](docs/DEVELOPMENT_AUTHORITY.md), [requirements](docs/PRODUCT_REQUIREMENTS.md) and the relevant docs/releases brief. Routine release pushes through 0.4.2 are authorised. Keep opportunity alerts silent. Stop before 0.5.0.

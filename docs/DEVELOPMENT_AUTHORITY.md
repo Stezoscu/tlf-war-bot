@@ -1,0 +1,4 @@
+# Standing authority · 22 December 2026
+Owner authorises implementation, testing, narrowly scoped fixes, additive migrations and indexes, routine configuration, release commits, pushes to main, Railway deployment and application rollback through 0.4.2. Bounded read-only production checks and non-destructive smoke tests are authorised. Personal auction reminders may run on request. Keep automated opportunities silent.
+
+Reserve paid services, infrastructure or capacity increases, major architecture changes, destructive operations, checkpoint resets, credential sharing or broader permissions, unresolved external data sources, private publication, changes to approved risk, valuation or evidence policies and live opportunity notifications for the owner. No backups, restores or automatic trading. No implementation beyond 0.4.2. Do not expose personal records or credentials in logs, Git, public channels or validation.

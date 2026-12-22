@@ -76,6 +76,18 @@ Use one configurable conversion service. For a nonnegative amount in Torn dollar
 
 Estimate.assess() evaluates [evidence-v1](VALUATION.md) on demand after UID and source checks. It reuses up to 500 selected confirmed sales and five prior UID sales. No additional reads, schema, collectors or external calls. Comparable frequency and UID gaps are independent of individual listing duration. Disappearance supplies no sale evidence.
 
+### 0.3.2 — personal watch and reminders
+
+Schema 6 adds personal_auction under transaction lock 810106 after schema 5. The primary key pairs Discord owner and auction. Private operations bind the interaction user. Shared refreshes update only public equipment observations and scheduling state. Claim queries use indexed due times, batches of 20, row locks and SKIP LOCKED. Confirmed completion uses auction_raw by primary key. Elapsed watches remain eligible for extension checks for an hour. Missing data preserves the recorded end. The user removes retained records.
+
+The in-process worker checks for due reminders every five seconds plus processing time, independently of refresh HTTP. Normal rechecks take up to 45 seconds with earlier deadlines at reminder boundaries. Extensions rearm only thresholds now outside their window. Reserve due events before private delivery, recheck ownership token, preferences, end and completion before sending. A crash either side of DM acceptance can leave a visible unconfirmed reservation. Prefer a possible missed reminder to replay. Failures stay visible privately. No fallback channel. No exactly-once guarantee.
+
+[Torn OpenAPI 6.29.1](https://www.torn.com/swagger/openapi.json) documents public GET /market/{id}/auctionhouselisting as a single listing with a 15-minute ongoing cache. No pagination or guaranteed publication timestamp. Report retrieval age separately. Reuse shared observations, then use the existing auction credential route and 30-per-minute client. A lookup may occur on add. Background refresh takes at most one ID every 20 seconds per process, normally at most once per ID per 900 seconds. No network requests inside database transactions.
+
+GET /user/auctionhouse returns the authenticated seller's listings with all, ongoing or complete categories, from/to, sort and limit 20 by default up to 100. It requires Limited, Full or sensitive Custom access. It offers no verified personal bid history, freshness or Discord-to-key binding for this use. No user endpoint calls, discovery or outbid inference. No buyer or seller identity stored by this feature.
+
+Manual maximums never follow model changes. For eligible valuations the illustrative ceiling is max(0, min(net minus $10m, floor(net × 100 / 115), $200m)). It ignores existing commitments. Funding excludes elapsed and completed watches without claiming that cash has been released. Keep upgrades and the future ledger independent.
+
 ### 0.4.0 — independent acquisition strategies
 
 Evaluate both decisions independently and allow either, both or neither. Keep equipment, holdings and preferences private to each user. Match item and slot, required and preferred bonuses with minimum and preferred values, minimum stats, target and maximum prices, priority, owned versus equipped items, replacement rules, full-set effects and helmet exceptions.

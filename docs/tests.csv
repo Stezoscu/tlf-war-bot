@@ -47,3 +47,5 @@ T-B30,0.3.0-rc.1,Fixture replay and synthetic regression,Report abstentions and 
 T-H30,0.3.0-rc.1,Read-only chronological production evaluation,Report coverage and paired errors,712 of 1000 valued - 6.68% MdAPE - see VALUATION_STUDY.md
 T-H31,0.3.1-rc.1,Confidence liquidity movement and resale gates,Private commands and historical isolation,191 passed on disposable PostgreSQL 18.7
 T-H32,0.3.1-rc.1,Local study export validation,Report errors and subsequent comparable frequency,Exploratory results in VALUATION.md - forward validation pending
+T-H33,0.3.1-rc.1,Railway smoke cf7b199,Schema 5 and healthy collectors with valuation and comparison,Passed - 39 commands synced and historical High Active resale verified
+T-H34,0.3.2-rc.1,Private watches and DM scheduling,Owner isolation and extension recovery and exposure and additive migration,211 passed on disposable PostgreSQL 18.7 - live DM and API pending

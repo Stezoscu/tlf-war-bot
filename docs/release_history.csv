@@ -8,4 +8,5 @@ Legacy,2026-12-05,Running; partial validation,Restarted; alerts resumed; freezin
 0.2.0-rc.1,2026-12-21,Deployed and activated,2d11fee - schema 5 - three watches and 148 initial observations
 0.2.1-rc.1,2026-12-21,Deployed,522a032 - schema 5 unchanged - 146 tests passed and five production UID smoke samples passed
 0.3.0-rc.1,2026-12-21,Deployed c59d8b5,165 tests passed - schema 5 unchanged - sales-v1.1 holdout coverage 71.2%
-0.3.1-rc.1,2026-12-21,Locally tested,191 tests passed - evidence-v1 - schema 5 unchanged - review pending
+0.3.1-rc.1,2026-12-21,Deployed cf7b199,191 tests passed - evidence-v1 - schema 5 unchanged - production service smoke passed
+0.3.2-rc.1,2026-12-21,Locally tested,211 tests passed - schema 6 local only - review pending

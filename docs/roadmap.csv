@@ -8,7 +8,8 @@ Release,Objective,Exit criteria,Status
 0.2.1,Cross-market equipment history,UID timeline and individual sales context,Deployed - production smoke passed
 0.2.2,TornW3B extended market coverage,Verify terms and route contracts before integrating ranked equipment and bazaar asks,Investigated - integration deferred
 0.3.0,Automated valuation engine,Explainable completed-sale estimates and leakage-free backtests with reusable currency reporting,Deployed c59d8b5
-0.3.1,Valuation confidence and liquidity,Explainable evidence categories and conditional resale estimates,Implemented locally - forward evaluation pending
+0.3.1,Valuation confidence and liquidity,Explainable evidence categories and conditional resale estimates,Deployed cf7b199 - forward evaluation pending
+0.3.2,Personal auction watch and reminders,Private ownership and persistent end reminders with manual funding,Locally tested - review pending
 0.4.0,Dual-strategy opportunity engine,Independent private upgrades and capital-constrained resale classifications,Planned
 0.4.1,Actionable opportunity alerts,Private configurable deduplicated alerts with verified links and freshness checks,Planned
 0.4.2,Trading ledger,Manual confirmed purchases and sales with realised results and historical conversion rates,Planned
