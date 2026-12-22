@@ -47,10 +47,19 @@ async def refresh(cache, page, now=NOW):
 @run
 async def test_disabled():
     with patch.object(api.aiohttp,'ClientSession') as session:
+        for ranked_route in (True,False):
+            with pytest.raises(PermissionError):
+                await api.Client().page(23,NAME,ranked_route)
         with pytest.raises(PermissionError):
-            await api.Client().page(23,NAME,True)
+            await api.anonymous(api.BASE+'/ranked-weapons',{})
         session.assert_not_called()
-    assert 'disabled' in (await bazaar.report(None,1,NOW))[0]
+    assert not api.SHARED.calls
+    status, = await bazaar.report(None,1,NOW)
+    assert 'disabled' in status and 'awaiting permission' in status
+    from utils.dashboard_views import page
+    with patch.object(bazaar.db,'observations',AsyncMock(return_value={})):
+        body = await page(None,1,'test',{'view':'Market'})
+        assert status in body and 'No observations match' in body
 
 
 @run

@@ -1,6 +1,6 @@
 # Project state · 22 December 2026
 
-Local TornW3B preview passed 332 tests including 14 new synthetic cases. The owner contacted Weav3r. No production change.
+0.8.1-rc.1 · Dormant bazaar reporting. The owner contacted Weav3r. No live access, storage, alerts or schema change. Official collection and private reminders remain independent.
 
 Production 7973533 · 52 commands · schema 10 · 0.8.0-rc.1 · Armour research and reliable trading workflows · 318 tests. See [release evidence](PROGRAMME_LOG.md).
 

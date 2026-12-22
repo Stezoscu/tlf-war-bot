@@ -7,6 +7,7 @@ from utils.valuation import dimensions, signature
 from utils.valuation_queries import value_target
 
 SOURCE = 'TornW3B · weav3r.dev'
+PENDING = SOURCE+' · Bazaar collection disabled · awaiting permission'
 
 
 class Cache:
@@ -74,7 +75,7 @@ preview = Cache()
 async def report(c, owner, now, official=None, matches=lambda x: True):
     preview.expire(now)
     if not preview.books:
-        return [SOURCE+' · '+('incomplete preview' if preview.partial else 'collector disabled')]
+        return [SOURCE+' · incomplete preview' if preview.partial else PENDING]
     if official is None:
         official = await db.observations(c)
     rows = [x for x in preview.unique(official.values(),now) if matches(x)]

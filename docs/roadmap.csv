@@ -18,7 +18,7 @@ Release,Objective,Exit criteria,Status
 0.4.5,Actionable opportunities,Timed auction checks and verified closes,Deployed
 0.4.5-rc.2,Operational improvements,Scoped ranked coverage and forward checks,Deployed
 0.4.5-rc.3,Operational corrections,Bounded weekly summary and late hourly books,Deployed
-0.4.6,Bazaar discovery,Requires permitted practical source,Local preview tested - live deferred
+0.4.6,Bazaar discovery,Requires permitted practical source,Dormant 0.8.1-rc.1 - live deferred
 0.5.0,Financial integrity,Repeatable legacy comparisons,Deployed 3055b15
 0.5.1,Portfolio and capital,Private owned inventory and exposure,Deployed 59d6012
 0.5.2,Performance and planning,Confirmed returns and notional goal funding,Deployed 73fa082

@@ -1,6 +1,6 @@
 # Torn Market Intelligence
 
-[TornW3B preview](docs/TORNW3B.md) is local and synthetic only. Production uses official feeds.
+[TornW3B preview](docs/TORNW3B.md) is disabled pending permission. Check /marketstatus or Market in the dashboard. Only official feeds collect data.
 
 Use /findauction for active listings and /auctionsearch for completed sales. Run /remindertest to check private delivery. In the dashboard use Find & watch or Armour prices. [Practical trading guide](docs/PROGRAMME_LOG.md).
 

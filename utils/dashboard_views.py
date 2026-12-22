@@ -196,6 +196,9 @@ async def page(c,owner,csrf,f,message=''):
         lines = await report(c,owner,view,f,int(time.time()))
     except ValueError:
         lines = ['Check the item, positive ID and numeric filters. For manual valuations include rarity and a bonus with its value. Some IDs lack retained evidence.']
+    if view=='Market' and lines and lines[0]==bazaar.PENDING:
+        # Keep all ten slots and the empty-search hint for official listings.
+        help_text += '<p>'+escape(lines.pop(0))+'</p>'
     if not lines:
         lines = [{'Watches':'Search above and tap Watch this auction. Maximum is optional and never places a bid.',
                   'Ledger':'Record a purchase first. Use the resulting position number when recording a sale.',

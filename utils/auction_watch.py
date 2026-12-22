@@ -308,8 +308,10 @@ async def run(bot, deliver):
                 async with connection(bot.pool) as conn:
                     if not ready:
                         await migrate(conn)
-                        ready = True
                     jobs = await claim(conn, int(time.time()))
+                    if not ready:
+                        ready = True
+                        print('Personal reminder polling ready', flush=True)
                 if refresh is None and time.monotonic() >= next_refresh:
                     next_refresh = time.monotonic()+20
                     refresh = asyncio.create_task(refresh_one(bot.pool, int(time.time())))

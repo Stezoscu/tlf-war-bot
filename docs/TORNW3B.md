@@ -1,6 +1,6 @@
 # Bazaar decision · 22 December 2026
 
-**Local preparation only.** The owner contacted Weav3r on Discord. Permission remains pending. Silence grants no rights. No automated collection, live samples, third-party persistence, alerts or deployment. Existing official coverage continues independently.
+**Dormant release 0.8.1-rc.1.** The owner contacted Weav3r on Discord. Permission remains pending. Silence grants no rights. No automated collection, live samples, third-party persistence or alerts. Deployment covers disabled code and permission notices only. Existing official coverage continues independently.
 
 ## Synthetic preview
 

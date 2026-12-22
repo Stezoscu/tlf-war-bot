@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased · local TornW3B preview
+## 0.8.1-rc.1 · Dormant TornW3B integration
 
-Prepared bounded bazaar reads, UID reconciliation, volatile retention and attributed dashboard and Discord simulations. Live access disabled.
+Prepared bounded bazaar reads, UID reconciliation, volatile retention and attributed dashboard and Discord simulations. Live access disabled. The pending permission notice preserves Market page capacity and empty-state guidance. Reminder polling logs its first successful check without account details.
 
 0.8.0-rc.1 · Armour research and reliable trading workflows · 318 tests. See [release evidence](PROGRAMME_LOG.md).
 
