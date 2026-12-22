@@ -88,8 +88,12 @@ Railway 97983dd · Schema 10 and 50 guild commands. HTTPS verified. All 24 repor
 
 ## 0.7.1-rc.1 Mobile auction registration
 
-In Discord use /auctionsearch with an exact seller, item substring, exact bonus and optional percentage, UID or auction number. Choose from the first 20 active results within two minutes. In /dashboard select Watches and search, then use Watch this auction. Only that account can use the selection. A new search replaces the previous choices. An empty result never proves absence. /auctionwatch still supports the original controls. /remindertest sends one private test DM to the caller with a 60-second cooldown and leaves reminder state untouched.
+In Discord use /findauction with an exact seller, item substring, exact bonus and optional percentage, UID or auction number. Choose from the first 20 active results within two minutes. In /dashboard select Watches and search, then use Watch this auction. Only that account can use the selection. A new search replaces the previous choices. An empty result never proves absence. /auctionwatch still supports the original controls. /remindertest sends one private test DM to the caller with a 60-second cooldown and leaves reminder state untouched.
 
 Torn [OpenAPI](https://www.torn.com/swagger/openapi.json) 6.29.1 provides no seller-side filter on public ongoing listings. Shared active rows plus one direct ID or exact item feed (lookup among latest 25000 sold records), otherwise up to three global pages. Maximum five supplementary requests per process minute within the same 30 call budget. Search stops at 23 rolling requests. The 90-second result cache and transient seller names never publish absence or persist identities. After restart some seller names need the next refresh.
 
 Optional [copy helper](../tools/copy_auction_id.user.js) for desktop and Torn PDA. Select an explicit visible auction ID label on the manually opened auction page and tap Copy auction ID. No network, storage, background navigation or bidding. No inference from circulation counts. See [Torn scripting rules](https://www.torn.com/forums.php?p=threads&t=16000717) and [Torn PDA script support](https://github.com/Manuito83/torn-pda/blob/master/userscripts/README.md). Syntax checked only. Real PDA clipboard support and live page label availability remain unverified.
+
+## 0.7.1-rc.2 Active command compatibility
+
+The initial rollout 4abf54c collided with historical /auctionsearch before guild sync and legacy startup. Preserve /auctionsearch for completed sales and use /findauction for active selection. 52 guild commands serialised offline before deployment.

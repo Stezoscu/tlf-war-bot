@@ -1,6 +1,6 @@
 # Release operations
 
-Verify /auctionsearch, /remindertest and authenticated Watches. Do not send a live test message on another person’s behalf. No new variables.
+Verify /findauction, /remindertest and authenticated Watches. Do not send a live test message on another person’s behalf. No new variables.
 
 Confirm schema 10, bank comparison, guild sync and silent workers. Preserve seb_receipts.json alongside bank_of_seb.json on rollback. Never retry a pending adjustment without reconciliation. No new credentials or services.
 

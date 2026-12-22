@@ -42,7 +42,7 @@ from commands.market import COMMANDS as market_commands
 from commands.auction_watch import auctionwatch, deliver
 from commands.opportunities import COMMANDS as opportunity_commands
 from commands.opportunity_alerts import opportunityalerts, sender
-from commands.auction_search import auctionsearch, remindertest
+from commands.auction_search import findauction, remindertest
 from commands.portfolio import portfolio, tradeplan, today
 from commands.ledger import ledger_command
 from utils.opportunity_store import run as run_opportunities
@@ -186,7 +186,7 @@ async def on_ready():
         
         bot.tree.add_command(health, guild=guild)
         for command in (*auction_commands, *market_commands, valuation, auctionwatch, *opportunity_commands,
-                        opportunityalerts, ledger_command, bank_history, portfolio, tradeplan, dashboard_command, today, auctionsearch, remindertest):
+                        opportunityalerts, ledger_command, bank_history, portfolio, tradeplan, dashboard_command, today, findauction, remindertest):
             bot.tree.add_command(command, guild=guild)
         synced = await bot.tree.sync(guild=guild)
         print(f"🔁 Force-synced {len(synced)} commands to guild {guild.id}")

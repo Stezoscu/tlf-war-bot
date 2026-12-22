@@ -23,7 +23,7 @@
         const current = selected;
         selected = '';
         if (!match || !document.body.innerText.includes(current)) {
-            alert('Select the complete visible label, for example Auction ID: 123456. If absent, use /auctionsearch by seller instead.');
+            alert('Select the complete visible label, for example Auction ID: 123456. If absent, use /findauction by seller instead.');
             return;
         }
         const id = match[1];

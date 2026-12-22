@@ -1,5 +1,7 @@
 # Changelog
 
+0.7.1-rc.2 · Active command compatibility · 313 tests. See [release evidence](PROGRAMME_LOG.md).
+
 0.7.1-rc.1 · Mobile auction registration · 312 tests. See [release evidence](PROGRAMME_LOG.md).
 
 0.7.0-rc.2 · Overdue feed recovery · 301 tests. See [release evidence](PROGRAMME_LOG.md).

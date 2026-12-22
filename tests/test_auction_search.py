@@ -87,3 +87,14 @@ async def test_bounded_pages(c,another):
         assert fetch.await_count==3
         assert len(await s.remote(23,None))==1
         assert fetch.await_count==4
+
+
+def test_command_registration():
+    from commands.auctions import COMMANDS as historical
+    from commands.market import COMMANDS as market
+    from commands.opportunities import COMMANDS as opportunities
+    from commands.auction_watch import auctionwatch
+    from commands.auction_search import findauction,remindertest
+    names=[x.name for x in (*historical,*market,*opportunities,auctionwatch,findauction,remindertest)]
+    assert len(names)==len(set(names))
+    assert {'auctionsearch','findauction','remindertest'}<=set(names)

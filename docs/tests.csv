@@ -69,3 +69,4 @@ T-H52,0.6.5-rc.1,Bounded collection and evaluation,PostgreSQL 18.7 and offline r
 T-H53,0.7.0-rc.1,Daily trading workspace,PostgreSQL 18.7 and offline regression,300 passed
 T-H54,0.7.0-rc.2,Overdue feed recovery,PostgreSQL 18.7 and offline regression,301 passed
 T-H55,0.7.1-rc.1,Mobile auction registration,PostgreSQL 18.7 and offline regression,312 passed
+T-H56,0.7.1-rc.2,Active command compatibility,PostgreSQL 18.7 and offline regression,313 passed

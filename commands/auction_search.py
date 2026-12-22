@@ -36,7 +36,7 @@ class Pick(discord.ui.View):
 
 
 @app.command(description='Find active auctions and choose one to watch. Searches are bounded and prices cached.')
-async def auctionsearch(interaction:discord.Interaction,seller:str=None,item:str=None,bonus:str=None,
+async def findauction(interaction:discord.Interaction,seller:str=None,item:str=None,bonus:str=None,
                         percentage:str=None,uid:str=None,auction:str=None,maximum:app.Range[int,1,10**15]=None):
     fields=locals().copy()
     await interaction.response.defer(ephemeral=True)
