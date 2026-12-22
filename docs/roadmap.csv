@@ -32,5 +32,5 @@ Release,Objective,Exit criteria,Status
 0.7.0-rc.2,Overdue feed recovery,Preserve budget and scan integrity,Deployed 97983dd
 0.7.1,Mobile auction registration,Private selection and test reminders,Deployed 9b1ea26
 0.8.0,Practical trading and reliability,Planning evidence and operational validation,Deployed 7973533
-0.8.3,Coach API readiness,Separate databases and scoped grants,Tested - activation pending
+0.8.3,Coach API readiness,Separate databases and scoped grants,Deployed 4c0f60e - activation pending
 1.0.0,Production validation,All agreed gates passed,Planned

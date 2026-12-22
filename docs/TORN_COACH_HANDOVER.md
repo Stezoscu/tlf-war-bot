@@ -1,6 +1,6 @@
 # Torn Coach handover · Market Intelligence v1
 
-Coach development can start with synthetic responses from the [OpenAPI contract](integration.openapi.json) and the examples below. The production API ships closed. No owner mapping, bearer or activation is supplied by this release.
+Coach development can start with synthetic responses from the [OpenAPI contract](integration.openapi.json) and the examples below. Railway deployed application 4c0f60e with no active grants. Health and equipment returned 404 with no-store on 22 December 2026. Authenticated access was tested locally with synthetic identities only. No owner mapping, bearer or activation is supplied by this release.
 
 ## Responsibilities
 

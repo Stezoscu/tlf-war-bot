@@ -118,3 +118,7 @@ By 18:32:35 UTC all 27 auction feeds were fresh again, 26/27 Item Market feeds f
 ## Dormant integration and feed reporting
 
 22 December 2026. Railway bfadd8a started with 52 synced commands and first reminder poll confirmed. Only official listing and opportunity sources were stored. Both private surfaces rendered the pending notice. No active personal watch or real DM test. At 19:00 UTC 27 complete auction scans included only seven inside the freshness window. By 19:02 this recovered to 22. The evaluation queue cleared. 0.8.2-rc.1 exposes both feed freshness and due work. Counts can overlap. The 1800 and 7200 second limits and 30 request budget remain unchanged.
+
+## 0.8.3-rc.1 · Coach handover
+
+22 December 2026 at 20:10 UTC. Railway 4c0f60e verified with schema 10, 52 commands, 25 dashboard reports and personal reminder polling. All 54 official feeds were fresh and complete, 605423 auctions indexed and no analytical queue. Both balances and 25 insurance events matched. No opportunity deliveries or active personal watches. No live test DM. Disabled Coach health and equipment requests returned 404 JSON with no-store. No grants configured. Health and conversion services checked read-only. All 339 tests passed locally. Authenticated production validation awaits provisioning. See [handover](TORN_COACH_HANDOVER.md).

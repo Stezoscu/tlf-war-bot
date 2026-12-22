@@ -34,4 +34,4 @@ Legacy,2026-12-05,Running; partial validation,Restarted; alerts resumed; freezin
 0.8.0-rc.1,2026-12-22,Deployed 7973533,318 tests passed - schema 10
 0.8.1-rc.1,2026-12-22,Deployed bfadd8a,332 tests - schema 10 - provider access disabled
 0.8.2-rc.1,2026-12-22,Deployed 060d48b,333 tests - schema 10
-0.8.3-rc.1,2026-12-22,Coach API disabled by default,339 tests - schema 10
+0.8.3-rc.1,2026-12-22,Deployed 4c0f60e - access disabled,339 tests - schema 10
