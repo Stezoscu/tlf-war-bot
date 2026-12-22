@@ -68,5 +68,5 @@ M-064,0.5.0,Parallel financial reconciliation,P1,Deployed,Assistant,Two accounts
 M-065,0.5.1,Private capital and inventory,P1,Deployed,Assistant,Ledger links and UID marks,M-064
 M-066,0.5.2,Results and Vanguard plans,P1,Deployed,Assistant,Notional funding and confirmed trades,M-065
 M-067,0.6.0,Private reports,P1,Deployed offline,Assistant,22 views rendered in production,M-066
-M-068,0.6.1,Private actions and Discord navigation,P1,Tested,Assistant,Session replay and ownership controls,M-067
+M-068,0.6.1,Private actions and Discord navigation,P1,Deployed offline,Assistant,Session replay and ownership controls,M-067
 M-069,0.6.1,Secure dashboard access,P1,Blocked,Owner,Approve HTTPS route and verify external sign-in,M-068
