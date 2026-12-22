@@ -1,6 +1,6 @@
 # Project state · 22 December 2026
 
-[0.4.5-rc.2 operations](releases/v0.4.5-rc.2.md) deployed at 82de938. At 15:22 UTC, 605363 indexed, queue empty, 18 watches and 35 complete feeds. ArmaLite partial. Opportunity delivery silent. Schema 9 and 45 commands. See [current checks](NEXT_ACTION.md).
+Production [0.4.5-rc.3](releases/v0.4.5-rc.2.md) at 40fd4e3. 274 tests passed. At 15:28 UTC 605367 indexed with an empty queue, 18 watches and 35 complete feeds. ArmaLite partial. Opportunity delivery silent. Schema 9 and 45 commands. See [current checks](NEXT_ACTION.md).
 
 ## Earlier deployments
 

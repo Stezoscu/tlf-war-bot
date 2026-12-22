@@ -1,6 +1,6 @@
 # Next action
 
-[Operational evidence](releases/v0.4.5-rc.2.md) · 82de938 verified. Check the 0.4.5-rc.3 seven-day summary against retained decisions and measure recovery of delayed hourly books.
+Production 0.4.5-rc.3 · application 40fd4e3 · [operational evidence](releases/v0.4.5-rc.2.md). Weekly command verified beyond 5,000 rows. Track hourly-book recovery over subsequent publication cycles and preserve the 30-call budget.
 
 Prioritise independent collection, reminder, outcome and validation fixes as evidence arrives. Keep related changes together. Record unresolved dependencies and move to unaffected tasks without waiting for the silent review.
 
