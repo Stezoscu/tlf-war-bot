@@ -15,7 +15,7 @@ Equipment history,Extended weaponhistory and three live commands,Deployed - five
 TornW3B,Optional additional provider,Contract reviewed - integration deferred
 Valuation and currency,0.3.0 deterministic valuation with pack and GBP reporting,Historical replay complete - exploratory
 Confidence and liquidity,0.3.1 conservative resale with evidence,Deployed - forward validation pending
-Personal auction watch,0.3.2 private reminders and funding,Local - manual bid registration
-Opportunity selection,0.4.0 private personal upgrades and independent resale rules,Locally tested
-Opportunity alerts,0.4.1 configurable private Discord alerts,Planned
+Personal auction watch,0.3.2 private reminders and funding,Deployed - manual bid registration
+Opportunity selection,0.4.0 private personal upgrades and independent resale rules,Deployed
+Opportunity alerts,0.4.1 configurable private Discord alerts,Locally tested
 Manual ledger,0.4.2 confirmed trades and realised results,Planned

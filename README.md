@@ -69,3 +69,6 @@ The first command skips the database group unless opted in. The full suite creat
 
 ## Opportunity selection · 0.4.0
 Private /equipmentprofile, /tradingpolicy and /opportunities add separate acquisition and resale assessments. See [usage and limitations](docs/releases/v0.4.0.md).
+
+## Opportunity alerts · 0.4.1
+Private /opportunityalerts records silent decisions, rate limits, quiet hours and review examples. Live delivery is disabled. See [usage and limitations](docs/releases/v0.4.1.md).

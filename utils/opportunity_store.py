@@ -7,6 +7,7 @@ from utils.auction_analysis import connection
 from utils.opportunity import assess, evidence, fresh
 from utils.valuation import signature
 from utils.valuation_queries import value_target
+from utils import opportunity_alerts as alerts
 
 
 async def migrate(c):
@@ -157,7 +158,19 @@ async def cycle(pool,cache):
                 await record(c,owner,rev,d)
 
 
-async def run(pool):
+async def monitor(pool,send):
+    async with connection(pool) as c:
+        items=await observations(c)
+        await c.execute("""DELETE FROM opportunity_alert WHERE evaluation IN
+            (SELECT evaluation FROM opportunity_alert WHERE decided<$1 ORDER BY decided LIMIT 500)
+        """,int(time.time())-30*86400)
+    async for owner,settings,rev in profiles(pool):
+        async with connection(pool) as c:
+            selected=await alerts.plan(c,owner,rev,settings,items,int(time.time()))
+        await alerts.deliver(pool,owner,selected,send)
+
+
+async def run(pool,send):
     ready=False
     cache={}
     while True:
@@ -165,8 +178,10 @@ async def run(pool):
             if not ready:
                 async with connection(pool) as c:
                     await migrate(c)
+                    await alerts.migrate(c)
                 ready=True
             await cycle(pool,cache)
+            await monitor(pool,send)
         except Exception as exc:
             print(f'Opportunity scan delayed ({type(exc).__name__})')
         await asyncio.sleep(120 if ready else 10)

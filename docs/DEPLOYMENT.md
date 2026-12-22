@@ -224,3 +224,6 @@ If unsafe or degraded, disable AUCTION_CONTINUOUS_ENABLED and restart with appro
 
 ## 0.4.0-rc.1
 Verify additive schema 7 and command sync. Check both collector feeds and analysis. See [release checks](releases/v0.4.0.md). Application rollback to 79aec15 preserves new tables. No opportunity notification activation.
+
+## 0.4.1-rc.1
+Verify additive schema 8 and command sync. Check both collector feeds and analysis. See [release checks](releases/v0.4.1.md). Application rollback to 25dd23a preserves new tables. No opportunity notification activation.

@@ -46,3 +46,6 @@ Atomic legacy writes, purpose-specific credentials with fallback, retained price
 
 ## 0.4.0-rc.1 · 22 December 2026
 Private /equipmentprofile, /tradingpolicy and /opportunities add separate acquisition and resale assessments.
+
+## 0.4.1-rc.1 · 22 December 2026
+Private /opportunityalerts records silent decisions, rate limits, quiet hours and review examples. Live delivery is disabled.
