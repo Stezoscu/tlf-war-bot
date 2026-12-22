@@ -104,3 +104,34 @@ async def test_discord(c,another):
     i.user.id=18
     await ledger_command.callback(i,'inventory')
     assert 'Example' not in i.followup.send.await_args.args[0]
+
+
+@isolated
+async def test_portfolio_mark(c,another):
+    from utils.portfolio import inventory
+    from unittest.mock import patch
+    await setup(c)
+    key=await ledger.change(c,1,'buy',None,BUY,NOW)
+    await db.edit(c,1,lambda s:s.update(owned={'axe':dict(uid=123,equipped=True)}))
+    assert 'Insufficient' in str(await inventory(c,1,NOW))
+    assert 'Axe' not in str(await inventory(c,2,NOW))
+    with pytest.raises(ValueError):
+        await ledger.change(c,2,'mark',key,dict(uid=123,fair=123),NOW)
+    ev=dict(fair=70000000,net=None,liquidity='Thin',confidence='Low')
+    with patch('utils.portfolio.mark',AsyncMock(return_value=ev)):
+        report=str(await inventory(c,1,NOW,save=True))
+        assert 'equipped' in report and '-11,000,000' in report
+        ev['fair']-=100
+        assert '-100 vs saved' in str(await inventory(c,1,NOW))
+    await ledger.change(c,1,'correct_buy',key,dict(uid=456),NOW)
+    assert 'mark' not in (await ledger.positions(c,1))[0]
+
+
+def test_watch_limits():
+    from utils.portfolio import exposure
+    w=dict(auction=7,maximum=400,committed=None,bid=False,purpose='resale',
+           ends=NOW+1,data=dict(uid=321),complete=False)
+    t=exposure([dict(buy=BUY)],[w,dict(w,auction=8,data=dict(uid=123),bid=True,committed=200)],
+               1000000000,NOW)
+    assert t['uncommitted']==1 and t['potential']==400
+    assert t['committed']==0 and t['available']==919000000

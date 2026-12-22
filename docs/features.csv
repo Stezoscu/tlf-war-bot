@@ -24,4 +24,5 @@ Bounded evaluation,0.4.4 fair batches and recovery,Deployed
 Auction outcomes,0.4.5 timed checks and immediate asks,Deployed
 Operational coverage,0.4.5-rc.2 validated books and forward measurements,Deployed
 Silent weekly summary,0.4.5-rc.3 by source and listing,Deployed
-Legacy financial evidence,0.5.0-rc.1 see Programme log,Tested
+Legacy financial evidence,0.5.0-rc.1 see Programme log,Deployed 3055b15
+Portfolio and capital,0.5.1-rc.1 see Programme log,Tested

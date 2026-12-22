@@ -19,8 +19,8 @@ Release,Objective,Exit criteria,Status
 0.4.5-rc.2,Operational improvements,Scoped ranked coverage and forward checks,Deployed
 0.4.5-rc.3,Operational corrections,Bounded weekly summary and late hourly books,Deployed
 0.4.6,Bazaar discovery,Requires permitted practical source,Deferred
-0.5.0,Financial integrity,Repeatable legacy comparisons,Tested
-0.5.1,Portfolio and capital,Private owned inventory and exposure,Approved
+0.5.0,Financial integrity,Repeatable legacy comparisons,Deployed 3055b15
+0.5.1,Portfolio and capital,Private owned inventory and exposure,Tested
 0.5.2,Performance and planning,Confirmed returns and notional goal funding,Approved
 0.6.0,Private dashboard,Authenticated owner views,Approved
 0.6.1,Dashboard and Discord,Private actions and exports,Approved

@@ -1,5 +1,7 @@
 # Project state · 22 December 2026
 
+0.5.1-rc.1 · Portfolio and capital · 278 tests. See [release evidence](PROGRAMME_LOG.md).
+
 0.5.0-rc.1 · Legacy financial evidence · 276 tests. See [release evidence](PROGRAMME_LOG.md).
 
 Production [0.4.5-rc.3](releases/v0.4.5-rc.2.md) at 40fd4e3. 274 tests passed. At 15:28 UTC 605367 indexed with an empty queue, 18 watches and 35 complete feeds. ArmaLite partial. Opportunity delivery silent. Schema 9 and 45 commands. See [current checks](NEXT_ACTION.md).

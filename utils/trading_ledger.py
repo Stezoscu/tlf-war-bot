@@ -134,7 +134,13 @@ async def change(c,owner,action,position,values,now,confirm=False):
             if v.get('uid') and r['buy'].get('uid',v['uid'])!=v['uid']:
                 r['buy'].pop('evaluation',None)
                 r['buy'].pop('watch',None)
+            if any(k in v and v[k]!=r['buy'].get(k) for k in ('name','uid','item_id')):
+                r.pop('mark',None)
             r['buy'].update(v)
+        elif action=='mark':
+            if 'sale' in r or v.get('uid')!=r['buy']['uid'] or not v.get('fair'):
+                raise ValueError('Holding changed. Refresh your portfolio.')
+            r['mark']=v
         elif action in ('listing','correct_listing'):
             if not set(v)<=set(('price','at','source','notes')):
                 raise ValueError('Use price, date, source or notes for listing history.')
@@ -169,6 +175,8 @@ async def change(c,owner,action,position,values,now,confirm=False):
             await c.execute('UPDATE trade_position SET data=$3 WHERE owner_id=$1 AND id=$2',owner,position,payload)
         await c.execute('INSERT INTO trade_revision(position,action,snapshot) VALUES($1,$2,$3)',
                         position,action,payload)
+        if action=='mark':
+            return position
         await c.execute("""
             INSERT INTO equipment_profile(owner_id,settings) VALUES($1,'{}')
             ON CONFLICT(owner_id) DO UPDATE SET revision=equipment_profile.revision+1
