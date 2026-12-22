@@ -4,7 +4,7 @@ from statistics import mean, median
 
 from utils import trading_ledger as ledger, opportunity_store as db
 from utils.currency import convert
-from utils.opportunity import SLOTS, policy
+from utils.opportunity import SLOTS, policy, personal_limit
 from utils.portfolio import mark
 
 
@@ -37,8 +37,8 @@ def results(rows,now,capital):
     return profit, lines
 
 
-def money(n):
-    rate = convert(n)
+def money(n,rates=None):
+    rate = convert(n,rates=rates)
     return f"T${n:,} · {rate.packs:.2f} DP ({rate.whole} whole) · £{rate.gbp:.2f} indicative"
 
 
@@ -54,15 +54,17 @@ async def plan(c,owner,now,slot=None):
     capital = policy(settings.get('policy',{}))['capital']
     profit,_ = results(rows,now,capital)
     pct = settings.get('goal_pct',0)
+    def funding(value):
+        return money(value,settings.get('goal_rates'))
     funds = max(0,profit)*pct//100
     owned = list(settings.get('owned',{}).values())
     slots = SLOTS[:5]
     covered = {r['slot'] for r in owned if r['slot'] in slots and r['name'].casefold().startswith('vanguard ')}
-    lines = [f"Vanguard owned {len(covered)}/5 · {pct}% notional realised allocation {money(funds)}",
+    lines = [f"Vanguard owned {len(covered)}/5 · {pct}% notional realised allocation {funding(funds)}",
              "Compare one alternative at a time. Excludes replacement proceeds and unrealised gains. Check spent funds."]
     rules = sorted(settings.get('rules',{}).values(),key=lambda r:-r['priority'])
     if not rules:
-        lines.append('Set /equipmentprofile rules or apply the Dune and Riot preset after checking holdings.')
+        lines.append('Set /equipmentprofile rules or apply the Dexterity target preset.')
     matches,_ = await db.current(c,owner,now) if rules else ([],0)
     missing = set(slots)-covered
     targets = {}
@@ -86,14 +88,14 @@ async def plan(c,owner,now,slot=None):
             asks = [d['item']['price'] for d in matches if d['personal'] and d['item']['source']=='market'
                     and d['item']['name'].casefold()==name.casefold()]
             target = r.get('target') or None
-            maximum = r.get('maximum') or None
+            maximum = personal_limit(r,settings)
             estimate = min(asks) if asks else target
             if estimate and name.lower().startswith('vanguard ') and s in missing:
                 targets.setdefault(s,estimate)
-            lines.append(f"P{r['priority']} {name} · preferred {r.get('preferred','—')} {r.get('preferred_value','')} · target {target or '—'} · max {maximum or '—'}")
+            lines.append(f"P{r['priority']} {name} · preferred {r.get('preferred','—')} {r.get('preferred_value','')} · target {target or '—'} · max {maximum if maximum is not None else '—'}")
             lines.append(('Cached ask ' if asks else 'Manual budget ')+
-                         (f"${estimate:,} · gap {money(max(0,estimate-funds))}" if estimate else 'unknown'))
+                         (f"${estimate:,} · gap {funding(max(0,estimate-funds))}" if estimate else 'unknown'))
     if not slot and missing<=targets.keys():
-        lines.insert(1,'Vanguard remaining gap '+money(max(0,sum(targets.values())-funds)))
+        lines.insert(1,'Vanguard remaining gap '+funding(max(0,sum(targets.values())-funds)))
     lines.append('Manual priorities. Hit avoidance and damage mitigation differ. No combat or set-effect prediction.')
     return lines

@@ -155,6 +155,8 @@ async def test_goals(c,another):
     await setup(c)
     def configure(s):
         s.update(preset())
+        assert not s['owned']
+        s['owned']['dune gloves']=dict(name='Dune Gloves',slot='hands',priority=1,equipped=True)
         s['rules']['vanguard gloves']['target']=20000000
         allocate(s,50)
     await db.edit(c,1,configure)

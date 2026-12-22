@@ -22,6 +22,19 @@ def forms(view,token,field):
     def inputs(names):
         return ''.join(field(k) for k in names.split())
 
+    if view=='Setup':
+        flags=['unchanged','yes','no']
+        return (form('1 · Identity, limits and defaults',select('action',['account'])+
+            '<small>Optional manual player ID. Available is a resale limit. Budget caps each personal purchase. Rates apply to personal goals. Reminders apply to new watches.</small>'+
+            inputs('player available budget dp_dollars gbp_per_25')+select('fifteen',flags)+select('five',flags)+
+            select('destination',['unchanged','private','off']))+
+            form('2 · Add Dexterity targets only',select('action',['preset']))+
+            form('3 · Record owned equipment',select('action',['owned'])+inputs('name uid priority')+
+                 select('slot',['','head','body','hands','legs','feet','primary','secondary','melee'])+select('equipped',flags))+
+            form('4 · Add or update target',select('action',['rule'])+inputs('name uid priority')+
+                 select('slot',['','head','body','hands','legs','feet','primary','secondary','melee'])+
+                 inputs('required minimum preferred preferred_value armour damage accuracy quality target maximum set_name')+
+                 select('independent_head',flags)))
     if view=='Ledger':
         return (form('Record manual transaction',select('action',TRADES)+
                 '<small>Position for updates only. Buy needs UID, name, category and purpose (personal or resale). Include source and actual price. Optional ISO date in UTC. Blank fields stay unchanged on correction.</small>'+
@@ -52,6 +65,10 @@ async def change(c,owner,f,now):
     action = f['action']
     views = {**dict.fromkeys(TRADES,'Ledger'), **dict.fromkeys(WATCH,'Watches'),
              'allocate':'Vanguard','target':'Vanguard','alerts':'Preferences','save':'History'}
+    if f.get('view')=='Setup' and f.get('confirm')=='yes':
+        from utils.onboarding import setup
+        await opportunity_store.edit(c,owner,lambda s:setup(s,f))
+        return 'Private settings updated. Check the summary and target list.'
     if views.get(action)!=f.get('view'):
         raise ValueError('Choose the matching section.')
     if action=='save':

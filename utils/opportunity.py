@@ -11,8 +11,6 @@ ARMOUR = ('Body','Helmet','Gloves','Pants','Boots')
 def preset():
     owned, rules = {}, {}
     for slot, suffix in zip(SLOTS, ARMOUR):
-        name = 'Riot Helmet' if slot=='head' else 'Dune '+suffix
-        owned[name.lower()] = dict(name=name, slot=slot, priority=1, equipped=True)
         for brand, head, rank in [('Vanguard','Respirator',4), ('Delta','Gas Mask',2),
                                   ('Marauder','Face Mask',3)]:
             name = brand+' '+(head if slot=='head' else suffix)
@@ -34,6 +32,11 @@ def policy(values):
             or not 15 <= p['roi'] <= 10000 or p['exceptional'] < 25):
         raise ValueError('Only tighter limits than the approved resale policy are allowed.')
     return p
+
+
+def personal_limit(rule,profile):
+    caps=[n for n in (rule.get('maximum') or None,profile.get('budget')) if n is not None]
+    return min(caps) if caps else None
 
 
 def personal(item, profile):
@@ -64,7 +67,8 @@ def personal(item, profile):
     for key in ('damage','accuracy','armour','quality'):
         if key in rule and (item.get(key) is None or item[key]<rule[key]):
             return False, ['minimum '+key+' unmet']
-    if rule.get('maximum') and item['price']>rule['maximum']:
+    limit=personal_limit(rule,profile)
+    if limit is not None and item['price']>limit:
         return False, ['over personal limit']
     bonuses = signature(item)
     notes = [f"{slot} priority {rule['priority']}"]
@@ -144,7 +148,7 @@ def assess(x, ev, profile, now):
     kind = 'both' if own and ok else 'personal' if own else 'resale' if ok else 'manual' if review else 'ineligible'
     rule=profile.get('rules',{}).get(x['name'].casefold(),{})
     return dict(item=x, evidence=ev, policy=p, evaluated=now, age=now-x['stamp'], kind=kind,
-                personal_limit=rule.get('maximum'),
+                personal_limit=personal_limit(rule,profile),
                 personal=own, resale=ok, manual=review, reasons=reasons, capital=cost,
                 exposure=100*cost/p['capital'], profit=profit, ceiling=ceiling,
                 roi=100*profit/cost if cost and profit is not None else None,

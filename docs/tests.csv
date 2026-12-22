@@ -64,3 +64,4 @@ T-H47,0.6.0-rc.1,Private dashboard,PostgreSQL 18.7 and offline regression,283 pa
 T-H48,0.6.1-rc.1,Dashboard controls and private exports,PostgreSQL 18.7 and offline regression,287 passed
 T-H49,0.6.2-rc.1,Secure dashboard activation,PostgreSQL 18.7 and offline regression,288 passed
 T-H50,0.6.3-rc.1,Practical dashboard workflows,PostgreSQL 18.7 and offline regression,289 passed
+T-H51,0.6.4-rc.1,Explicit private onboarding,PostgreSQL 18.7 and offline regression,294 passed

@@ -130,6 +130,11 @@ async def save(conn, owner, aid, now, *, add=False, data=None, stamp=None, **cha
         """, owner, aid)
         if bool(old) == add:
             raise ValueError('Already watching. Use update.' if add else 'Watch not found.')
+        if add and await conn.fetchval('SELECT EXISTS(SELECT 1 FROM market_schema_version WHERE version=7)'):
+            prefs=await conn.fetchval('SELECT settings FROM equipment_profile WHERE owner_id=$1',owner)
+            for k,v in json.loads(prefs or '{}').get('reminders',{}).items():
+                if k in ('five','fifteen') and changes.get(k) is None:
+                    changes[k]=v
         values = list(options(old, changes).values())
         if add:
             if not data or data['id'] != aid or data['ends'] <= now or await completed(conn, aid):

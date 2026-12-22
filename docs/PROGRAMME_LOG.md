@@ -53,3 +53,9 @@ Railway 6c15750 · 49 commands. HTTPS self-check passed on the generated domain,
 ## 0.6.3-rc.1 Practical dashboard workflows
 
 Collapsible navigation, quick actions, source links, hash-authorised loading progress, cached bid and ask labels and empty-state guidance. Tested 44 synthetic Edge frames, all 22 sections at widths 360 and 1280, forms expanded without page overflow. Disposable database workflows exercised market lookup, watch registration and updates, sales, owner separation and history. Live owner account interaction remains untested. Tests now reuse one loopback server per suite with new isolated schemas per scenario.
+
+Railway 5ed9387 · Verified HTTPS, 49 commands, 22 rendered views, 37 complete feeds, no pending bank entries or ingestion failures.
+
+## 0.6.4-rc.1 Explicit private onboarding
+
+Use /dashboard view Setup. Record a self-reported player ID, available resale limit, personal per-item budget, goal DP and GBP rates, reminder defaults for new watches and silent alert preferences. Add the Dexterity preset for Vanguard, Delta and Marauder rules only. Record Dune, Riot or other owned pieces explicitly. Specify equipped state and independent helmet rules. No private inventory scope assumed. Verify any existing profile entries from older presets manually. No existing profile rewritten. Conversion overrides affect goals in /tradeplan and Vanguard. Service rates still apply to valuations and ledger records.

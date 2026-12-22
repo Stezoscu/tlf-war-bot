@@ -12,7 +12,7 @@ from utils import opportunity_store as db, planning, portfolio, auction_outcomes
 from utils.opportunity import policy, resale_ceiling, issues
 from utils.valuation_queries import resolve
 
-VIEWS = 'Overview Value History Market Personal Resale Immediate Early Near Combined Review Watches Portfolio Ledger Performance Capital Vanguard Monitoring Outcomes Preferences Decisions Health'.split()
+VIEWS = 'Overview Value History Market Personal Resale Immediate Early Near Combined Review Watches Portfolio Ledger Performance Capital Vanguard Monitoring Outcomes Preferences Decisions Health Setup'.split()
 SCRIPT = """addEventListener('submit',e=>{
 if(e.submitter?.value!=='export')document.querySelector('progress').hidden=false
 });addEventListener('pageshow',()=>document.querySelector('progress').hidden=true)"""
@@ -70,7 +70,7 @@ async def report(c,owner,view,f,now):
         lines = [f"Schema {state['version']} · indexed {state['processed']} · primary failures {state['failures']}",
                  f"{len(rows)//2} watches · {sum(not r['error'] for r in rows)}/{len(rows)} scans complete · silent monitoring"]
         if view=='Overview':
-            return lines+['Start with Market for observed listings or History for sold prices. Personal and Resale show current matches. All trades are manual.']
+            return lines+['Configure private preferences in Setup. Start with Market for observed listings or History for sold prices. Personal and Resale show current matches. All trades are manual.']
         return lines+[f"Item {r['item_id']} {r['source']} · {r['pages']} pages · {now-r['stamp'] if r['stamp'] else '?'}s old · {r['error'] or 'complete'}"
                       for r in rows if not item or str(r['item_id'])==item]
     if view=='History':
@@ -114,6 +114,9 @@ async def report(c,owner,view,f,now):
         return await planning.plan(c,owner,now,f.get('slot') or None)
     settings,rev = await db.profile(c,owner)
     scope = owner if rev else 0
+    if view=='Setup':
+        from utils.onboarding import checklist
+        return checklist(settings)
     if view=='Monitoring':
         return [await opportunity_alerts.weekly(c,scope,now)]
     if view=='Outcomes':
@@ -173,7 +176,7 @@ async def page(c,owner,csrf,f,message=''):
     <title>{view} · Torn Market Intelligence</title><style>{CSS}</style>
     <header>TORN / MARKET INTELLIGENCE <a rel=noreferrer href="https://www.torn.com/amarket.php">Auction House ↗</a><a rel=noreferrer href="https://www.torn.com/page.php?sid=ItemMarket">Item Market ↗</a><form method=post>{token}<button name=view value=logout>Sign out</button></form></header>
     <details><summary>Browse sections · {view}</summary><form method=post>{token}<nav>{nav}</nav></form></details>
-    <form method=post class=filters>{token}<button name=view value=Market>Market</button><button name=view value=Value>Value</button><button name=view value=Watches>Watches</button><button name=view value=Ledger>Ledger</button></form>
+    <form method=post class=filters>{token}<button name=view value=Setup>Setup</button><button name=view value=Market>Market</button><button name=view value=Value>Value</button><button name=view value=Watches>Watches</button><button name=view value=Ledger>Ledger</button></form>
     <progress hidden aria-label="Loading private report"></progress><script>{SCRIPT}</script>
     <main><h1>{view} · {n}</h1><small>History and decisions show up to 100 rows. Private · cached prices may change · verify availability manually · silent alerts</small>
     <form method=post>{token}{selected}<div class=filters>{controls} {paging}</div></form>

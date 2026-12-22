@@ -6,7 +6,7 @@ from discord import app_commands as app
 @app.command(description="Private browser session for Market Intelligence")
 async def dashboard(interaction:discord.Interaction,
                     view:Literal['Overview','Portfolio','Ledger','Vanguard','Watches','Value','History',
-                                 'Early','Near','Market','Resale','Personal','Health','Performance']='Overview'):
+                                 'Early','Near','Market','Resale','Personal','Health','Performance','Setup']='Overview'):
     service = getattr(interaction.client,'dashboard',None)
     if not service or not service.ready:
         message = 'Sign-in unavailable. Retry after HTTPS checks finish. Discord commands remain available.'

@@ -17,12 +17,13 @@ class Conversion:
     whole_gbp: Decimal
 
 
-def convert(dollars, *, now=None):
+def convert(dollars, *, now=None, rates=None):
     if type(dollars) is not int or not 0 <= dollars < 2**63:
         raise ValueError('Use a nonnegative integer Torn dollar amount.')
     try:
-        rate = int(os.getenv('VALUATION_DP_DOLLARS', '23500000'))
-        gbp = Decimal(os.getenv('VALUATION_GBP_PER_25', '77.17'))
+        rates = rates or {}
+        rate = int(rates.get('dollars',os.getenv('VALUATION_DP_DOLLARS', '23500000')))
+        gbp = Decimal(rates.get('gbp',os.getenv('VALUATION_GBP_PER_25', '77.17')))
         if not (0 < rate < 2**63 and gbp.is_finite() and Decimal('0.01') <= gbp <= 1000000):
             raise ValueError()
     except (InvalidOperation, ValueError):

@@ -137,7 +137,7 @@ class Dashboard:
                 fields=dict(settings.get('history_filter',{}),view='History')
                 message='Applied saved filters.' if len(fields)>1 else 'No filters saved yet.'
             elif action:
-                if fields.get('view') not in ('Ledger','Watches','Preferences','History','Vanguard'):
+                if fields.get('view') not in ('Ledger','Watches','Preferences','History','Vanguard','Setup'):
                     return web.Response(status=400)
                 csrf=secrets.token_urlsafe(24)
                 self.sessions[token]=owner,expires,csrf,landing
