@@ -87,3 +87,6 @@ See [actionable auctions](docs/releases/v0.4.5.md) for /opportunities strategy:e
 
 ## 0.4.5-rc.2
 Use /opportunityalerts action:validation for a private forward check, /marketstatus for per-feed problems and /opportunityalerts action:outcomes for auction examples. See [operations](docs/releases/v0.4.5-rc.2.md).
+
+## 0.4.5-rc.3
+Use /opportunityalerts action:week when the detailed 5,000-decision report fills.

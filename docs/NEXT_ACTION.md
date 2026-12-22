@@ -1,9 +1,11 @@
 # Next action
 
-Production [0.4.5-rc.1](releases/v0.4.5.md) · application 83880be · Verify 0.4.5-rc.2 ranked coverage and API demand. [Bazaar decision and owner message](TORNW3B.md) · 0.4.6 deferred. No collector or external contact.
+[Operational evidence](releases/v0.4.5-rc.2.md) · 82de938 verified. Check the 0.4.5-rc.3 seven-day summary against retained decisions and measure recovery of delayed hourly books.
 
-Continue silent monitoring. At the 29 December 2026 review compare the [seven inherited watches](releases/v0.4.3.md) and [three new cohorts](releases/v0.4.4.md) separately by exposure time. Use first decision times where retained. Group by UID, source listing and price. Check subsequent evidence and distinguish manual review from would-send decisions. Use bounded read-only aggregates for the week if the 5,000-decision Discord window fills.
+Prioritise independent collection, reminder, outcome and validation fixes as evidence arrives. Keep related changes together. Record unresolved dependencies and move to unaffected tasks without waiting for the silent review.
 
-Check Warlord, Wither and Plunder total mismatches, shared auction refresh gaps, repeated legacy publications, personal load, database growth and the 1,500-row safety limit. Use /opportunities strategy:early and strategy:actionable and /opportunityalerts action:outcomes. Compare early bids, 15-minute and five-minute assessments, extensions and verified closes with retained ceilings. Count historical early signals separately. No live opportunity delivery. Keep 18 scopes pending review. Private reminder delivery still needs a consenting live test. Keep alerts silent pending explicit approval. Do not begin 0.5.0 or 0.6.0.
+At the 29 December 2026 review use /opportunityalerts action:week for distinct listings and /opportunityalerts action:validation for verified closes. Compare the [seven inherited watches](releases/v0.4.3.md) with [three expansion cohorts](releases/v0.4.4.md) by exposure time. Account for restored Glock Wither and Frying Pan Plunder coverage on 22 December. Check publication clocks, ArmaLite mixed pages, API peaks with personal use and auction extensions. Keep watch scopes and safeguards. Private live reminder testing still needs a consenting watch.
 
-Resume from AGENTS.md and the release briefs. Check Git and Railway before edits. Private study outside Git at %LOCALAPPDATA%/TornMarket/Research/study-1797875837/. Never publish exports.
+[Existing bazaar blocker and unsent request](TORNW3B.md). No TornW3B activation before permission is verified. Opportunity notifications stay silent pending explicit owner approval. Finance, portfolio and dashboard work await a separate programme.
+
+Private research stays outside Git at %LOCALAPPDATA%/TornMarket/Research/study-1797875837/. Never publish exports.

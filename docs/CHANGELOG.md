@@ -64,3 +64,6 @@ Separate early watches, timed auction assessments and immediate asks. Review con
 
 ## 0.4.5-rc.2
 Validated ranked-book filtering, bounded publication retries, scheduled cache reuse, independent reminder recovery, current timing labels and first-estimate forward tracking.
+
+## 0.4.5-rc.3
+Bounded seven-day aggregate, plus two follow-up windows for complete but late hourly books.

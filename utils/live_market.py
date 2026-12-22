@@ -30,6 +30,11 @@ def publication_delay(job, result, now):
     if (not result.error and stamp and job['stamp']==stamp and
             result.delay==period and 2*period<=now-stamp<2*period+60):
         return 75
+    # Two bounded follow-ups for delayed hourly books. Never accelerate partial scans.
+    if (source=='market' and not result.error and stamp and result.delay==period
+            and 2*period<=now-stamp<2*period+1200):
+        late=now-stamp-2*period
+        return 300 if late<300 else 900
     return next_delay(source,stamp,result.delay,now,result.error is None)
 
 

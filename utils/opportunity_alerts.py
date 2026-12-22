@@ -223,3 +223,37 @@ def report(rows):
         lines.append(f'Conditional at observed price min / median / max T${min(profits):,} / {median(profits):,.0f} / {max(profits):,}')
     lines.append('Shared watches only, 1500 population limit. Gaps and delayed publications possible.')
     return '\n'.join(lines)
+
+
+async def weekly(c,owner,now):
+    """Count latest retained decisions per publication, including repeated assessments only once."""
+    rows=await c.fetch("""
+        WITH recent AS (
+            SELECT outcome,decided,result FROM opportunity_alert
+            WHERE owner_id=$1 AND decided BETWEEN $2 AND $3
+            ORDER BY decided DESC LIMIT 200000
+        ), listings AS (
+            SELECT result->'item'->>'source' AS source,result->'item'->>'identity' AS listing,
+                   count(*) AS decisions,
+                   bool_or(outcome='manual') AS manual,
+                   bool_or(outcome='would send' AND (result->'item'->>'source'='market'
+                     OR (result->'item'->>'ends')::bigint-decided BETWEEN 1 AND 900)) AS actionable,
+                   count(*) FILTER(WHERE outcome='stale or conflicting') AS suppressed,
+                   count(*) FILTER(WHERE outcome='duplicate') AS duplicates
+            FROM recent GROUP BY 1,2
+        )
+        SELECT source,count(*) AS unique_listings,sum(decisions)::bigint AS decisions,
+               count(*) FILTER(WHERE manual) AS manual,count(*) FILTER(WHERE actionable) AS actionable,
+               sum(suppressed)::bigint AS suppressed,sum(duplicates)::bigint AS duplicates
+        FROM listings GROUP BY source ORDER BY source
+    """,owner,now-604800,now,timeout=4)
+    total=sum(r['decisions'] for r in rows)
+    scope='latest 200,000 only · cap reached' if total>=200000 else f'{total:,} decisions'
+    lines=[f"Silent monitoring · rolling 7 days · {scope}"]
+    for r in rows:
+        lines.append(f"{r['source']} · {r['unique_listings']:,} distinct listings · {r['manual']:,} manual "
+                     f"· {r['actionable']:,} actionable would-send listings\n"
+                     f"{r['decisions']:,} decisions · {r['suppressed']:,} validity suppressions "
+                     f"· {r['duplicates']:,} duplicates")
+    return '\n'.join(lines+['Latest retained decisions by decision time. Rechecks can change outcomes. '
+                             'Early bids excluded from would-sends. Use outcomes for confirmed closes.'])

@@ -22,4 +22,5 @@ Manual ledger,0.4.2 confirmed trades and realised results,Deployed
 Operational reporting,0.4.3 process demand and unique decisions,Deployed
 Bounded evaluation,0.4.4 fair batches and recovery,Deployed
 Auction outcomes,0.4.5 timed checks and immediate asks,Deployed
-Operational coverage,0.4.5-rc.2 validated books and forward measurements,Local
+Operational coverage,0.4.5-rc.2 validated books and forward measurements,Deployed
+Silent weekly summary,0.4.5-rc.3 by source and listing,Local

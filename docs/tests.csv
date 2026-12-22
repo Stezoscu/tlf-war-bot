@@ -56,3 +56,4 @@ T-H39,0.4.3-rc.1,Operational optimisation,PostgreSQL 18.7 isolation and regressi
 T-H40,0.4.4-rc.1,Coverage scaling,PostgreSQL 18.7 including 511-row restart,254 passed
 T-H41,0.4.5-rc.1,Actionable opportunities,PostgreSQL 18.7 and offline regression,264 passed
 T-H42,0.4.5-rc.2,Operations,PostgreSQL 18.7 and offline regression,272 passed
+T-H43,0.4.5-rc.3,Operational corrections,PostgreSQL 18.7 including 5012 decisions,274 passed

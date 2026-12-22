@@ -101,3 +101,39 @@ async def test_missing_refresh_retry_does_not_block_reminder(c,another):
         assert lookup.await_count==2
         assert not await watch.observe(c,w,gear(1,1700),NOW+1220,NOW+1220)
         assert (await watch.claim(c,NOW+1510))[0][1]==['5 min']
+
+
+@isolated
+async def test_weekly_owner_boundary(c,another):
+    from utils import opportunity_store as db, opportunity_alerts as alerts
+    await prepare(c)
+    await db.migrate(c)
+    await alerts.migrate(c)
+    await c.execute("""
+        INSERT INTO opportunity_alert(evaluation,owner_id,fingerprint,decided,outcome,result)
+        SELECT i,0,'fixture',$1,'manual',
+               '{"item":{"source":"market","identity":3}}'::jsonb
+        FROM generate_series(1,5010) AS i
+    """,NOW-200)
+    await c.execute("""
+        INSERT INTO opportunity_alert(evaluation,owner_id,fingerprint,decided,outcome,result)
+        SELECT 6000+i,0,'fixture',$1,'would send',
+            jsonb_build_object('item',jsonb_build_object('source','auction','identity',i,'ends',$1::bigint+i*900))
+        FROM generate_series(1,2) AS i
+    """,NOW)
+    assert '0 decisions' in await alerts.weekly(c,1,NOW)
+    assert '0 decisions' in await alerts.weekly(c,0,NOW+604801)
+    report=await alerts.weekly(c,0,NOW)
+    assert '5,012 decisions' in report and '1 actionable' in report
+    assert 'market · 1 distinct listings · 1 manual' in report
+
+
+def test_delayed_hourly_publication():
+    job=dict(source='market',stamp=NOW)
+    result=src.Scan(stamp=NOW,error=None,delay=3600)
+    assert live.publication_delay(job,result,NOW+7201)==75
+    assert live.publication_delay(job,result,NOW+7280)==300
+    assert live.publication_delay(job,result,NOW+7580)==900
+    assert live.publication_delay(job,result,NOW+8480)>2000
+    result.error='mixed publications'
+    assert live.publication_delay(job,result,NOW+7280)==3600

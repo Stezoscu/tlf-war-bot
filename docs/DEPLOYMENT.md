@@ -242,3 +242,6 @@ Preserve 18 scopes, schema 9 and personal reminders. Verify report, outcomes, 45
 
 ## 0.4.5-rc.2
 No migration or variables. Check three previously incomplete scoped books, request peaks, fresh coverage and /opportunityalerts validation. Rollback 83880be keeps storage compatible but restores filtered total mismatches.
+
+## 0.4.5-rc.3
+Schema 9. Confirm week, validation, personal reminder clocks, collector progress and request budget. Rollback 82de938. No configuration changes.

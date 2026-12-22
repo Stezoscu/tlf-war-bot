@@ -9,7 +9,7 @@ from discord import app_commands as app
 from commands.market import respond
 from commands.opportunities import describe
 from utils import opportunity_store as db
-from utils.opportunity_alerts import preferences, report
+from utils.opportunity_alerts import preferences, report, weekly
 from utils.auction_outcomes import review, summary, examples, stage
 
 
@@ -41,7 +41,7 @@ async def example(c,rows):
 
 @app.command(description='Review silent alert decisions and configure private preferences. Delivery is disabled.')
 async def opportunityalerts(interaction:discord.Interaction,
-        action:Literal['report','example','outcomes','validation','settings','update','reset']='report',
+        action:Literal['report','week','example','outcomes','validation','settings','update','reset']='report',
         personal:bool=None,resale:bool=None,both:bool=None,profit:int=None,roi:int=None,
         maximum:int=None,matches:int=None,minutes:int=None,quiet_start:int=None,
         quiet_end:int=None,digest:bool=None,equipment:str=None,destination:Literal['private','off']=None, page:app.Range[int,1,1667]=1):
@@ -61,6 +61,8 @@ async def opportunityalerts(interaction:discord.Interaction,
             return 'Silent only · UTC hours · DM only if approved\n'+ ' · '.join(
                 f'{k}={v}' for k,v in preferences(s.get('alerts',{})).items())
         prefix='Private profile\n' if rev else 'Public baseline without a profile\n'
+        if action=='week':
+            return prefix+await weekly(c,owner if rev else 0,int(time.time()))
         if action=='validation':
             return prefix+await review(c,owner if rev else 0,int(time.time()),forward=True)
         if action!='example':
