@@ -85,7 +85,7 @@ def outcome(checks, sale, now):
     return result
 
 
-def forward_review(groups,sales,now):
+def forward_sample(groups,sales,now):
     """One first retained, fresh pre-close estimate per auction, independent of price gates."""
     errors=[]
     matched=0
@@ -103,6 +103,11 @@ def forward_review(groups,sales,now):
         if estimates:
             first=min(estimates,key=lambda z:z['at'])
             errors.append(100*(first['fair']-sale['price'])/sale['price'])
+    return matched,errors
+
+
+def forward_review(groups,sales,now):
+    matched,errors=forward_sample(groups,sales,now)
     lines=[f"Forward review · {len(groups)} auction IDs · {matched} verified closes · {len(errors)} priced",
            "First retained fresh estimate before each close · latest 5000 auction rows in 7 days"]
     if errors:
@@ -114,7 +119,7 @@ def forward_review(groups,sales,now):
     return '\n'.join(lines)
 
 
-async def review(c,owner,now,*,forward=False):
+async def review(c,owner,now,*,forward=False,aggregate=False):
     rows=await c.fetch("""
         SELECT o.identity,o.result,a.result AS decision FROM opportunity o
         LEFT JOIN opportunity_alert a ON a.evaluation=o.id
@@ -132,6 +137,18 @@ async def review(c,owner,now,*,forward=False):
     sales={s['id']:s for s in await c.fetch("""
         SELECT id,sold,ended,uid,item_id,price FROM auction_facts WHERE id=ANY($1::bigint[])
     """,list(groups),timeout=3)}
+    if aggregate:
+        # Counts and errors only. Never include private identifiers, monetary amounts or holdings.
+        matched,errors=forward_sample(groups,sales,now)
+        outcomes=[r for k,v in groups.items() if (r:=outcome(v,sales.get(k),now))]
+        metrics={key:sum(bool(r.get(key)) for r in outcomes)
+                 for key in ('early','near','below','plus5','plus10')}
+        metrics.update({status:sum(r['status']==status for r in outcomes)
+                        for status in ('confirmed','pending','unknown')})
+        metrics.update(closes=matched,priced=len(errors),within20=sum(abs(e)<=20 for e in errors),
+                       median_absolute=round(median(map(abs,errors)),1) if errors else None,
+                       median_signed=round(median(errors),1) if errors else None)
+        return metrics
     if forward:
         return forward_review(groups,sales,now)
     return {k:r for k,v in groups.items() if (r:=outcome(v,sales.get(k),now))}

@@ -12,7 +12,7 @@ from utils import opportunity_store as db, planning, portfolio, auction_outcomes
 from utils.opportunity import policy, resale_ceiling, issues
 from utils.valuation_queries import resolve
 
-VIEWS = 'Overview Value History Market Personal Resale Immediate Early Near Combined Review Watches Portfolio Ledger Performance Capital Vanguard Monitoring Outcomes Preferences Decisions Health Setup'.split()
+VIEWS = 'Overview Value History Market Personal Resale Immediate Early Near Combined Review Watches Portfolio Ledger Performance Capital Vanguard Monitoring Outcomes Preferences Decisions Health Setup Today'.split()
 SCRIPT = """addEventListener('submit',e=>{
 if(e.submitter?.value!=='export')document.querySelector('progress').hidden=false
 });addEventListener('pageshow',()=>document.querySelector('progress').hidden=true)"""
@@ -37,7 +37,8 @@ nav{padding:.4rem 0}nav button{flex:auto}
 def clean(text):
     def date(m):
         return datetime.fromtimestamp(int(m[1]),timezone.utc).strftime('%d %b %Y %H:%M UTC')
-    return escape(re.sub(r'<t:(\d{1,10})(?::\w)?>',date,str(text)))
+    content=escape(re.sub(r'<t:(\d{1,10})(?::\w)?>',date,str(text)))
+    return re.sub(r'\*\*([A-Za-z ]+)\*\*',r'<strong>\1</strong>',content)
 
 
 def field(name,value=''):
@@ -61,6 +62,9 @@ async def report(c,owner,view,f,now):
     item = f.get('item','').strip()
     def matches(x):
         return not item or item.casefold() in x['name'].casefold() or item in (str(x.get('item_id')),str(x.get('uid')))
+    if view=='Today':
+        from utils.daily import brief
+        return await brief(c,owner,now)
     if view in ('Overview','Health'):
         state = await c.fetchrow("""SELECT (SELECT max(version) FROM market_schema_version) AS version,
             (SELECT processed FROM auction_index_state LIMIT 1) AS processed,
@@ -176,7 +180,7 @@ async def page(c,owner,csrf,f,message=''):
     <title>{view} · Torn Market Intelligence</title><style>{CSS}</style>
     <header>TORN / MARKET INTELLIGENCE <a rel=noreferrer href="https://www.torn.com/amarket.php">Auction House ↗</a><a rel=noreferrer href="https://www.torn.com/page.php?sid=ItemMarket">Item Market ↗</a><form method=post>{token}<button name=view value=logout>Sign out</button></form></header>
     <details><summary>Browse sections · {view}</summary><form method=post>{token}<nav>{nav}</nav></form></details>
-    <form method=post class=filters>{token}<button name=view value=Setup>Setup</button><button name=view value=Market>Market</button><button name=view value=Value>Value</button><button name=view value=Watches>Watches</button><button name=view value=Ledger>Ledger</button></form>
+    <form method=post class=filters>{token}<button name=view value=Today>Today</button><button name=view value=Setup>Setup</button><button name=view value=Market>Market</button><button name=view value=Value>Value</button><button name=view value=Watches>Watches</button><button name=view value=Ledger>Ledger</button></form>
     <progress hidden aria-label="Loading private report"></progress><script>{SCRIPT}</script>
     <main><h1>{view} · {n}</h1><small>History and decisions show up to 100 rows. Private · cached prices may change · verify availability manually · silent alerts</small>
     <form method=post>{token}{selected}<div class=filters>{controls} {paging}</div></form>

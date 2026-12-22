@@ -48,6 +48,12 @@ def allocate(settings,pct):
     settings['goal_pct']=pct
 
 
+def target_cost(rule,decisions):
+    asks=[d['item']['price'] for d in decisions if d['personal'] and d['item']['source']=='market'
+          and d['item']['name'].casefold()==rule['name'].casefold()]
+    return (min(asks),True) if asks else (rule.get('target') or None,False)
+
+
 async def plan(c,owner,now,slot=None):
     settings,_ = await db.profile(c,owner)
     rows = await ledger.positions(c,owner)
@@ -85,11 +91,9 @@ async def plan(c,owner,now,slot=None):
             if not r.get('exception') and (any(x['priority']>=r['priority'] for x in current) or
                     s in covered and not name.lower().startswith('vanguard ')):
                 continue
-            asks = [d['item']['price'] for d in matches if d['personal'] and d['item']['source']=='market'
-                    and d['item']['name'].casefold()==name.casefold()]
+            estimate,asks=target_cost(r,matches)
             target = r.get('target') or None
             maximum = personal_limit(r,settings)
-            estimate = min(asks) if asks else target
             if estimate and name.lower().startswith('vanguard ') and s in missing:
                 targets.setdefault(s,estimate)
             lines.append(f"P{r['priority']} {name} · preferred {r.get('preferred','—')} {r.get('preferred_value','')} · target {target or '—'} · max {maximum if maximum is not None else '—'}")

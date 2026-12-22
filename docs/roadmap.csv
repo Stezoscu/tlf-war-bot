@@ -27,6 +27,6 @@ Release,Objective,Exit criteria,Status
 0.6.2,Secure dashboard,Authenticated HTTPS and proxy verification,Deployed 6c15750
 0.6.3,Dashboard usability,Mobile and desktop workflows,Deployed 5ed9387
 0.6.4,Personal onboarding,Explicit equipment and personal preferences,Deployed 99471f2
-0.6.5,Market operations,Measured capacity and freshness,Tested
-0.7.0,Daily workspace,Private dashboard and Discord priorities,Approved
+0.6.5,Market operations,Measured capacity and freshness,Deployed 1e88469
+0.7.0,Daily workspace,Private dashboard and Discord priorities,Tested
 1.0.0,Production validation,All agreed gates passed,Planned

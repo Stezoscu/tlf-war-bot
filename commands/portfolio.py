@@ -36,3 +36,14 @@ async def tradeplan(interaction:discord.Interaction, view:Literal['results','goa
             lines=await planning.plan(c,owner,now,slot)
         return '\n'.join(lines[10*(page-1):10*page]) or 'No more results.'
     await respond(interaction,render)
+
+
+@app.command(description="Private trading priorities. Pages 1 auctions, 2 inventory, 3 performance and goals, 4 monitoring.")
+async def today(interaction:discord.Interaction,page:app.Range[int,1,4]=1):
+    from utils.daily import brief
+
+    async def render(c):
+        lines=await brief(c,interaction.user.id,int(time.time()))
+        sections=lines[(page-1)*2:page*2]
+        return f"Today · {page}/4 · /dashboard Today for all sections\n"+'\n\n'.join(sections)
+    await respond(interaction,render)

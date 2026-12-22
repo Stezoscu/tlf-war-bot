@@ -66,3 +66,4 @@ T-H49,0.6.2-rc.1,Secure dashboard activation,PostgreSQL 18.7 and offline regress
 T-H50,0.6.3-rc.1,Practical dashboard workflows,PostgreSQL 18.7 and offline regression,289 passed
 T-H51,0.6.4-rc.1,Explicit private onboarding,PostgreSQL 18.7 and offline regression,294 passed
 T-H52,0.6.5-rc.1,Bounded collection and evaluation,PostgreSQL 18.7 and offline regression,296 passed
+T-H53,0.7.0-rc.1,Daily trading workspace,PostgreSQL 18.7 and offline regression,300 passed

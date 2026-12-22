@@ -69,4 +69,9 @@ M-065,0.5.1,Private capital and inventory,P1,Deployed,Assistant,Ledger links and
 M-066,0.5.2,Results and Vanguard plans,P1,Deployed,Assistant,Notional funding and confirmed trades,M-065
 M-067,0.6.0,Private reports,P1,Deployed offline,Assistant,22 views rendered in production,M-066
 M-068,0.6.1,Private actions and Discord navigation,P1,Deployed offline,Assistant,Session replay and ownership controls,M-067
-M-069,0.6.1,Secure dashboard access,P1,Blocked,Owner,Approve HTTPS route and verify external sign-in,M-068
+M-069,0.6.1,Secure dashboard access,P1,Verified,Assistant,HTTPS and synthetic sign-in verified at 6c15750,M-068
+M-070,0.6.2,HTTPS startup checks,P1,Deployed,Assistant,6c15750,M-069
+M-071,0.6.3,Mobile usability,P1,Deployed,Assistant,5ed9387,M-070
+M-072,0.6.4,Private onboarding,P1,Deployed,Assistant,99471f2,M-071
+M-073,0.6.5,Measured expansion,P1,Deployed,Assistant,1e88469,M-072
+M-074,0.7.0,Daily summary,P1,Tested,Assistant,Private dashboard and Discord,M-073

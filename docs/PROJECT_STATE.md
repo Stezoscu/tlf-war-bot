@@ -1,5 +1,7 @@
 # Project state · 22 December 2026
 
+0.7.0-rc.1 · Daily trading workspace · 300 tests. See [release evidence](PROGRAMME_LOG.md).
+
 0.6.5-rc.1 · Bounded collection and evaluation · 296 tests. See [release evidence](PROGRAMME_LOG.md).
 
 0.6.4-rc.1 · Explicit private onboarding · 294 tests. See [release evidence](PROGRAMME_LOG.md).

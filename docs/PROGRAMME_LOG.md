@@ -67,3 +67,11 @@ Railway 99471f2 · 23 views, 49 commands and HTTPS confirmed. No changes to exis
 Keep the 1500 observation guard. Full population coverage tested in 24 batches of 64 with rejection at 1501. Each profile now writes one atomic batch per cycle using the same revision and timestamp checks. Filtered pages pause four seconds only with at most 14 requests already used, otherwise sixteen. The worker backs off at 25. Contradictory continuation totals stop the scan. Never combine publication clocks.
 
 22 December UTC cohorts on the existing account. Baseline 165/1028s with peak 21. Restart peak 25 with no waits. 17:50 Assault Boots 668 and Marauder Gloves 679 brought population to 1023. 17:52 Dune Helmet 660 and Delta Gloves 674 brought it to 1116. 17:53 Riot Body 656 added after checking headroom. Respective 90-day sales 468, 48, 297, 77 and 375. Observed pair results were negative in aggregate for each. These watches measure coverage and personal alternatives, not profitable trades. Retain the five Vanguard pieces and existing filtered weapon scopes. No active personal watch for live load measurement.
+
+Railway 1e88469 · 24 watches, all ten added feeds complete in one page. Population 1186/1500 at 17:55 UTC, 47 of 48 scans complete. HTTPS verified, 49 commands, 23 sections, zero primary failures and both legacy comparisons passed.
+
+## 0.7.0-rc.1 Daily trading workspace
+
+/dashboard opens Today by default. /today pages 1 to 4 use the same eight sections. Check the most urgent watches, reported commitments, early and near bids, immediate asks and manual cases. Listings are cached and manual review is mandatory. Broad personal matches may lack price caps. Check Setup before acting. The portfolio section marks the two oldest open resale positions, with all holdings in Portfolio. Goals show recorded and missing slots, manual targets or matching asks and notional realised funding. The summary uses aggregate validation only. No automatic trades or opportunity deliveries.
+
+Regression tests cover exact bid ceilings, unsupported valuations, empty goals, ownership, privacy and aggregate fields. Installed Edge rendered all 24 sections at 360 and 1280 pixels without horizontal overflow using synthetic content. No real account transactions performed.
