@@ -79,7 +79,7 @@ def analyse(x,d,settings,now):
     plans=strategy.plans(x,settings)
     problems=issues(x,now)
     auction=x['source']=='auction'
-    valid=not problems and not e.get('conflict') and x['price']>0
+    valid=not x.get('targeted') and not problems and not e.get('conflict') and x['price']>0
     def fits(cap):
         return bool(valid and cap and x['price']+int(auction)<=cap)
     legacy=d.get('personal') and fits(d.get('personal_limit'))
@@ -157,7 +157,10 @@ async def extend(pool,q):
         return []
     async with connection(pool) as c:
         cohort=await history(c,q,int(time.time())) if q.get('bonus') or q.get('item') else []
-    models=Counter(x['item_id'] for x in cohort).most_common(2)
+        watched={r['item_id'] for r in await c.fetch('SELECT item_id FROM market_watch WHERE enabled',timeout=1)}
+    # Prefer the most frequent eligible model outside permanent coverage.
+    ranked=Counter(x['item_id'] for x in cohort).most_common()
+    models=sorted(ranked,key=lambda pair:pair[0] in watched)[:2]
     extra=[]
     async def collect():
         for item,_ in models:
@@ -165,8 +168,8 @@ async def extend(pool,q):
                 if q.get('source',source)!=source:
                     continue
                 bonus=BONUS_NAMES.get(q.get('bonus','').casefold())
-                if bonus in ('All','Ranked','Any'):
-                    bonus=None
+                # As in the collector, named weapon filters are applied locally to Any.
+                bonus='Any' if bonus and bonus not in ('All','Ranked') else None
                 rows=await asks(item,bonus) if source=='market' else await finder.remote(item,None)
                 for x,stamp in rows:
                     extra.append(dict(x,stamp=stamp,identity=x['id'],source=source,targeted=True))

@@ -124,7 +124,11 @@ async def test_search_flow(c,another):
         find.finder,'REQUESTS',find.finder.deque()):
         for _ in range(2):
             assert await find.extend(Pool(c),dict(q,source='market'))
-        assert fetch.await_count==1
+        assert fetch.await_count==1 and fetch.await_args.args[-1]=='Any'
+    with patch.object(find,'history',AsyncMock(return_value=[dict(item_id=i) for i in (23,23,89,88)])),patch.object(
+            find,'asks',AsyncMock(return_value=[])) as asks:
+        await find.extend(Pool(c),dict(q,source='market'))
+        assert [call.args[0] for call in asks.await_args_list]==[89,88]
 
 
 @isolated
@@ -168,6 +172,7 @@ async def test_publication_and_cap(c,another):
     rows=await find.population(c,7,NOW)
     row=next(r for r in rows if r['x']['source']=='auction')
     assert row['personal'] and not row['resale']
+    assert find.analyse(dict(row['x'],targeted=True),{},dict(strategy=plan),NOW)['research']
     assert find.analyse(dict(row['x'],error=True),{},dict(strategy=plan),NOW)['research']
     assert find.analyse(dict(row['x'],price=500),{},dict(strategy=plan),NOW)['research']
     q=dict(bonus='Warlord',category='weapon',price=1234)

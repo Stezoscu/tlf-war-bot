@@ -1,4 +1,8 @@
-# Project state · 22 December 2026
+# Project state · 24 December 2026
+
+0.9.5-rc.1 deployed and verified at 5a4598a. Two independent service grants including one owner binding. Root and login returned 200, unauthenticated private read returned 401. No live private mutation tests. The follow-up prioritises unmonitored models after observing coverage gaps. See [release evidence](releases/v0.9.5.md).
+
+## 22 December 2026
 
 0.8.4-rc.1 · Dashboard correction. Clean bare GET returned the form over HTTP/1.1 and HTTP/2 before this release. The reported desktop 403 was not reproduced on that GET. HEAD rejection and the browser null-Origin hazard were independently identified. 340 offline tests passed. The production owner grant was provisioned separately after the original handover. Never reset it during dashboard upgrades.
 0.8.3-rc.1 · Coach API deployed at 4c0f60e with no active grants. 339 tests passed. Schema 10. Independent owner mapping and credentials pending. [Handover](TORN_COACH_HANDOVER.md). Production 060d48b verified feed freshness and dormant provider reporting.

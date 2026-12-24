@@ -126,3 +126,5 @@ By 18:32:35 UTC all 27 auction feeds were fresh again, 26/27 Item Market feeds f
 ## 24 December · Programme 5
 
 Owner extended authority through 0.9.5. Bundled related workflows under the [release brief](releases/v0.9.5.md). Verified 6e03620 in production before changes. The first regression run caught a disabled-source diagnostic regression. Kept the original Market diagnostics. Chrome exposed duplicate view fields which were corrected without relaxing request validation. Kept existing form limits and CSRF rotation. Confirmed disposable PostgreSQL and headless Chrome workflows. Retain the 29 December review.
+
+5a4598a deployed successfully. Verified the version, 53 synced commands, HTTPS gate, independent owner grant count, dashboard entry, access denial, official feed health and aggregate read timings. See releases/v0.9.5.md. The sample showed zero monitored models out of eleven historical Revitalize models. The follow-up favours unmonitored models within the same allowance.

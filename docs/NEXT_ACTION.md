@@ -1,5 +1,7 @@
 # Next action
 
+Production verification of 5a4598a found 27 fresh auction feeds and 26 fresh Item Market feeds out of 27 each. Recheck coverage, changing population and API peaks through 29 December. Prefer targeted searches for Revitalize, Warlord and Stricken. Confirmed strategy imports are optional. The follow-up uses /dashboard view Find, prioritises unmonitored models and keeps targeted results in research.
+
 Programme 5 reaches its authorised ceiling at 0.9.5. See [usage](PROGRAMME_5.md) and [release verification](releases/v0.9.5.md). Keep the owner-bound Coach grants, personal reminders and silent monitoring. No automatic opportunity messages. No owner strategy has been assumed. Keep the shared watchlist stable pending capacity evidence.
 
 At the 29 December 2026 review use /opportunityalerts action:week for distinct listings and /opportunityalerts action:validation for verified closes. Compare the [seven inherited watches](releases/v0.4.3.md) with [three expansion cohorts](releases/v0.4.4.md) by exposure time. Account for restored Glock Wither and Frying Pan Plunder coverage on 22 December. Include Delta Pants from 17:03 UTC on 22 December as a separate cohort. Track the five new armour watches from 17:50 to 17:53 UTC separately. Separate the 18:22 and 18:23 Programme 4 cohorts. Check publication clocks, ArmaLite mixed pages, API peaks with personal use and auction extensions. Keep watch scopes and safeguards. Private live reminder testing still needs a consenting watch.
