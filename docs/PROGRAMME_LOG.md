@@ -122,3 +122,7 @@ By 18:32:35 UTC all 27 auction feeds were fresh again, 26/27 Item Market feeds f
 ## 0.8.3-rc.1 · Coach handover
 
 22 December 2026 at 20:10 UTC. Railway 4c0f60e verified with schema 10, 52 commands, 25 dashboard reports and personal reminder polling. All 54 official feeds were fresh and complete, 605423 auctions indexed and no analytical queue. Both balances and 25 insurance events matched. No opportunity deliveries or active personal watches. No live test DM. Disabled Coach health and equipment requests returned 404 JSON with no-store. No grants configured. Health and conversion services checked read-only. All 339 tests passed locally. Authenticated production validation awaits provisioning. See [handover](TORN_COACH_HANDOVER.md).
+
+## 24 December · Programme 5
+
+Owner extended authority through 0.9.5. Bundled related workflows under the [release brief](releases/v0.9.5.md). Verified 6e03620 in production before changes. The first regression run caught a disabled-source diagnostic regression. Kept the original Market diagnostics. Chrome exposed duplicate view fields which were corrected without relaxing request validation. Kept existing form limits and CSRF rotation. Confirmed disposable PostgreSQL and headless Chrome workflows. Retain the 29 December review.

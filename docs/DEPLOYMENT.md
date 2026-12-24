@@ -262,3 +262,7 @@ No migration or variables. Check three previously incomplete scoped books, reque
 Schema 9. Confirm week, validation, personal reminder clocks, collector progress and request budget. Rollback 82de938. No configuration changes.
 
 For 0.8.0 confirm all 52 commands sync and application ready follows. Verify the public HTTPS sign-in gate, synthetic private views, error-free collector loops and both financial comparisons. No schema or configuration change.
+
+## 0.9.5 verification
+
+Use the existing production service and main deploy. No new environment variables or migrations. Verify command sync, legacy startup, Dashboard HTTPS verified, collector progress and API roll. Run python -m utils.market_audit inside the service once for aggregate repeatable-read evidence. Verify unauthenticated /login and denial of unauthenticated /integration/v1/strategy. Do not create private records for smoke tests. Application rollback to 6e03620 leaves additive profile keys in place. The existing read-only integration uses the same grants.

@@ -11,11 +11,12 @@ from utils import auction_queries as history, auction_watch as watches, trading_
 from utils import opportunity_store as db, planning, portfolio, auction_outcomes, opportunity_alerts
 from utils.opportunity import policy, resale_ceiling, issues
 from utils.valuation_queries import resolve
-from utils import bazaar
+from utils import bazaar, marketplace
 from utils.market_queries import coverage, feed_health
 
-VIEWS = 'Overview Value History Market Personal Resale Immediate Early Near Combined Review Watches Portfolio Ledger Performance Capital Vanguard Monitoring Outcomes Preferences Decisions Health Setup Today Armour'.split()
+VIEWS = 'Overview Value History Market Personal Resale Immediate Early Near Combined Review Watches Portfolio Ledger Performance Capital Vanguard Monitoring Outcomes Preferences Decisions Health Setup Today Armour Find Compare Saved Strategy Weapons Changes'.split()
 GROUPS={
+    'Marketplace':'Find Compare Saved Strategy Weapons Changes',
     'Day and auctions':'Today Watches Early Near Outcomes',
     'Research':'Value History Market Overview',
     'Acquisition':'Armour Vanguard Personal Setup',
@@ -23,7 +24,7 @@ GROUPS={
     'Opportunities':'Immediate Resale Combined Review',
     'Monitoring':'Monitoring Decisions Preferences Health',
 }
-LABELS={'Watches':'Find & watch','Armour':'Armour prices','Vanguard':'My goals','Review':'Manual review',
+LABELS={'Find':'Find equipment','Weapons':'Weapon prices','Saved':'Saved searches','Watches':'Find & watch','Armour':'Armour prices','Vanguard':'My goals','Review':'Manual review',
         'Personal':'Upgrades','Health':'Feed health','Near':'Ending soon','Immediate':'Available asks'}
 HELP={
     'Value':'Choose UID for an individual piece. Manual mode uses the item ID and exact bonus stats. Confidence describes the valuation evidence. Liquidity reflects comparable sales activity.',
@@ -35,7 +36,7 @@ HELP={
     'Vanguard':'Current armour comes from Setup. A manual allocation uses positive realised resale profits only.',
     'Personal':'An uncapped rule can match expensive pieces. Add a personal budget in Setup before acting.',
 }
-SCRIPT = """addEventListener('submit',e=>{
+SCRIPT = marketplace.SCRIPT+"""addEventListener('submit',e=>{
 if(e.submitter?.value!=='export')document.querySelector('progress').hidden=false
 });addEventListener('pageshow',()=>document.querySelector('progress').hidden=true)"""
 SCRIPT_HASH=base64.b64encode(hashlib.sha256(SCRIPT.encode()).digest()).decode()
@@ -127,6 +128,8 @@ async def report(c,owner,view,f,now):
         v = await resolve(c,source,f['identifier'],manual)
         settings,_ = await db.profile(c,owner)
         await db.apply_balance(c,owner,settings)
+        if v.target.get('source')=='auction' and v.target.get('ends',0)>now:
+            f['live_pick']=v.target
         assessment = v.assess()
         ceiling = 'No supported purchase ceiling'
         if assessment.eligible and not v.unreliable_source and source!='historical':
@@ -183,6 +186,12 @@ async def report(c,owner,view,f,now):
 
 async def page(c,owner,csrf,f,message=''):
     from utils.dashboard_actions import forms
+    if f.get('intent') in ('rerun','preview','convert','compare','clear'):
+        try:
+            f,message=await marketplace.actions.run(c,owner,dict(f,action=f['intent']),int(time.time()))
+        except ValueError as exc:
+            message='No change. '+str(exc)
+            f={'view':'Strategy' if f['intent'] in ('preview','convert') else 'Find'}
     view = f.get('view','Overview')
     n = int(f.get('page','1'))
     if view not in VIEWS or not 1<=n<=500:
@@ -193,10 +202,10 @@ async def page(c,owner,csrf,f,message=''):
         return f'<button name=view value="{x}" class="{"active" if x==view else ""}">{escape(LABELS.get(x,x))}</button>'
     nav=''.join(f'<section><strong>{name}</strong><nav>'+''.join(button(x) for x in names.split())+'</nav></section>'
                 for name,names in GROUPS.items())
-    quick=''.join(button(x) for x in ('Today','Watches','Value','Armour','Portfolio','Ledger','Immediate','Setup'))
+    quick=''.join(button(x) for x in ('Today','Find','Compare','Saved','Strategy','Watches','Value','Armour','Portfolio','Ledger','Immediate','Setup'))
     help_text=f'<p>{escape(HELP[view])}</p>' if view in HELP else ''
     try:
-        lines = await report(c,owner,view,f,int(time.time()))
+        lines = [] if view in marketplace.VIEWS and view!='Today' else await report(c,owner,view,f,int(time.time()))
     except ValueError:
         lines = ['Check the item, positive ID and numeric filters. For manual valuations include rarity and a bonus with its value. Some IDs lack retained evidence.']
     if view=='Market' and lines and lines[0]==bazaar.PENDING:
@@ -230,18 +239,24 @@ async def page(c,owner,csrf,f,message=''):
               'Circulation is an item count. It cannot identify an auction. Use /remindertest in Discord to check DMs.</p>')
         results=f.get('results')
         if isinstance(results,tuple):
-            from utils.auction_search import describe
             finder+='<p>'+clean(results[0])+'</p>'
-            for key,(x,_) in results[1].items():
-                finder+=(f'<article>{clean(describe(x))}<form class=filters method=post>{token}{selected}'
-                         f'<input type=hidden name=choice value="{escape(key)}"><input type=hidden name=confirm value=yes>'
-                         +field('maximum')+'<button name=action value=pick>Watch this auction</button></form></article>')
+            for x,s in results[1].values():
+                finder+=await marketplace.pick(c,owner,token,dict(x,stamp=s))
         tools=tips+finder+tools
     notice = '<article>'+clean(message)+'</article>' if message else ''
     paging = ''.join(f'<button name=page value={num}>{label}</button>' for num,label in
                       [(n-1,'Previous'),(n+1,'Next')] if num>=1 and (num<n or more))
+    if view in marketplace.VIEWS:
+        controls=paging=tools=''
+        diagnostics='<details><summary>Daily brief and system health</summary>'+cards+'</details>' if view=='Today' else ''
+        try:
+            cards=await marketplace.render(c,owner,token,f,int(time.time()))+diagnostics
+        except ValueError as exc:
+            cards='<article>'+escape(str(exc))+'</article>'+diagnostics
+    if view=='Value' and isinstance(f.get('live_pick'),dict):
+        cards+=await marketplace.pick(c,owner,token,f['live_pick'])
     return f"""<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1">
-    <title>{view} · Torn Market Intelligence</title><style>{CSS}</style>
+    <title>{view} · Torn Market Intelligence</title><style>{CSS}{marketplace.CSS}</style>
     <header>TORN / MARKET INTELLIGENCE <a rel=noreferrer href="https://www.torn.com/amarket.php">Auction House ↗</a><a rel=noreferrer href="https://www.torn.com/page.php?sid=ItemMarket">Item Market ↗</a><form method=post>{token}<button name=view value=logout>Sign out</button></form></header>
     <details><summary>Browse sections · {view}</summary><form method=post>{token}<div class=groups>{nav}</div></form></details>
     <form method=post class=filters>{token}{quick}</form>

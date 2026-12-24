@@ -152,3 +152,7 @@ See [timed reassessments and retained decision checks](releases/v0.4.5.md). No n
 
 ## 0.4.5-rc.2
 The [operational release](releases/v0.4.5-rc.2.md) narrows verified ranked books locally. Existing schema 9 checks also retain fair value. No extra service or schema.
+
+## Programme 5
+
+Discovery uses one observation snapshot with validated opportunity decisions. Interactive calls release the DB slot before contacting Torn. Owner choices use bounded random handles for five minutes. Comparisons retain up to four selections per owner for 15 minutes in memory. Strategy and saved-search state share the locked equipment profile. Strategy edits use the existing revision protocol. Saving or acknowledging a query does not advance an existing evaluation revision. Historical research is a bounded sample with independent evidence labels. No new database, listener or persisted third-party data.

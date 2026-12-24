@@ -75,3 +75,4 @@ T-H58,0.8.1-rc.1,TornW3B synthetic preview,14 contract and isolation cases plus 
 T-H59,0.8.2-rc.1,Feed health at rollover,Inclusive fresh cutoff and incomplete exclusion,333 passed
 T-H60,0.8.3-rc.1,Coach API contract and owner isolation,Authentication and read-only limits plus regression,339 passed
 T-H61,0.8.4-rc.1,Discord command through public login with active Coach grants,Code accepted once and browser identity isolated,340 passed
+T-H62,0.9.5-rc.1,Discovery comparison watches plans saved searches research and API,Preserve isolation evidence limits and silent monitoring,347 passed including 390 and 1440 px Chrome

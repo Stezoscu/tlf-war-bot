@@ -143,6 +143,9 @@ class Dashboard:
             return login_page()
         if self.busy.locked():
             return web.Response(status=429,text='Another report is running. Try again shortly.')
+        if fields.get('intent')=='wider' and fields.get('view')=='Find' and 'action' not in fields:
+            from utils import discovery
+            fields['extra']=await discovery.extend(self.pool,discovery.parse(fields))
         if fields.get('action')=='find' and fields.get('view')=='Watches':
             from utils.auction_search import search
             try:

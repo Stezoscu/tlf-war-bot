@@ -63,6 +63,14 @@ async def change(c,owner,f,now):
         return int(raw)
 
     action = f['action']
+    from utils import market_actions
+    if action in market_actions.MUTATIONS:
+        expected='Watches' if action in ('register','amend','unwatch') else 'Setup'
+        if f.get('view')!=expected:
+            raise ValueError('Choose the matching section.')
+        destination,message=await market_actions.run(c,owner,f,now)
+        f['view']=destination['view']
+        return message
     views = {**dict.fromkeys(TRADES,'Ledger'), **dict.fromkeys((*WATCH,'pick'),'Watches'),
              'allocate':'Vanguard','target':'Vanguard','alerts':'Preferences','save':'History'}
     if f.get('view')=='Setup' and f.get('confirm')=='yes':

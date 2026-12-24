@@ -70,3 +70,7 @@ Zero malformed timestamps, ID mismatches, future or post-ingestion candidates. F
 The latest candidate was ID 597224 at 1796582450. Of the 100 newest ID/timestamp pairs, 85 matched tests/fixtures/auction_100.json. The approved anchor is the oldest shared pair, ID 597130 at 1796566925 (6 December 2026 14:22:05 UTC). It precedes the newest timestamp by 15525 seconds. First floor with the default overlap would be 1796563325. These values have not been applied to Railway. Sampling cannot prove complete publication.
 
 Historical points authentication recovery and Sleepy Checker Bot retirement were reported previously. Basic Item Market price monitoring remains. No valuation, automatic trading, legacy migration or new service.
+
+## 24 December 2026 · superseding state
+
+[Programme 5](PROGRAMME_5.md) extends authority to 0.9.5. Baseline production 6e03620 already contains the browser compatibility correction. Existing owner and public service grants remain independent. See [release evidence](releases/v0.9.5.md) and NEXT_ACTION for remaining validation.

@@ -79,3 +79,4 @@ M-075,0.7.1,Mobile registration and test reminders,P1,Deployed,Assistant,9b1ea26
 M-076,0.8.0,Practical acquisition research and monitoring,P1,Deployed 7973533,Assistant,30 pieces and 25 private sections,M-075
 M-077,0.8.3,Coach read-only integration,P1,Deployed 4c0f60e,Assistant,Separate market and private owner grants verified,M-076
 M-078,0.8.4-rc.1,Dashboard sign-in recovery,P1,Local validation passed,Assistant,Confirm /login on affected desktop,M-069
+M-079,0.9.5,Programme 5 marketplace and strategy,P1,Implemented,Assistant,See releases/v0.9.5.md,M-078

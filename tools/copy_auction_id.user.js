@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Torn Market Intelligence - copy visible auction ID
-// @version      0.1.0
+// @version      0.2.0
 // @match        https://www.torn.com/amarket.php*
 // @match        https://torn.com/amarket.php*
 // @grant        GM_setClipboard
@@ -11,6 +11,7 @@
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = 'Copy auction ID';
+    button.title = 'Paste into Market Intelligence → Find & watch → Auction. Preview before reporting a bid.';
     button.style.cssText = 'position:fixed;bottom:5rem;right:1rem;z-index:9999;padding:.65rem;border-radius:.5rem;background:#143349;color:white';
     let selected = '';
     document.addEventListener('selectionchange', () => {
@@ -18,7 +19,7 @@
         if (text) selected = text.slice(0, 200);
     });
     button.addEventListener('click', async event => {
-        if (!event.isTrusted || document.hidden) return;
+        if (!event.isTrusted || document.hidden || !document.hasFocus()) return;
         const match = /^auction\s*(?:id|number|#)\s*[:#]?\s*([1-9]\d{0,17})$/i.exec(selected);
         const current = selected;
         selected = '';

@@ -125,11 +125,11 @@ async def record(c,owner,revision,d):
     return await c.fetchval(RECORD_SQL,*record_args(owner,revision,d))
 
 
-async def current(c,owner,now):
+async def current(c,owner,now,*,snapshot=None):
     settings,rev = await profile(c,owner)
     if rev:
         await apply_balance(c,owner,settings)
-    items = await observations(c)
+    items = await observations(c) if snapshot is None else snapshot
     rows = await c.fetch("""
         SELECT o.id,o.result FROM opportunity o JOIN market_status l USING(source,identity,stamp)
         WHERE l.status='observed' AND owner_id=$1 AND revision=$2

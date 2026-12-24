@@ -110,3 +110,7 @@ Validated ranked-book filtering, bounded publication retries, scheduled cache re
 
 ## 0.4.5-rc.3
 Bounded seven-day aggregate, plus two follow-up windows for complete but late hourly books.
+
+## 0.9.5-rc.1 · 24 December 2026
+
+Unified monitored and targeted discovery, responsive decision cards, direct personal watches, user-reported positions, comparison, private strategy transfer, weapon research, changes, silent saved searches and the owner-only strategy read. No new infrastructure, automated trading, provider activation or policy changes.

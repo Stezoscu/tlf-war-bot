@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "owned": [],
+  "targets": [
+    {
+      "id": "debuff",
+      "category": "weapon",
+      "bonus": "Stricken",
+      "mode": "additional",
+      "role": "Opponent debuffs",
+      "priority": 3
+    },
+    {
+      "id": "respect",
+      "category": "primary",
+      "bonus": "Warlord",
+      "mode": "additional",
+      "role": "Ranked war respect"
+    },
+    {
+      "id": "energy",
+      "category": "primary",
+      "bonus": "Revitalize",
+      "mode": "additional",
+      "role": "Energy efficiency"
+    },
+    {
+      "id": "helmet",
+      "category": "armour",
+      "set": "Vanguard",
+      "slot": "head",
+      "mode": "replacement"
+    }
+  ]
+}

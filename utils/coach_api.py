@@ -15,8 +15,8 @@ from utils.auction_analysis import connection
 from utils.coach_reports import report
 
 PATH = '/integration/v1/'
-PRIVATE = {'equipment','targets','upgrades','resale','watches','capital','portfolio','vanguard'}
-PAGED = {'observations','equipment','targets','upgrades','resale','watches','portfolio'}
+PRIVATE = {'strategy','equipment','targets','upgrades','resale','watches','capital','portfolio','vanguard'}
+PAGED = {'strategy','observations','equipment','targets','upgrades','resale','watches','portfolio'}
 PUBLIC = {'valuation','comparables','observations','prices','conversion','health'}
 
 

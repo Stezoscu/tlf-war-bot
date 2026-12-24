@@ -39,6 +39,7 @@ from utils.auction_live import Worker
 from utils.auction_analysis import run as run_analysis
 from commands.auctions import COMMANDS as auction_commands
 from commands.market import COMMANDS as market_commands
+from commands.discovery import findequipment
 from commands.auction_watch import auctionwatch, deliver
 from commands.opportunities import COMMANDS as opportunity_commands
 from commands.opportunity_alerts import opportunityalerts, sender
@@ -185,7 +186,7 @@ async def on_ready():
         # 💥 One-time force clear existing commands to ensure freshness
         
         bot.tree.add_command(health, guild=guild)
-        for command in (*auction_commands, *market_commands, valuation, auctionwatch, *opportunity_commands,
+        for command in (*auction_commands, *market_commands, findequipment, valuation, auctionwatch, *opportunity_commands,
                         opportunityalerts, ledger_command, bank_history, portfolio, tradeplan, dashboard_command, today, findauction, remindertest):
             bot.tree.add_command(command, guild=guild)
         synced = await bot.tree.sync(guild=guild)

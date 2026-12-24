@@ -107,3 +107,7 @@ Use /opportunityalerts action:validation for a private forward check, /marketsta
 
 ## 0.4.5-rc.3
 Use /opportunityalerts action:week when the detailed 5,000-decision report fills.
+
+## 0.9.5 · Unified equipment discovery
+
+Start with /dashboard → Find equipment or /findequipment. See [Programme 5](docs/PROGRAMME_5.md), [strategy example](docs/strategy.example.json) and [release notes](docs/releases/v0.9.5.md). The upper release boundary is now 0.9.5. Previous stop points below or above are historical.

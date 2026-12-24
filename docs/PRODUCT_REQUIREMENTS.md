@@ -10,4 +10,4 @@ The [0.4.3 extension](releases/v0.4.3.md) authorises bounded watch expansion and
 The owner approved [Programme 4 and its acceptance criteria](PROGRAMME_4.md) through 0.8.0. Reconcile legacy sources in parallel. Reuse the ledger, profiles and watches for private reporting. Require server-side identity for every dashboard record and change. No automatic trades or live opportunity delivery.
 
 
-Approved through 0.8.0 inclusive. Prioritise auction registration and private reminder tests, mobile usability, evidence for acquisition planning and bounded coverage. Keep legacy authority, private data, silent monitoring and trading safeguards unchanged.
+Current scope through [Programme 5](PROGRAMME_5.md) supersedes earlier endpoints. Support cross-model discovery independent of valuation, owner-confirmed watches and versioned equipment plans, evidence-based research, comparison, silent saved searches and bounded private Coach reads. Preserve the existing economic thresholds and distinguish observed bids, actual sales, personal limits and unconfigured research.

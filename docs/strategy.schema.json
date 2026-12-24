@@ -1,0 +1,228 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Private Market Intelligence equipment strategy",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "owned",
+    "targets"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "budget": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000000000000
+    },
+    "owned": {
+      "type": "array",
+      "maxItems": 40,
+      "items": {
+        "allOf": [
+          {
+            "$ref": "#/$defs/entry"
+          },
+          {
+            "required": [
+              "model"
+            ],
+            "properties": {
+              "mode": false,
+              "maximum": false,
+              "target": false
+            }
+          }
+        ]
+      }
+    },
+    "targets": {
+      "type": "array",
+      "maxItems": 40,
+      "items": {
+        "allOf": [
+          {
+            "$ref": "#/$defs/entry"
+          },
+          {
+            "required": [
+              "mode"
+            ],
+            "properties": {
+              "equipped": false
+            }
+          }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "entry": {
+      "type": "object",
+      "required": [
+        "id",
+        "category"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9_-]{1,40}$"
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "bonus": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "second": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "preferred": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "rarity": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "set": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "slot": {
+          "enum": [
+            "head",
+            "body",
+            "legs",
+            "feet",
+            "hands"
+          ]
+        },
+        "category": {
+          "enum": [
+            "weapon",
+            "primary",
+            "secondary",
+            "melee",
+            "armour"
+          ]
+        },
+        "mode": {
+          "enum": [
+            "additional",
+            "replacement"
+          ]
+        },
+        "target": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000000000000
+        },
+        "maximum": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000000000000
+        },
+        "uid": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000000000000
+        },
+        "minimum": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "upper": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "preferred_value": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "damage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "accuracy": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "armour": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "quality": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "second_min": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "equipped": {
+          "type": "boolean"
+        },
+        "priority": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "additionalProperties": false,
+      "dependentRequired": {
+        "minimum": [
+          "bonus"
+        ],
+        "upper": [
+          "bonus"
+        ],
+        "second": [
+          "bonus"
+        ],
+        "second_min": [
+          "second"
+        ],
+        "preferred_value": [
+          "preferred"
+        ]
+      },
+      "if": {
+        "required": [
+          "slot"
+        ]
+      },
+      "then": {
+        "properties": {
+          "category": {
+            "const": "armour"
+          }
+        }
+      }
+    }
+  }
+}

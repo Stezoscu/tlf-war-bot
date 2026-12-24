@@ -113,6 +113,11 @@ async def report(c, owner, op, f, now):
         return dict(paginate(rows,f),population=population)
 
     settings,_ = await db.profile(c,owner)
+    if op=='strategy':
+        from utils.strategy import EMPTY, FIELDS
+        plan=settings.get('strategy',EMPTY)
+        rows=[dict(kind=kind,**select(x,' '.join(FIELDS))) for kind in ('owned','targets') for x in plan[kind]]
+        return dict(paginate(rows,f),budget=plan.get('budget'))
     if op in ('equipment','targets'):
         group = 'owned' if op=='equipment' else 'rules'
         rows = []

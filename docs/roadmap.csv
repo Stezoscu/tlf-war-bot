@@ -34,3 +34,4 @@ Release,Objective,Exit criteria,Status
 0.8.0,Practical trading and reliability,Planning evidence and operational validation,Deployed 7973533
 0.8.3,Coach API readiness,Separate databases and scoped grants,Deployed 4c0f60e - activation pending
 1.0.0,Production validation,All agreed gates passed,Planned
+0.9.0-0.9.5,Unified marketplace and equipment strategy,Programme 5 grouped validation,347 tests passed - Railway verification follows push

@@ -13,8 +13,6 @@ Maintain completed-auction ingestion and existing Discord commands in this repos
 * VERSION is authoritative. Use semantic release candidates such as 0.1.2-rc.1. Update README, deployment notes, project state, changelog and relevant CSV registers when behaviour or evidence changes. CSV registers are canonical.
 * Distinguish implemented, locally tested, deployed and production validated. Report assumptions, blockers, deviations and outstanding risks. Do not close findings without evidence. Stop and report immediate credential exposure, destructive actions or serious vulnerabilities for approval.
 
-## Authorised programme through 0.8.0
-Read [next action](docs/NEXT_ACTION.md), [workflow](docs/AUTONOMOUS_DEVELOPMENT.md), [authority](docs/DEVELOPMENT_AUTHORITY.md), [requirements](docs/PRODUCT_REQUIREMENTS.md) and the relevant docs/releases brief. Routine release pushes through 0.8.0 are authorised. Keep opportunity alerts silent. Follow [Programme 4](docs/PROGRAMME_4.md) through 0.8.0 inclusive. Preserve the environment approval controls and stop at 0.8.0.
+## Authorised programme through 0.9.5
 
-
-Approved through 0.8.0 inclusive. Prioritise auction registration and private reminder tests, mobile usability, evidence for acquisition planning and bounded coverage. Keep legacy authority, private data, silent monitoring and trading safeguards unchanged.
+[Programme 5](docs/PROGRAMME_5.md) supersedes earlier release ceilings and proposed Programme 5 scopes. Follow [next action](docs/NEXT_ACTION.md), [workflow](docs/AUTONOMOUS_DEVELOPMENT.md), [authority](docs/DEVELOPMENT_AUTHORITY.md), [requirements](docs/PRODUCT_REQUIREMENTS.md) and the release brief. Implement, test, commit, push main, deploy and verify through 0.9.5 inclusive. Respect environment controls. Preserve manual trading, existing valuation and risk gates, private records, silent opportunity monitoring, personal reminders and the 29 December evidence review. No Coach repository changes or TornW3B activation.
