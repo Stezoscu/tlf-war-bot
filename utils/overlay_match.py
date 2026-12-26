@@ -2,10 +2,9 @@
 import re
 from math import ceil
 
-from utils import market_source, opportunity_store as db, strategy
+from utils import sparse_sales, market_source, opportunity_store as db, strategy
 from utils.coach_api import require
-from utils.valuation import signature, category, Policy, DAY, MAX_ROWS
-from utils.auction_analysis import EARLIEST
+from utils.valuation import signature, category, Policy
 from utils.opportunity import policy, resale_ceiling
 from utils.bid_guidance import guidance, peers
 
@@ -109,26 +108,36 @@ def match(row,items,now=None):
 
 class Research:
     """Bound model and sale retrieval per batch. Unknown bonuses are unconstrained."""
-    def __init__(self,settings):
+    def __init__(self,settings,publication=0):
+        self.publication=publication
         self.settings=settings
         self.policy=Policy.configured()
         self.models=None
         self.cache={}
         self.sales={}
 
-    async def history(self,c,item,now):
-        if item not in self.sales:
-            self.sales[item]=await c.fetch("""
-                SELECT f.*,
-                    ARRAY(SELECT lower(b.title) FROM auction_bonus b WHERE b.auction_id=f.id ORDER BY slot) names,
-                    ARRAY(SELECT b.value FROM auction_bonus b WHERE b.auction_id=f.id ORDER BY slot) vals
-                FROM (SELECT id,price,rarity,damage,accuracy,armour,ended,uid FROM auction_facts
-                      WHERE sold AND item_id=$1 AND ended>=$2 AND ended<$3 AND price>0 AND bids>0
-                      ORDER BY ended DESC,id DESC LIMIT $4) f
-            """,item,max(EARLIEST,now-self.policy.days*DAY),now,MAX_ROWS)
-        return self.sales[item]
+    async def history(self,c,item,now,rarity=None):
+        key=item,rarity
+        if key not in self.sales:
+            self.sales[key]=await sparse_sales.pool(c,item,now,self.policy.days,rarity,self.publication)
+        return self.sales[key]
+
+    async def details(self,c,row,item,now,base=()):
+        if row['source']!='auction' or not row.get('bonuses'):
+            return None
+        rarity=(row.get('rarity') or '').lower()
+        ranked=await self.history(c,item,now,rarity) if rarity else ()
+        return sparse_sales.describe(dict(row,item_id=item),base,ranked,now,self.policy)
 
     async def estimate(self,c,row,now,*,range_only=False):
+        if range_only and row.get('item_id') and row.get('category'):
+            # Only the verified observation path supplies range_only.
+            models={(row['item_id'],category(row['category']))}
+        else:
+            models=await self.resolve(c,row)
+        return await self.assess(c,row,now,models,range_only)
+
+    async def resolve(self,c,row):
         if self.models is None:
             self.models=await c.fetch("""
                 SELECT DISTINCT lower(name) AS name,item_id,category FROM (
@@ -136,8 +145,10 @@ class Research:
                     ORDER BY ended DESC,id DESC LIMIT 25000
                 ) f WHERE item_id IS NOT NULL AND name IS NOT NULL
             """)
-        models={(m['item_id'],category(m['category'])) for m in self.models
+        return {(m['item_id'],category(m['category'])) for m in self.models
                 if m['name']==row['name'].lower().strip() and row.get('item_id',m['item_id'])==m['item_id']}
+
+    async def assess(self,c,row,now,models,range_only):
         if len(models)!=1:
             return dict(label='Ambiguous' if models else 'Model unresolved')
         item,kind=models.pop()
@@ -178,9 +189,11 @@ class Research:
                 guidance(data,row,self.settings,complete=True,blocked=e.get('conflict'))
                 if row['source']=='auction':
                     data.update(label='Worth researching',price_verified=bool(row.get('price')))
+                data['research']=await self.details(c,row,item,now)
                 return data
             reasons.append('Insufficient comparable evidence' if e else 'Full estimate batch limit')
-        sales=await self.history(c,item,now)
+        sales=[s for s in await self.history(c,item,now) if s['id']!=row.get('auction')]
+        data['research']=await self.details(c,row,item,now,sales)
         wanted={b['title'].strip().casefold():b.get('value') for b in row.get('bonuses',[])}
         groups={3:[],4:[],5:[]}
         for sale in sales:

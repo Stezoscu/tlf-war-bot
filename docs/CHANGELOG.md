@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.0-rc.3 · Sparse auction research
+
+Expandable dated examples, distinct equipment counts, attribute differences and observed spans. Cached public history. Unchanged valuation and resale requirements.
+
 ## 0.12.0-rc.2 · Manual guidance
 
 Separate supported, personal and manual caps. Preserve maxima without price comparisons. Improve seller and armour recognition. No automated trading changes.

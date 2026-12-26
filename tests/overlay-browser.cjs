@@ -33,7 +33,7 @@ async function main(){
         if(body.rows)calls.push(body)
         if(body.action)window.action=body.action
         return {status:200,responseText:JSON.stringify(body.rows?{as_of:x.stamp,rows:body.rows.map(r=>r.uid?x:panels && mobile?panels[1]:{label:'Insufficient attributes',match:'Attributes'})}:
-            {saved:true,token:'y'.repeat(43),api:1,script:'0.12.1',account:'7890',device:'123456abcdef',expires:x.stamp+1800})}
+            {saved:true,token:'y'.repeat(43),api:1,script:'0.12.2',account:'7890',device:'123456abcdef',expires:x.stamp+1800})}
      }
      if(mobile){
         window.PDA_storage=store
@@ -67,6 +67,10 @@ async function main(){
    if(auction && process.env.MI_FIXTURE){
     assert.equal(await p.getByText(/Supported resale max .*100,000,000 .*99,999,000 room/).count(),1)
     assert.equal(await p.getByText(/Indicative manual max .*93,204,347/).count(),1)
+    await p.getByText(/1 close sale/).click()
+    await p.getByText(/UID 21353727259/).waitFor()
+    await p.getByText(/damage 61.45 .*0.93/).waitFor()
+    await p.getByText(/1 close sale/).click()
    }
    const calls=await p.evaluate(()=>window.calls)
    assert.equal(calls.length,1)
@@ -125,7 +129,7 @@ async function main(){
        if(body.rows)window.rows=body.rows
        o.onload({status:200,responseText:JSON.stringify(body.rows?{as_of:1,rows:body.rows.map(()=>({
            match:'Attributes',basis:'Model only',label:'Indicative research',range:[20000000,30000000],count:10}))}:
-           {api:1,script:'0.12.1',account:'7890',device:'123456abcdef',expires:Date.now()/1000+500})})
+           {api:1,script:'0.12.2',account:'7890',device:'123456abcdef',expires:Date.now()/1000+500})})
      }
      window.GM_getValue=k=>k==='mi-device'?'x'.repeat(43):undefined
      window.GM_setValue=window.GM_deleteValue=()=>{}

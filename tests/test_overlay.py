@@ -122,11 +122,15 @@ def test_silent_until_trigger():
 
 
 def test_overlay_browser():
+    from test_sparse_sales import TARGET,sale
+    from utils.sparse_sales import describe
+    from utils.valuation import Policy
     if not os.getenv('MARKET_BROWSER_TEST'):
         pytest.skip('Optional Chrome workflow')
     panels=[overlay.panel(dict(X,price=900),dict(source='auction',price=1000),
                           dict(evidence=ev),{},NOW) for ev in
             (EV,dict(EV,supported=False,net=None,confidence='Low',restriction='Low',rationale=[]))]
+    panels[1]['research']=describe(TARGET,[sale()],[],NOW,Policy())
     subprocess.run(['node.exe','tests/overlay-browser.cjs'],timeout=60,check=True,
                    env=dict(os.environ,MI_FIXTURE=json.dumps(panels)))
 

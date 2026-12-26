@@ -152,7 +152,7 @@ async def batch(c,owner,rows,now):
     await db.apply_balance(c,owner,settings)
     watched = {w['auction']:w for w in await watches.watches(c,owner)}
     results = []
-    research = Research(settings)
+    research = Research(settings,active.stamp)
     extra = {}
     for row in rows:
         row=dict(row,name=clean_name(row['name']))
@@ -173,11 +173,18 @@ async def batch(c,owner,rows,now):
         origin=x.get('origin','database')
         result.update(match=kind,item_id=x.get('item_id'),level=1,origin=origin,
                       stage=1 if kind=='Verified' else 3 if origin=='targeted' else 2)
+        observed={k:x[k] for k in ('source','name','category','subtype','item_id','bonuses','rarity',
+                                   'damage','accuracy','armour','quality') if x.get(k) is not None}
+        observed['complete']=bool(signature(x))
+        if source=='auction':
+            observed['auction']=x['identity']
         if not result['fair']:
-            observed={k:x[k] for k in ('name','item_id','rarity','bonuses') if x.get(k)}
-            observed.update(source=source,complete=bool(signature(x)))
-            observed.update({k:x[k] for k in ('armour','damage','accuracy','quality') if x.get(k)})
             fallback=await research.estimate(c,observed,now,range_only=True)
+            result['research']=fallback.get('research')
+            meta=(decision or {}).get('evidence',{})
+            if result['research'] and meta:
+                result['research']=dict(result['research'],effective=meta.get('effective'),
+                                        minimum=research.policy.minimum)
             if fallback.get('range'):
                 result.update({k:fallback[k] for k in ('level','range','count','basis')})
                 if not issues(x,now) and not (decision or {}).get('evidence',{}).get('conflict') and fallback.get('manual_range'):
@@ -192,6 +199,15 @@ async def batch(c,owner,rows,now):
             if result['restriction'] and result['restriction'] not in result['reasons']:
                 result['reasons'].append(result['restriction'])
         if source=='auction':
+            if result['fair']:
+                result['research']=await research.details(c,observed,x['item_id'],now)
+            details=result.get('research')
+            if details and not result['fair']:
+                result['standard_count']=(decision or {}).get('evidence',{}).get('matches')
+                # Context only. Never feed comparisons back into assessment or watch policy.
+                if (result['price_verified'] and details['recent_units']>=2 and
+                        row['price']*5<=details['recent_floor']*4):
+                    result['below_peers']=round(100*(1-row['price']/details['recent_floor']),1)
             result['seller']=seller_name(x['identity'],x['stamp'])
             w = watched.get(x['identity'])
             prior = {k:w[k] for k in watches.PREFS} if w else None
@@ -283,7 +299,7 @@ class Overlay(Devices):
             self.revoke(owner,grant['device'])
             return 200,dict(saved=True)
         if op in ('pair','status'):
-            info=dict(api=1,script='0.12.1',account=str(owner)[-4:],device=grant['device'],expires=grant['expires'])
+            info=dict(api=1,script='0.12.2',account=str(owner)[-4:],device=grant['device'],expires=grant['expires'])
             if op=='pair':
                 info['token']=detail
             return 200,info

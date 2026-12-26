@@ -1,5 +1,7 @@
 # Torn Market Intelligence
 
+[MI 0.12.2](docs/releases/v0.12.0-rc.3.md) lets you expand auction sale counts to compare bonuses, stats, dates and repeat sales.
+
 [MI 0.12.1 manual guidance](docs/releases/v0.12.0-rc.2.md) separates supported and indicative maximum bids from personal limits.
 
 [Update MI to 0.12.0](docs/releases/v0.12.0.md) for shared active identities, displayed versus cached bids and confirmed personal auction watches.

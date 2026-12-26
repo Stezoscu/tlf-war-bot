@@ -1,5 +1,7 @@
 # Current architecture
 
+Auction overlays share bounded public sale pools by active index publication for up to five minutes. Each request computes its own comparisons. No research output feeds automated trading decisions.
+
 Manual auction scenarios are confined to overlay output. Bid guidance consumes existing estimates and resale policy. The automated decision pipeline never reads indicative amounts.
 
 [Auction identity index](releases/v0.12.0.md) augments monitored database observations for overlay batches with current-only global and targeted publications. No expansion of continuous evaluation or retained person data.

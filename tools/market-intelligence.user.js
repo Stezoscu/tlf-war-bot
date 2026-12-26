@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Market Intelligence
 // @namespace    tornmarketintelligence.overlay
-// @version      0.12.1
+// @version      0.12.2
 // @updateURL    https://endearing-reprieve-production-5dddb4f7.up.railway.app/market-intelligence.user.js
 // @downloadURL  https://endearing-reprieve-production-5dddb4f7.up.railway.app/market-intelligence.user.js
 // @grant        GM_getValue
@@ -35,7 +35,7 @@ const onscreen=el=>{
     return b.height>0 && b.width>0 && b.bottom>0 && b.top<innerHeight && b.left<innerWidth && b.right>0 && getComputedStyle(el).visibility==='visible'
 }
 
-const version='0.12.1'
+const version='0.12.2'
 const pda=typeof PDA_httpPost==='function'
 const transport=pda?'PDA':typeof GM_xmlhttpRequest==='function'?'GM':'unsupported'
 const store=pda ? (typeof PDA_storage!=='undefined'?PDA_storage:null) :
@@ -412,6 +412,41 @@ function limits(x,price){
         x.binding?'Resale capital limit binds':'',
         maximum('Personal max',x.personal_max)].filter(Boolean).join(' · ')
 }
+function salesPanel(parent,x){
+    const r=x.research
+    if(!r?.examples?.length)return
+    const details=add(parent,'details')
+    const moneyExact=n=>'$'+n.toLocaleString('en-US')
+    const count=x.fair?x.count:x.standard_count
+    const base=x.range?x.count+' '+x.basis.toLowerCase()+' sales':''
+    add(details,'summary',[r.close+' close '+(r.close===1?'sale':'sales'),base,count!=null?count+' estimator matches':''].filter(Boolean).join(' · '))
+    add(details,'p','Same rarity, exact bonuses and similar stats · '+r.close+' sales · '+r.units+' distinct known UIDs · '+r.last30+' in 30 days')
+    if(!x.fair && r.effective!=null && count!=null){
+        add(details,'p','Estimator needs '+r.minimum+' sales and effective sample '+Math.min(3,r.minimum-1)+
+            '. After weighting: '+r.effective.toFixed(2)+'. No individual valuation.')
+    }
+    if(r.span)add(details,'p','Observed span '+r.span.map(moneyExact).join(' – ')+'. Historical sales only, no implied resale price.')
+    add(details,'p',r.near+' same rarity within 1 percentage point · '+r.other+' different or unknown rarity. Other bonuses can affect price.')
+    if(x.range)add(details,'p','Broader history · '+x.basis+' · '+x.range.map(moneyExact).join(' – ')+' middle 50%. Separate from close sales.')
+    if(x.below_peers!=null)add(details,'p','Displayed bid '+x.below_peers+'% below the lowest close sale in 180 days ('+r.recent_units+' known UIDs). Bids can rise. No guarantee of resale.')
+    add(details,'p','Selected sales, newest 500 per model and up to 500 per rarity. Differences are sale minus current item. Dates UTC.')
+    for(const s of r.examples){
+        const line=add(details,'p')
+        line.style.borderTop='1px solid #486078'
+        const age=s.age<=0?'today':s.age+'d ago'
+        add(line,'b',moneyExact(s.price)+' · '+new Date(s.ended*1000).toISOString().slice(0,10)+' · '+age)
+        const changes=Object.entries(s.stats).map(([k,v])=>{
+            const d=s.delta[k]
+            return k+' '+v+(d==null?'':d===0?' (=)':' ('+(d>0?'+':'')+d.toFixed(2)+')')
+        })
+        const bonuses=s.bonuses.map(b=>b.title+' '+(b.value??'?')+'%').join(' + ')
+        add(line,'div',[s.close?'Close · exact bonus':s.group,s.same?'same rarity':'different or unknown rarity',
+            s.rarity,bonuses,s.bonuses.length>1?'multiple bonuses':'single bonus'].filter(Boolean).join(' · '))
+        add(line,'div',changes.join(' · '))
+        add(line,'div','#'+s.id+' · UID '+(s.uid||'unknown')+(s.repeat?' · repeat UID':'')+
+            (s.base && s.same?' · model sample':''))
+    }
+}
 function render(el,v,x,until){
     x={name:v.row.name,tone:'grey',category:'',stats:{},reasons:[],bonuses:v.row.bonuses||[],...x}
     const root=document.createElement('div')
@@ -432,9 +467,11 @@ function render(el,v,x,until){
         x.reasons?.[0] && x.tone==='grey'?x.reasons[0]:'',x.watch?'Watched':'',v.leading?'Visibly leading':'',
         v.row.price?(auction?'Displayed bid ':'Ask ')+money(v.row.price):'',
         auction && x.cached!=null && x.cached!==v.row.price?'Cached bid '+money(x.cached):'',
-        x.fair?'Fair '+money(x.fair):x.range?'History · '+x.basis+' '+x.range.map(money).join('–'):'',
-        x.count!=null?x.count+' sales':'',guidance?'':'No resale max · '+(x.range?'research only':x.restriction||'insufficient evidence'),
+        x.fair?'Fair '+money(x.fair):x.research?.span?'Close sales '+x.research.span.map(money).join('–'):
+        x.research?.close===1?'One close sale '+money(x.research.examples.find(s=>s.close).price):x.range?'History · '+x.basis+' '+x.range.map(money).join('–'):'',
+        x.research?.examples?.length?'':x.count!=null?x.count+' sales':'',guidance?'':'No resale max · '+(x.range?'research only':x.restriction||'insufficient evidence'),
         x.confidence].filter(Boolean).join(' · ')
+    salesPanel(card,x)
     const fields=['item_id','uid','damage','accuracy','armour','quality','bonuses','rarity','price']
     if(auction)fields.push('auction','seller','seller_id','ends','approx')
     const seen=fields.filter(k=>v.row[k]!=null)
@@ -447,7 +484,7 @@ function render(el,v,x,until){
     add(more,'p',(auction?'Bid (no win implied) ':'Ask (check availability) ')+money(v.row.price)+
         (x.stamp?' · cached '+money(x.cached)+' · '+age(now-x.stamp)+' old at check · '+x.packs+' DP':' · '+x.match))
     add(more,'p','Conservative net '+money(x.net)+' · estimated profit '+money(x.profit)+' · return '+(x.roi==null?'—':x.roi.toFixed(1)+'%'))
-    add(more,'p',[x.category,x.liquidity,x.count==null?'':x.count+' comparable sales',x.model,
+    add(more,'p',[x.category,x.liquidity,x.count==null?'':x.count+(x.range?' research sales':' comparable sales'),x.model,
         ...Object.entries(x.stats).filter(([,n])=>n!=null).map(([k,n])=>k+' '+n)].filter(Boolean).join(' · '))
     if(x.peer_count)add(more,'p',x.peer_count+' exact bonus and rarity peers · lower quartile to median '+x.peer_prices.map(money).join('–'))
     if(x.manual_max!=null || x.manual_range)add(more,'p','Indicative only. Manual review required. No automatic eligibility.')

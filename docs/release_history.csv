@@ -44,3 +44,4 @@ Legacy,2026-12-05,Running; partial validation,Restarted; alerts resumed; freezin
 0.11.0-rc.2,2026-12-26,Progressive research and script 0.11.1,356 passed - physical acceptance pending
 0.12.0-rc.1,2026-12-26,Database-first auction identity,360 passed - physical acceptance pending
 0.12.0-rc.2,2026-12-26,Manual bidding guidance,363 passed - physical acceptance pending
+0.12.0-rc.3,2026-12-26,Sparse auction research,365 passed - physical acceptance pending

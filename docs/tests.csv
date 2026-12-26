@@ -83,3 +83,4 @@ T-H66,0.11.0-rc.1,Device and overlay reliability,Renewal revocation ambiguity un
 T-H67,0.11.0-rc.2,Four owner examples,Stat extraction at two widths and PostgreSQL evidence levels,356 passed
 T-H68,0.12.0-rc.1,Active auction identity,Scimitar fixtures publication checks ambiguity and watch persistence,360 passed
 T-H69,0.12.0-rc.2,Manual guidance and coverage,PostgreSQL peer selection and Chrome backend response rendering,363 passed
+T-H70,0.12.0-rc.3,Sparse sale comparison,PostgreSQL cache and Chrome panel with repeat UID and incomplete evidence checks,365 passed

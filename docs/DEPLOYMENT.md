@@ -1,5 +1,7 @@
 # Release operations
 
+0.12.0-rc.3 · Update the userscript in place to 0.12.2. Expand close sales on a ranked auction. Check repeat UID labels and preserved watch controls. No schema or configuration changes.
+
 0.12.0-rc.2 · Update userscript to 0.12.1 in place. No schema or settings changes. Verify maximum and headroom separately. [Coverage methodology](releases/v0.12.0-rc.2.md).
 
 0.12.0-rc.1 · Update script to 0.12.0. No schema, credential or setting changes. Check Active index and API roll logs after warm-up. [Verification](releases/v0.12.0.md).
