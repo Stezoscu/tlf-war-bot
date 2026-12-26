@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.0-rc.2 · Manual guidance
+
+Separate supported, personal and manual caps. Preserve maxima without price comparisons. Improve seller and armour recognition. No automated trading changes.
+
 ## 0.12.0-rc.1 · Active auction identity
 
 Database-first matching, shared published snapshot, bounded targeted refresh, on-demand valuations and revalidated watches.

@@ -1,5 +1,7 @@
 # Torn Market Intelligence
 
+[MI 0.12.1 manual guidance](docs/releases/v0.12.0-rc.2.md) separates supported and indicative maximum bids from personal limits.
+
 [Update MI to 0.12.0](docs/releases/v0.12.0.md) for shared active identities, displayed versus cached bids and confirmed personal auction watches.
 
 [Update MI to script 0.11.1](docs/releases/v0.11.0-rc.2.md) for progressive historical ranges when auction identity or equipment details are unavailable.

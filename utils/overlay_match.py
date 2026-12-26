@@ -7,6 +7,7 @@ from utils.coach_api import require
 from utils.valuation import signature, category, Policy, DAY, MAX_ROWS
 from utils.auction_analysis import EARLIEST
 from utils.opportunity import policy, resale_ceiling
+from utils.bid_guidance import guidance, peers
 
 STATS = ('damage','accuracy','armour','quality')
 
@@ -75,7 +76,9 @@ def strong(row,x):
     if 'approx' in row and not end:
         return False
     bonus=bool(signature(row))
-    return (known and (stats or ('armour' in row and (end or bonus)) or (end and bonus))) or (
+    # Price can corroborate a single seller + item + armour match, never resolve a tie.
+    same_bid=bool(row.get('item_id') and row.get('price') and row['price']==x['price'])
+    return (known and (stats or ('armour' in row and (end or bonus or same_bid)) or (end and bonus))) or (
         stats and end and bonus and not ('seller' in row or 'seller_id' in row))
 
 
@@ -116,16 +119,16 @@ class Research:
     async def history(self,c,item,now):
         if item not in self.sales:
             self.sales[item]=await c.fetch("""
-                SELECT f.price,f.rarity,
+                SELECT f.*,
                     ARRAY(SELECT lower(b.title) FROM auction_bonus b WHERE b.auction_id=f.id ORDER BY slot) names,
                     ARRAY(SELECT b.value FROM auction_bonus b WHERE b.auction_id=f.id ORDER BY slot) vals
-                FROM (SELECT id,price,rarity FROM auction_facts
+                FROM (SELECT id,price,rarity,damage,accuracy,armour,ended,uid FROM auction_facts
                       WHERE sold AND item_id=$1 AND ended>=$2 AND ended<$3 AND price>0 AND bids>0
                       ORDER BY ended DESC,id DESC LIMIT $4) f
             """,item,max(EARLIEST,now-self.policy.days*DAY),now,MAX_ROWS)
         return self.sales[item]
 
-    async def estimate(self,c,row,now):
+    async def estimate(self,c,row,now,*,range_only=False):
         if self.models is None:
             self.models=await c.fetch("""
                 SELECT DISTINCT lower(name) AS name,item_id,category FROM (
@@ -153,7 +156,7 @@ class Research:
         data['personal_interest']=bool(strategy.plans(dict(visible,category=kind),self.settings))
         if missing:
             reasons.append('Missing '+', '.join(missing))
-        if not missing:
+        if not missing and not range_only:
             key=(item,row['rarity'],signature(row),*(row.get(k) for k in STATS))
             if key not in self.cache and len(self.cache)<6:
                 target={k:row[k] for k in (*STATS,'name','rarity','bonuses') if k in row}
@@ -172,6 +175,9 @@ class Research:
                         data.update(profit=e['net']-cost,roi=100*(e['net']-cost)/cost)
                 else:
                     reasons.append(e['restriction'] or 'Resale unsupported')
+                guidance(data,row,self.settings,complete=True,blocked=e.get('conflict'))
+                if row['source']=='auction':
+                    data.update(label='Worth researching',price_verified=bool(row.get('price')))
                 return data
             reasons.append('Insufficient comparable evidence' if e else 'Full estimate batch limit')
         sales=await self.history(c,item,now)
@@ -194,6 +200,11 @@ class Research:
             basis={3:'Observed bonus values',4:'Bonus names only',5:'Model only'}[level]
             reasons.extend([basis+'. Other stats and bonuses may differ.',
                             'Historical middle 50% only. No supported ceiling.'])
-            return dict(data,label='Indicative research',level=level,count=len(prices),tone='amber',
+            if level==3 and not missing and row['source']=='auction':
+                data.update(peers(sales,row,now,self.policy.minimum))
+                guidance(data,row,self.settings,complete=True)
+            useful=bool(data.get('manual_range'))
+            return dict(data,label='Worth researching' if useful else 'Insufficient evidence',
+                        level=level,count=len(prices),tone='amber' if useful else 'grey',
                         basis=basis,range=[prices[ceil(len(prices)*q)-1] for q in (.25,.75)])
         return dict(data,label='Historical evidence insufficient',count=len(groups[5]))

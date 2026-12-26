@@ -1,5 +1,7 @@
 # Next action
 
+[MI 0.12.1](releases/v0.12.0-rc.2.md) · Check supported and indicative maxima on desktop and PDA. Review diagnostic flags on missed rows. Preserve the 29 December evidence review.
+
 [0.12.0](releases/v0.12.0.md) · Verify a real desktop and PDA match, displayed bid and desired watch. Observe index refreshes and API peaks at the 29 December review.
 
 [Programme 7](releases/v0.11.0.md) · Desktop 0.11.1 research confirmed. Confirm a real valuation and a consented watch. Use preview diagnostics if blocked. Application, repository and local path renames pending. Keep the 29 December review.

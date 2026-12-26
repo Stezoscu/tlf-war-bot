@@ -1,5 +1,7 @@
 # Project state · 26 December 2026
 
+0.12.0-rc.2 · 363 tests passed. [Global coverage and forward review](releases/v0.12.0-rc.2.md). Previous desktop feedback confirmed few visible resale limits.
+
 0.12.0-rc.1 · 360 tests passed. [Global publication and five live examples](releases/v0.12.0.md) measured. Owner confirmed 0.11.1 desktop research. New signed-in acceptance pending.
 
 0.11.0-rc.2 · 356 tests passed. Desktop owner confirmed rc.1 connection and rendering. [Four example replays](releases/v0.11.0-rc.2.md) isolate missing historical fallback. Updated live UI acceptance pending.

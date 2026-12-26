@@ -18,7 +18,7 @@ async function main(){
      '<span class="item-name">Axe</span><span class="price current-bid">$1,000</span><button id="native">Trade</button></div></main>'}):route.abort())
    await p.goto(url)
    const setup=async()=>{
-    await p.evaluate(mobile=>{
+    await p.evaluate(({mobile,panels})=>{
      window.calls=[]
      const store={get:k=>JSON.parse(localStorage.getItem(k)),set:(k,v)=>localStorage.setItem(k,JSON.stringify(v)),delete:k=>localStorage.removeItem(k)}
      function reply(url,headers,data){
@@ -29,10 +29,11 @@ async function main(){
         const x={source:'auction',tone:'amber',label:'Review',name:'Axe',uid:777,id:42,category:'melee',
             bonuses:[{title:'Test',value:10}],stats:{},reasons:[],stamp:Math.floor(Date.now()/1000),cached:900,
             ends:Math.floor(Date.now()/1000)+200,ticket:'fixture',fair:1100,match:'Verified'}
+        if(panels && mobile)Object.assign(x,panels[0])
         if(body.rows)calls.push(body)
         if(body.action)window.action=body.action
-        return {status:200,responseText:JSON.stringify(body.rows?{as_of:x.stamp,rows:body.rows.map(r=>r.uid?x:{label:'Insufficient attributes',match:'Attributes'})}:
-            {saved:true,token:'y'.repeat(43),api:1,script:'0.12.0',account:'7890',device:'123456abcdef',expires:x.stamp+1800})}
+        return {status:200,responseText:JSON.stringify(body.rows?{as_of:x.stamp,rows:body.rows.map(r=>r.uid?x:panels && mobile?panels[1]:{label:'Insufficient attributes',match:'Attributes'})}:
+            {saved:true,token:'y'.repeat(43),api:1,script:'0.12.1',account:'7890',device:'123456abcdef',expires:x.stamp+1800})}
      }
      if(mobile){
         window.PDA_storage=store
@@ -43,7 +44,7 @@ async function main(){
         window.GM_deleteValue=store.delete
         window.GM_xmlhttpRequest=o=>{try{o.onload(reply(o.url,o.headers,o.data))}catch{o.onerror()}}
      }
-    },auction)
+    },{mobile:auction,panels:JSON.parse(process.env.MI_FIXTURE||"null")})
     await p.addScriptTag({content:code})
    }
    await setup()
@@ -55,7 +56,7 @@ async function main(){
    await click('Pair')
    await p.getByText('Connected',{exact:true}).waitFor()
    await click('Settings')
-   await p.getByText(/Fair \$1,100/).waitFor()
+   await p.getByText(/Verified .*Fair /).waitFor()
    await click('Settings')
    await p.getByText('Filter & sort assessed rows',{exact:true}).click()
    await p.getByLabel('Show').selectOption({label:'Watched'})
@@ -63,6 +64,10 @@ async function main(){
    await click('Reset')
    assert.equal(await p.locator('.tmi-panel:visible').count(),2)
    await click('Settings')
+   if(auction && process.env.MI_FIXTURE){
+    assert.equal(await p.getByText(/Supported resale max .*100,000,000 .*99,999,000 room/).count(),1)
+    assert.equal(await p.getByText(/Indicative manual max .*93,204,347/).count(),1)
+   }
    const calls=await p.evaluate(()=>window.calls)
    assert.equal(calls.length,1)
    assert.equal(calls[0].rows.length,2)
@@ -75,7 +80,7 @@ async function main(){
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
    assert(await p.locator('#native').isEnabled())
    if(auction){
-    await p.getByText(/Fair \$1,100/).click()
+    await p.getByText(/Verified .*Fair /).click()
     await p.getByText('Watch auction',{exact:true}).click()
     await click('Confirm watch…')
     assert.equal(await p.evaluate(()=>window.action),'register')
@@ -83,9 +88,9 @@ async function main(){
    await p.reload()
    await setup()
    await p.getByText('Connected',{exact:true}).waitFor()
-   await p.getByText(/Fair \$1,100/).waitFor()
+   await p.getByText(/Verified .*Fair /).waitFor()
    await p.locator('.price').evaluate(el=>el.textContent='$1,200')
-   await p.getByText(/Fair \$1,100/).waitFor({state:'detached'})
+   await p.getByText(/Verified .*Fair /).waitFor({state:'detached'})
    await click('Settings')
    await p.getByText('Diagnostics',{exact:true}).click()
    await click('Preview row structure')
@@ -120,7 +125,7 @@ async function main(){
        if(body.rows)window.rows=body.rows
        o.onload({status:200,responseText:JSON.stringify(body.rows?{as_of:1,rows:body.rows.map(()=>({
            match:'Attributes',basis:'Model only',label:'Indicative research',range:[20000000,30000000],count:10}))}:
-           {api:1,script:'0.12.0',account:'7890',device:'123456abcdef',expires:Date.now()/1000+500})})
+           {api:1,script:'0.12.1',account:'7890',device:'123456abcdef',expires:Date.now()/1000+500})})
      }
      window.GM_getValue=k=>k==='mi-device'?'x'.repeat(43):undefined
      window.GM_setValue=window.GM_deleteValue=()=>{}

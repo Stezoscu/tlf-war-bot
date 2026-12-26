@@ -15,6 +15,8 @@ from utils.market_source import seller_name
 from utils.coach_api import unique, require
 from utils.overlay_match import Research, validate, match, clean_name
 from utils.currency import convert
+from utils.bid_guidance import guidance
+from utils.valuation import signature
 from utils.opportunity import assess, issues
 
 SCRIPT = Path(__file__).resolve().parents[1]/'tools'/'market-intelligence.user.js'
@@ -39,18 +41,16 @@ async def active_value(c,x,now):
 
 def classify(r,cap,invalid):
     if invalid:
-        return 'grey','Unavailable'
+        return 'grey','Insufficient evidence'
     if r['rank']==2:
-        return 'amber','Early watch'
-    if r['personal'] and r['resale']:
-        return 'purple','Both'
+        return 'amber','Worth researching'
     if r['personal']:
-        return 'blue','Personal'
+        return ('purple' if r['resale'] else 'blue'),'Personal acquisition match'
     if r['resale']:
-        return 'green','Resale'
-    if cap and r['x']['price']+int(r['x']['source']=='auction')>cap:
-        return 'red','Above limit'
-    return 'amber','Review'
+        return 'green','Supported opportunity'
+    if cap is not None and r['x']['price']+int(r['x']['source']=='auction')>cap:
+        return 'red','Above supported ceiling'
+    return 'amber','Worth researching'
 
 
 def panel(x,row,decision,settings,now):
@@ -65,6 +65,9 @@ def panel(x,row,decision,settings,now):
         caps.append(d['personal_limit'])
     personal = max(caps,default=None)
     reasons = issues(x,now)
+    blocked=bool(reasons or e.get('conflict'))
+    complete=bool(signature(x) and x.get('rarity') and (x.get('armour') or
+                  x.get('damage') and x.get('accuracy')))
     if bid and price<x['price'] or not bid and price!=x['price']:
         reasons.append('price conflict')
     if not e or e.get('conflict') or not e.get('fair'):
@@ -74,21 +77,29 @@ def panel(x,row,decision,settings,now):
     if not price:
         reasons.append('no price')
     limit = d.get('ceiling')
-    tone,label = classify(r,max(personal or 0,limit or 0),reasons)
-    if not reasons and not (limit or r['personal'] or d.get('manual') or personal):
-        tone,label = 'grey','Unsupported'
-    return dict(source=x['source'],id=x['identity'],uid=x.get('uid'),name=x['name'],
+    tone,label = classify(r,limit,reasons)
+    if bid and not blocked and e.get('fair') and reasons:
+        label='Worth researching'
+    result=dict(source=x['source'],id=x['identity'],uid=x.get('uid'),name=x['name'],
                 category=strategy.category(x),bonuses=x['bonuses'],rarity=x.get('rarity'),
                 stats={k:x.get(k) for k in ('damage','accuracy','armour','quality')},
                 stamp=x['stamp'],cached=x['price'],ends=x.get('ends'),tone=tone,label=label,
                 personal=bool(r['personal'] and not reasons),resale=bool(r['resale'] and not reasons),
-                personal_match=bool(r['plans'] or d.get('personal')),personal_max=personal,ceiling=None if reasons else limit,
+                personal_match=bool(r['plans'] or d.get('personal')),personal_max=personal,ceiling=None if blocked or not bid and reasons else limit,
                 fair=e.get('fair'),net=e.get('net') if e.get('supported') else None,
                 profit=None if reasons or limit is None else d['profit'],
                 roi=None if reasons or limit is None else d['roi'],
                 confidence=e.get('confidence'),liquidity=e.get('liquidity'),count=e.get('matches'),
-                reasons=reasons or e.get('rationale',[]),model=e.get('model'),
+                reasons=reasons+list(e.get('rationale',[])),model=e.get('model'),
                 packs=round(float(convert(price).packs),2))
+    result['price_verified']=bool(row.get('price') and not blocked and
+                                  (price>=x['price'] if bid else price==x['price']))
+    if bid:
+        guidance(result,x,settings,complete=complete,blocked=blocked)
+        if reasons and not blocked and r['personal'] and result['price_verified'] and personal:
+            result.update(personal=True,tone='purple' if result['resale'] else 'blue',
+                          label='Personal acquisition match')
+    return result
 
 
 async def prepare(pool,rows):
@@ -164,11 +175,16 @@ async def batch(c,owner,rows,now):
                       stage=1 if kind=='Verified' else 3 if origin=='targeted' else 2)
         if not result['fair']:
             observed={k:x[k] for k in ('name','item_id','rarity','bonuses') if x.get(k)}
+            observed.update(source=source,complete=bool(signature(x)))
             observed.update({k:x[k] for k in ('armour','damage','accuracy','quality') if x.get(k)})
-            fallback=await research.estimate(c,observed,now)
+            fallback=await research.estimate(c,observed,now,range_only=True)
             if fallback.get('range'):
-                result.update({k:fallback[k] for k in ('level','range','count','basis','label')})
-                result['reasons'].extend(fallback['reasons'][2:])
+                result.update({k:fallback[k] for k in ('level','range','count','basis')})
+                if not issues(x,now) and not (decision or {}).get('evidence',{}).get('conflict') and fallback.get('manual_range'):
+                    result.update({k:fallback[k] for k in ('manual_range','peer_count','peer_prices','binding')})
+                    if not result['personal']:
+                        result.update(label='Worth researching',tone='amber')
+                result['reasons'].extend(fallback['reasons'][1:])
             else:
                 result['reasons'].append(fallback['label'])
         elif result['ceiling'] is None and decision:
@@ -267,7 +283,7 @@ class Overlay(Devices):
             self.revoke(owner,grant['device'])
             return 200,dict(saved=True)
         if op in ('pair','status'):
-            info=dict(api=1,script='0.12.0',account=str(owner)[-4:],device=grant['device'],expires=grant['expires'])
+            info=dict(api=1,script='0.12.1',account=str(owner)[-4:],device=grant['device'],expires=grant['expires'])
             if op=='pair':
                 info['token']=detail
             return 200,info

@@ -1,5 +1,6 @@
 import asyncio
 import os
+import json
 import subprocess
 import time
 from unittest.mock import AsyncMock, patch, Mock
@@ -33,7 +34,7 @@ def test_indicative_and_colour():
     assert show(90_000_000,ends=NOW+1000)['tone']=='amber'
     assert show(101_000_000)['tone']=='red'
     assert show(90_000_000,stamp=NOW-1801)['tone']=='grey'
-    assert show(70_000_000)['ceiling'] is None
+    assert show(70_000_000)['ceiling']==100_000_000 and not show(70_000_000)['price_verified']
     assert show(90_000_000,source='market')['tone']=='grey'
     assert show(90_000_000,dict(PROFILE,policy=dict(limit=1)))['tone']=='blue'
     assert X['price']==80_000_000
@@ -123,7 +124,39 @@ def test_silent_until_trigger():
 def test_overlay_browser():
     if not os.getenv('MARKET_BROWSER_TEST'):
         pytest.skip('Optional Chrome workflow')
-    subprocess.run(['node.exe','tests/overlay-browser.cjs'],timeout=60,check=True)
+    panels=[overlay.panel(dict(X,price=900),dict(source='auction',price=1000),
+                          dict(evidence=ev),{},NOW) for ev in
+            (EV,dict(EV,supported=False,net=None,confidence='Low',restriction='Low',rationale=[]))]
+    subprocess.run(['node.exe','tests/overlay-browser.cjs'],timeout=60,check=True,
+                   env=dict(os.environ,MI_FIXTURE=json.dumps(panels)))
+
+
+def test_guidance_separate_from_eligibility():
+    row=dict(source='auction',price=140_000_000)
+    weak=dict(EV,supported=False,net=None,confidence='Low',liquidity='Thin',restriction='Low',rationale=[])
+    manual=overlay.panel(X,row,dict(evidence=weak),{},NOW)
+    assert manual['manual_max']==93_204_347 and manual['ceiling'] is None
+    assert not manual['resale'] and manual['tone']=='amber'
+    for x in [dict(X,stamp=NOW-1900),dict(X,bonuses=[]),dict(X,conflict=True)]:
+        assert 'manual_max' not in overlay.panel(x,row,dict(evidence=weak),{},NOW)
+    above=overlay.panel(X,row,dict(evidence=EV),{},NOW)
+    assert above['label']=='Above supported ceiling' and above['ceiling']==100_000_000
+    missing=overlay.panel(X,dict(source='auction'),dict(evidence=EV),{},NOW)
+    assert missing['ceiling']==above['ceiling'] and not missing['resale'] and missing['profit'] is None
+    settings=dict(strategy=dict(owned=[],targets=[dict(model=X['name'],maximum=350_000_000)]))
+    both=overlay.panel(X,row,dict(evidence=dict(EV,net=500_000_000)),settings,NOW)
+    assert both['binding'] and both['ceiling']==200_000_000 and both['personal_max']==350_000_000
+
+
+def test_manual_range_requires_relevant_peers():
+    from utils.bid_guidance import peers
+    r=dict(rarity='yellow',complete=True,damage=40,accuracy=50,bonuses=[dict(title='Focus',value=3)])
+    sales=[dict(rarity='yellow',uid=i+1,price=50_000_000+i,damage=44,accuracy=49,
+                names=['focus'],vals=[3],ended=NOW-1000) for i in range(5)]
+    assert peers(sales,r,NOW,5)['peer_count']==5
+    for change in [dict(complete=False),dict(bonuses=[]),dict(rarity='red'),dict(damage=33)]:
+        assert not peers(sales,dict(r,**change),NOW,5)
+    assert not peers([dict(x,names=['focus','bleed'],vals=[3,12]) for x in sales],r,NOW,5)
 
 
 def test_persistent_devices(tmp_path,monkeypatch):
@@ -209,3 +242,28 @@ async def test_progressive_examples(c,another):
     out=await overlay.batch(c,1,[partial,dict(partial,item_id=12)],NOW)
     assert out[0]['level']==3 and 'confirmed bonus list' in out[0]['missing']
     assert out[1]['label']=='Model unresolved'
+
+
+@isolated
+async def test_range_guidance_and_coverage(c,another):
+    from utils import active_index
+    from tools.auction_coverage import measure
+    from utils.market_source import remember_seller
+    await setup(c)
+    await c.execute("""INSERT INTO auction_facts(id,ended,item_id,name,category,rarity,
+        price,bids,damage,accuracy,uid,sold)
+        SELECT i,$1::bigint-i*100,23,'Benelli M1 Tactical','Weapon','yellow',
+               50000000+i*1000000,3,50,69,i,true FROM generate_series(1,10) i""",NOW)
+    await c.execute("INSERT INTO auction_bonus SELECT id,1,'Focus',3 FROM auction_facts")
+    x=dict(X,id=800,identity=800,stamp=NOW,item_id=23,damage=46,accuracy=69,
+           category='Weapon',rarity='yellow',bonuses=[dict(title='Focus',value=3)])
+    index=active_index.Index()
+    index.publish(NOW,{800:x})
+    remember_seller(dict(id=800,seller=dict(name='Seller')),NOW)
+    with patch.object(overlay,'active',index):
+        out=(await overlay.batch(c,1,[dict(ROW,auction=800)],NOW))[0]
+        assert out['manual_range'][0]<out['manual_range'][1] and out['peer_count']==10
+        assert not out['fair'] and out['ceiling'] is None and not out['resale']
+    async with c.transaction(readonly=True):
+        counts,groups,_=await measure(c,index,NOW)
+    assert groups['Focus']['interval']==counts['ranked']==1 and not counts['supported']
