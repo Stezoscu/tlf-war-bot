@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.0-rc.2 · Progressive historical research
+
+Clean circulation suffixes, read icon-adjacent equipment stats, separate exact matches from attribute valuations and historical ranges, and show displayed bids and available ceilings inline.
+
 ## 0.11.0-rc.1 · Device pairing and visible equipment research
 
 Renewable Discord pairing, authenticated status, automatic visible batches, diagnostic preview, manual attribute research, compact panels and UTF-8 distribution. Same watch store and valuation policy.

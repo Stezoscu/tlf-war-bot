@@ -32,7 +32,7 @@ async function main(){
         if(body.rows)calls.push(body)
         if(body.action)window.action=body.action
         return {status:200,responseText:JSON.stringify(body.rows?{as_of:x.stamp,rows:body.rows.map(r=>r.uid?x:{label:'Insufficient attributes',match:'Attributes'})}:
-            {saved:true,token:'y'.repeat(43),api:1,script:'0.11.0',account:'7890',device:'123456abcdef',expires:x.stamp+1800})}
+            {saved:true,token:'y'.repeat(43),api:1,script:'0.11.1',account:'7890',device:'123456abcdef',expires:x.stamp+1800})}
      }
      if(mobile){
         window.PDA_storage=store
@@ -100,6 +100,40 @@ async function main(){
    assert.equal(await p.locator('.tmi-panel').count(),0)
    assert.deepEqual(errors,[])
    await p.close()
+   const q=await browser.newPage({viewport:{width,height:900}})
+   const cases=[['Thompson',487,45.07,47.56,'Powerful',19,23600001,'JonnySince'],
+       ['Claymore Sword',217,65.62,52.32,'Bleed',25,50000001,'xilh'],
+       ['Enfield SA-80',219,71.33,61.13,'Focus',17,73600001,'xilh'],
+       ['Glock 17',12,33.44,57.73,'Motivation',18,28000001,'xilh']]
+   const html=cases.map(([name,id,d,a,b,v,price,seller],i)=>
+       '<li data-item-id="'+id+'"><div class="item-cont-wrap"><span class="title">'+name+' (Common 256353)</span></div>'+
+       (width===390?'<div data-damage="'+d+'" data-accuracy="'+a+'"></div>':
+       '<span><i title="Damage"></i><b>'+d+'</b></span><span><i class="accuracy-icon"></i>'+a+'</span>')+
+       '<span class="iconsbonuses"><i title="'+b+' '+v+'%"></i></span>'+
+       '<div class="seller-wrap"><a>'+seller+'</a></div><div class="c-bid-wrap">$'+price.toLocaleString('en-US')+'</div>'+
+       '<time datetime="2027-01-01T00:00:00Z"></time></li>').join('')
+   await q.route('**/*',route=>route.fulfill({contentType:'text/html',body:'<main><ul class="items-list">'+html+'</ul></main>'}))
+   await q.goto('https://www.torn.com/amarket.php')
+   await q.evaluate(()=>{
+     window.GM_xmlhttpRequest=o=>{
+       const body=JSON.parse(o.data)
+       if(body.rows)window.rows=body.rows
+       o.onload({status:200,responseText:JSON.stringify(body.rows?{as_of:1,rows:body.rows.map(()=>({
+           match:'Attributes',basis:'Model only',label:'Indicative research',range:[20000000,30000000],count:10}))}:
+           {api:1,script:'0.11.1',account:'7890',device:'123456abcdef',expires:Date.now()/1000+500})})
+     }
+     window.GM_getValue=k=>k==='mi-device'?'x'.repeat(43):undefined
+     window.GM_setValue=window.GM_deleteValue=()=>{}
+   })
+   await q.addScriptTag({content:code})
+   await q.getByText(/0 exact .*4 ranges/).waitFor({timeout:4000})
+   const rows=await q.evaluate(()=>window.rows)
+   for(const [i,[name,item_id,damage,accuracy,title,value,price,seller]] of cases.entries()){
+       assert.deepEqual(rows[i],{source:'auction',name,item_id,damage,accuracy,price,seller,
+         bonuses:[{title,value}],ends:1798761600})
+   }
+   assert.equal(await q.locator('.tmi-panel').count(),4)
+   await q.close()
   }
  } finally{await browser.close()}
 }

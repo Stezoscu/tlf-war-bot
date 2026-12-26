@@ -1,16 +1,25 @@
 """Visible fields are research inputs. Only persisted identities can issue watch tickets."""
-from utils import market_source, opportunity_store as db
+import re
+from math import ceil
+
+from utils import market_source, opportunity_store as db, strategy
 from utils.coach_api import require
-from utils.valuation import signature, dimensions, category
+from utils.valuation import signature, category, Policy, DAY, MAX_ROWS
+from utils.auction_analysis import EARLIEST
+from utils.opportunity import policy, resale_ceiling
 
 STATS = ('damage','accuracy','armour','quality')
 
 
+def clean_name(name):
+    return re.sub(r'\s*\(?\s*(?:uncommon|common|in circulation)\s*[:#]?\s*[\d,]+\s*\)?\s*$', '',name,flags=re.I).strip()
+
+
 def validate(row):
-    require(isinstance(row,dict) and set(row)<=set('source auction uid name price ends seller rarity bonuses'.split()) | set(STATS))
+    require(isinstance(row,dict) and set(row)<=set('source auction uid name price ends seller rarity bonuses item_id complete'.split()) | set(STATS))
     require(row.get('source') in ('auction','market'))
     require(row['source']=='auction' or not {'auction','ends','seller'} & row.keys())
-    for k in ('auction','uid','price','ends'):
+    for k in ('auction','uid','price','ends','item_id'):
         if k in row:
             require(type(row[k]) is int and 0<row[k]<2**53)
     for k in ('name','seller'):
@@ -21,23 +30,31 @@ def validate(row):
             require(type(row[k]) in (float,int) and 0<row[k]<=10000)
     require('armour' not in row or not {'damage','accuracy'} & row.keys())
     require('rarity' not in row or row['rarity'] in ('yellow','orange','red'))
+    require(type(row.get('complete',False)) is bool)
     if 'bonuses' in row:
         require(isinstance(row['bonuses'],list) and 1<=len(row['bonuses'])<=3)
         for b in row['bonuses']:
             require(isinstance(b,dict) and set(b)=={'title','value'} and isinstance(b['title'],str)
                     and b['title'].isprintable() and 0<len(b['title'].strip())<=50
-                    and type(b['value']) in (int,float) and 0<b['value']<=10000)
+                    and (b.get('value') is None or type(b['value']) in (int,float) and 0<b['value']<=10000))
 
 
 def compatible(row,x):
+    if 'item_id' in row and row['item_id']!=x.get('item_id'):
+        return False
     if row['name'].strip().casefold()!=x['name'].casefold():
         return False
     if any(x.get(k) is None or abs(x[k]-row[k])>.0051 for k in STATS if k in row):
         return False
     if 'rarity' in row and row['rarity']!=x.get('rarity'):
         return False
-    if 'bonuses' in row and signature(row)!=signature(x):
-        return False
+    if 'bonuses' in row:
+        known=signature(x)
+        if row.get('complete') and len(row['bonuses'])!=len(known):
+            return False
+        for b in row['bonuses']:
+            if not any(n==b['title'].strip().casefold() and b.get('value') in (None,v) for n,v in known):
+                return False
     if 'ends' in row and abs(row['ends']-x['ends'])>60:
         return False
     if 'seller' in row:
@@ -70,13 +87,27 @@ def match(row,items):
 
 
 class Research:
-    def __init__(self):
+    """Bound model and sale retrieval per batch. Unknown bonuses are unconstrained."""
+    def __init__(self,settings):
+        self.settings=settings
+        self.policy=Policy.configured()
         self.models=None
         self.cache={}
+        self.sales={}
+
+    async def history(self,c,item,now):
+        if item not in self.sales:
+            self.sales[item]=await c.fetch("""
+                SELECT f.price,f.rarity,
+                    ARRAY(SELECT lower(b.title) FROM auction_bonus b WHERE b.auction_id=f.id ORDER BY slot) names,
+                    ARRAY(SELECT b.value FROM auction_bonus b WHERE b.auction_id=f.id ORDER BY slot) vals
+                FROM (SELECT id,price,rarity FROM auction_facts
+                      WHERE sold AND item_id=$1 AND ended>=$2 AND ended<$3 AND price>0 AND bids>0
+                      ORDER BY ended DESC,id DESC LIMIT $4) f
+            """,item,max(EARLIEST,now-self.policy.days*DAY),now,MAX_ROWS)
+        return self.sales[item]
 
     async def estimate(self,c,row,now):
-        if not signature(row) or not dimensions(row) or 'rarity' not in row:
-            return dict(label='Insufficient attributes')
         if self.models is None:
             self.models=await c.fetch("""
                 SELECT DISTINCT lower(name) AS name,item_id,category FROM (
@@ -85,21 +116,66 @@ class Research:
                 ) f WHERE item_id IS NOT NULL AND name IS NOT NULL
             """)
         models={(m['item_id'],category(m['category'])) for m in self.models
-                if m['name']==row['name'].lower().strip()}
+                if m['name']==row['name'].lower().strip() and row.get('item_id',m['item_id'])==m['item_id']}
         if len(models)!=1:
-            return dict(label='Ambiguous' if models else 'Unsupported model')
+            return dict(label='Ambiguous' if models else 'Model unresolved')
         item,kind=models.pop()
-        if kind!=('armour' if 'armour' in row else 'weapon'):
+        if kind not in ('weapon','armour') or (kind=='weapon' and 'armour' in row) or (
+                kind=='armour' and ('damage' in row or 'accuracy' in row)):
             return dict(label='Unsupported equipment')
-        key=(item,row['rarity'],signature(row),*(row.get(k) for k in STATS))
-        if key not in self.cache:
-            if len(self.cache)>=6:
-                return dict(label='Research limit')
-            target={k:row[k] for k in (*STATS,'name','rarity','bonuses') if k in row}
-            target.update(item_id=item,category=kind,source='manual')
-            self.cache[key]=await db.evaluate(c,target,now)
-        e=self.cache[key]
-        return dict(label='Attribute research' if e['fair'] else 'Insufficient evidence',
-                    tone='amber' if e['fair'] else 'grey',fair=e['fair'],confidence=e['confidence'],
-                    liquidity=e['liquidity'],count=e['matches'],category=kind,model=e['model'],
-                    reasons=['Unverified identity. Research only.',*e['rationale']])
+        required=['armour'] if kind=='armour' else ['damage','accuracy']
+        missing=[k for k in required+['rarity'] if k not in row]
+        if not signature(row):
+            missing.append('bonus values')
+        if not row.get('complete'):
+            missing.append('confirmed bonus list')
+        reasons=['Identity unresolved. No watch or automatic eligibility.']
+        data=dict(item_id=item,category=kind,reasons=reasons,missing=missing,tone='grey')
+        visible={k:v for k,v in row.items() if k not in ('auction','uid')}
+        data['personal_interest']=bool(strategy.plans(dict(visible,category=kind),self.settings))
+        if missing:
+            reasons.append('Missing '+', '.join(missing))
+        if not missing:
+            key=(item,row['rarity'],signature(row),*(row.get(k) for k in STATS))
+            if key not in self.cache and len(self.cache)<6:
+                target={k:row[k] for k in (*STATS,'name','rarity','bonuses') if k in row}
+                target.update(item_id=item,category=kind,source='manual')
+                self.cache[key]=await db.evaluate(c,target,now)
+            e=self.cache.get(key)
+            if e and e['fair']:
+                data.update(label='Attribute valuation',level=2,tone='amber',fair=e['fair'],
+                            confidence=e['confidence'],liquidity=e['liquidity'],count=e['matches'],model=e['model'])
+                reasons.extend(e['rationale'])
+                if e['supported'] and e['net'] is not None:
+                    p=policy(self.settings.get('policy',{}))
+                    data.update(ceiling=resale_ceiling(p,e['net']),net=e['net'])
+                    if row.get('price'):
+                        cost=row['price']+p['cost']
+                        data.update(profit=e['net']-cost,roi=100*(e['net']-cost)/cost)
+                else:
+                    reasons.append(e['restriction'] or 'Resale unsupported')
+                return data
+            reasons.append('Insufficient comparable evidence' if e else 'Full estimate batch limit')
+        sales=await self.history(c,item,now)
+        wanted={b['title'].strip().casefold():b.get('value') for b in row.get('bonuses',[])}
+        groups={3:[],4:[],5:[]}
+        for sale in sales:
+            if 'rarity' in row and (sale['rarity'] or '').lower()!=row['rarity']:
+                continue
+            groups[5].append(sale['price'])
+            have=dict(zip(sale['names'],sale['vals']))
+            if wanted and wanted.keys()<=have.keys():
+                groups[4].append(sale['price'])
+                if signature(row) and wanted.items()<=have.items() and (
+                        not row.get('complete') or len(have)==len(wanted)):
+                    groups[3].append(sale['price'])
+        for level,prices in groups.items():
+            if len(prices)<self.policy.minimum:
+                continue
+            prices.sort()
+            basis={3:'Observed bonus values',4:'Bonus names only',5:'Model only'}[level]
+            reasons.extend([basis+'. Other stats and bonuses may differ.',
+                            'Historical middle 50% only. No supported ceiling.'])
+            return dict(data,label='Indicative research',level=level,count=len(prices),tone='amber',
+                        basis=basis,range=[prices[ceil(len(prices)*q)-1] for q in (.25,.75)])
+        return dict(data,label='Historical evidence insufficient',count=len(groups[5]))

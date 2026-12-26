@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Market Intelligence
 // @namespace    tornmarketintelligence.overlay
-// @version      0.11.0
+// @version      0.11.1
 // @updateURL    https://endearing-reprieve-production-5dddb4f7.up.railway.app/market-intelligence.user.js
 // @downloadURL  https://endearing-reprieve-production-5dddb4f7.up.railway.app/market-intelligence.user.js
 // @grant        GM_getValue
@@ -35,7 +35,7 @@ const onscreen=el=>{
     return b.height>0 && b.width>0 && b.bottom>0 && b.top<innerHeight && b.left<innerWidth && b.right>0 && getComputedStyle(el).visibility==='visible'
 }
 
-const version='0.11.0'
+const version='0.11.1'
 const pda=typeof PDA_httpPost==='function'
 const transport=pda?'PDA':typeof GM_xmlhttpRequest==='function'?'GM':'unsupported'
 const store=pda ? (typeof PDA_storage!=='undefined'?PDA_storage:null) :
@@ -44,52 +44,87 @@ const store=pda ? (typeof PDA_storage!=='undefined'?PDA_storage:null) :
 const age=s=>s<0?'elapsed':s<60?Math.floor(s)+'s':s<3600?Math.floor(s/60)+'m':Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m'
 function extract(el){
     const raw=el.innerText
+    const attr=k=>el.getAttribute('data-'+k)||el.querySelector('[data-'+k+']')?.getAttribute('data-'+k)
+    const hint=n=>clean((n.getAttribute('title')||n.getAttribute('aria-label')||n.getAttribute('alt')||'').replace(/<[^>]*>/g,' '))
+    let conflicting=false
     function identity(attrs,re){
         const values=attrs.flatMap(a=>[el.getAttribute(a),...Array.from(el.querySelectorAll('['+a+']'),n=>n.getAttribute(a))])
         values.push(...Array.from(raw.matchAll(re),m=>m[1]))
         const ids=values.filter(Boolean)
-        if(ids.some(v=>!num(v)) || new Set(ids).size>1)throw Error()
+        if(ids.some(v=>!num(v)) || new Set(ids).size>1){conflicting=true;return null}
         return num(ids[0])
     }
     const id=auction && identity(['data-auction-id','data-auctionid'],/\bauction\s*(?:id|number|#)\s*[:#]?\s*(\d+)\b/gi)
-    const uid=identity(['data-uid','data-item-uid'],/\b(?:equipment\s+|item\s+)?uid\s*[:#]?\s*(\d+)\b/gi)
-    const name=clean(el.dataset.itemName || text(el,'.item-name,[class*="itemName"],[data-item-name],.item-cont-wrap .title,.item-title,.name-wrap .name,.item-cont .name') ||
+    const uid=identity(['data-uid','data-item-uid','data-itemuid','data-equipment-uid'],/\b(?:equipment\s+|item\s+)?uid\s*[:#]?\s*(\d+)\b/gi)
+    const name=clean(attr('item-name') || text(el,'.item-name,[class*="itemName"],[data-item-name],.item-cont-wrap .title,.item-title,.name-wrap .name,.item-cont .name') ||
         el.querySelector('img[src*="/items/"][alt]')?.alt || (!auction && text(document,'[class*="selectedItem"] [class*="itemName"]')))
-        .split(/\s+(?:Common|Uncommon|In circulation)\b/i)[0]
+        .replace(/\s*\(?\s*(?:Common|Uncommon|In circulation)\s*[:#]?\s*[\d,]+\s*\)?\s*$/i,'').trim()
     if(!name || name.length>100)return
     const p=text(el,auction?'.c-bid-wrap,.current-bid,[class*="c-bid"],.bids-wrap,[class*="currentBid"]':'.price,[class*="price_"],[data-price]')
     const dollars=[...(p||raw).matchAll(/\$\s*(\d{1,3}(?:,\d{3})+|\d+)(?![\d.,a-z])/gi)]
-    const price=dollars.length===1 ? num(dollars[0][1].replaceAll(',','')) : null
+    const stated=clean(attr(auction?'current-bid':'price')||p).replace(/^\$\s*/,'').replaceAll(',','')
+    const price=dollars.length===1 ? num(dollars[0][1].replaceAll(',','')) : !dollars.length && num(stated)
     const row={source:auction?'auction':'market',name}
-    if(id)row.auction=id
-    if(uid)row.uid=uid
+    if(id && !conflicting)row.auction=id
+    if(uid && !conflicting)row.uid=uid
     if(price)row.price=price
-    const hints=Array.from(el.querySelectorAll('[title],[aria-label]')).slice(0,50)
-        .map(n=>clean(n.title||n.getAttribute('aria-label')).replace(/<[^>]*>/g,' '))
+    const item=num(attr('item-id')||attr('itemid')||el.querySelector('img[src*="/items/"]')?.src.match(/\/items\/(\d+)(?:\/|\.)/)?.[1])
+    if(item)row.item_id=item
+    const icons=Array.from(el.querySelectorAll('[title],[aria-label],[alt],[data-stat],i,svg,[class*="icon"],[class*="damage"],[class*="accuracy"],[class*="armor"],[class*="armour"],[class*="quality"]')).slice(0,80)
+    const hints=icons.map(hint)
     for(const k of ['damage','accuracy','armour','quality']){
-        const pattern=new RegExp('\\b'+(k==='armour'?'armou?r':k)+'\\s*:?\\s*(\\d+(?:\\.\\d+)?)','i')
-        const v=Number([raw,...hints].map(h=>h.match(pattern)?.[1]).find(Boolean) ||
-            text(el,'.'+k+',.'+k+'-wrap,[data-stat="'+k+'"]').match(/^\d+(\.\d+)?/)?.[0])
-        if(v>0 && v<=10000)row[k]=v
+        const label=k==='armour'?'armou?r':k
+        const pattern=new RegExp('\\b'+label+'\\s*:?\\s*(\\d+(?:\\.\\d+)?)','i')
+        const exact=new RegExp('(?:^|[-_\\s])'+label+'(?:$|[-_\\s:])','i')
+        const values=new Set()
+        function take(value){
+            const n=Number(clean(value).match(/^(\d+(?:\.\d+)?)\s*%?$/)?.[1])
+            if(n>0 && n<=10000)values.add(n)
+        }
+        take(attr(k)||(k==='armour' && attr('armor'))||'')
+        take(text(el,'.'+k+',.'+k+'-wrap,[data-stat="'+k+'"]'))
+        for(const h of [raw,...hints])take(h.match(pattern)?.[1])
+        for(const icon of icons){
+            if(!exact.test([hint(icon),icon.dataset.stat,icon.getAttribute('class')].join(' ')))continue
+            take(icon.dataset.value)
+            take(icon.innerText)
+            if(icon.nextSibling?.nodeType===3)take(icon.nextSibling.textContent)
+            if(!icon.nextSibling?.textContent?.trim() || icon.nextSibling.nodeType!==3)take(icon.nextElementSibling?.innerText)
+            if(icon.parentElement!==el)take(icon.parentElement?.innerText)
+        }
+        if(values.size===1)row[k]=[...values][0]
     }
-    const rarity=(raw+' '+el.className+' '+hints.join(' ')).match(/(?:\brarity\s*:?\s*|\bbg-|\brarity-)(yellow|orange|red)\b/i)
+    if(row.armour && (row.damage||row.accuracy)){
+        delete row.armour
+        delete row.damage
+        delete row.accuracy
+    }
+    const rarity=clean(attr('rarity')).match(/^(yellow|orange|red)$/i)||
+        (raw+' '+el.className+' '+hints.join(' ')).match(/(?:\brarity\s*:?\s*|\brarity-)(yellow|orange|red)\b/i)
     if(rarity)row.rarity=rarity[1].toLowerCase()
     const bonuses=[]
     for(const n of el.querySelectorAll('.iconsbonuses [title],[class*="bonus"][title],[data-bonus],[class*="bonus"] [aria-label],.bonus')){
-        const h=clean(n.title||n.getAttribute('aria-label')||n.innerText).replace(/<[^>]*>/g,' ').trim()
+        const h=clean(n.dataset.bonus||hint(n)||n.innerText)
         const m=h.match(/^(?:Bonus[: ]+)?([a-z][a-z -]{1,40}?)\s*[:(+-]*\s*(\d+(?:\.\d+)?)\s*%/i)
-        if(m && +m[2]>0 && +m[2]<=10000 && !bonuses.some(b=>b.title===m[1]))bonuses.push({title:m[1],value:+m[2]})
+        const title=clean(m?.[1]||h)
+        const value=Number(m?.[2]||n.dataset.value||clean(n.innerText).match(/^(\d+(?:\.\d+)?)%$/)?.[1])
+        if(!/^[a-z][a-z -]{1,40}$/i.test(title) || bonuses.some(b=>b.title===title))continue
+        bonuses.push({title,value:value>0 && value<=10000?value:null})
     }
-    if(bonuses.length && bonuses.length<=3)row.bonuses=bonuses
-    const seller=text(el,'.seller a,[data-seller],.seller-wrap a')
+    if(bonuses.length && bonuses.length<=3){
+        row.bonuses=bonuses
+        if(num(attr('bonus-count'))===bonuses.length)row.complete=true
+    }
+    const seller=clean(attr('seller')||text(el,'.seller a,.seller-wrap a,[class*="seller"] a,.seller'))
     if(auction && /^[\w-]{1,30}$/.test(seller))row.seller=seller
-    const end=num(el.dataset.ends||el.querySelector('[data-end-time]')?.dataset.endTime)
-    if(auction && end && end>1e9 && end<1e10)row.ends=end
+    const stamp=attr('ends')||attr('end-time')||attr('auction-end')||el.querySelector('time[datetime]')?.dateTime
+    const end=num(stamp)||(/(Z|[+-]\d\d:\d\d)$/.test(stamp)?Date.parse(stamp)/1000:null)
+    if(auction && end && end>1e9 && end<1e14)row.ends=Math.floor(end>1e12?end/1000:end)
     const bidder=el.querySelector('.top-bidder a,.bidder a,[data-top-bidder] a')
     const me=document.querySelector('#sidebar a[href*="profiles.php"][data-own-profile],a[aria-label="My profile"][href*="profiles.php"]')
     const xid=a=>a && num(new URL(a.href,location.href).searchParams.get('XID'))
     const leading=Boolean(auction && bidder && bidder.getClientRects().length && xid(me) && xid(me)===xid(bidder))
-    return {row,leading,key:JSON.stringify(row),seller:text(el,'.seller a,[data-seller]'),bidder:clean(bidder?.innerText),
+    return {row,leading,key:JSON.stringify(row),seller,bidder:clean(bidder?.innerText||attr('top-bidder')||text(el,'.top-bidder,.bidder-wrap')),
         remaining:text(el,'.time-left,.time-wrap,[data-remaining]')}
 }
 function get(el){try{return extract(el)}catch{return null}}
@@ -342,13 +377,23 @@ function render(el,v,x,until){
     const title=add(more,'summary')
     title.style.color=colors[x.tone]
     const now=Date.now()/1000
-    title.textContent=[x.label,x.match==='Verified'?'Verified':'',x.personal_match?'Personal match':'',
+    title.textContent=[x.label,x.match==='Verified'?'Verified':'',x.personal_match?'Personal match':x.personal_interest?'Check personal target':'',
         x.bonuses.map(b=>b.title+' '+(b.value??'?')+'%').join(', '),
         x.profit!=null?'Net '+money(x.profit)+' ('+x.roi.toFixed(1)+'%)':'',x.liquidity,
         x.stamp?age(now-x.stamp)+' old':'',x.ends?age(x.ends-now)+' left':v.remaining,
         x.reasons?.[0] && x.tone==='grey'?x.reasons[0]:'',x.watch?'Watched':'',v.leading?'Visibly leading':'',
-        x.fair?'Fair '+money(x.fair):'',x.ceiling?'Resale cap '+money(x.ceiling):'',x.personal_max?'Personal '+money(x.personal_max):'',
+        (auction?'Bid ':'Ask ')+money(v.row.price),
+        x.fair?'Fair '+money(x.fair):x.range?x.basis+' '+x.range.map(money).join('–'):'',
+        x.count!=null?x.count+' sales':'',x.ceiling!=null?(auction?'Max bid ':'Resale cap ')+money(x.ceiling):'No resale cap',x.personal_max?'Personal '+money(x.personal_max):'',
         x.confidence].filter(Boolean).join(' · ')
+    const fields=['item_id','uid','damage','accuracy','armour','quality','bonuses','rarity','price']
+    if(auction)fields.push('auction','seller','ends')
+    const seen=fields.filter(k=>v.row[k]!=null)
+    add(more,'p',[x.match==='Verified'?'Verified identity':'Exact identity unresolved',x.match,
+        x.item_id?'Model #'+x.item_id:'',x.level?'Level '+x.level:'',
+        x.fair?'Valuation available':x.range?'Indicative only':x.label].filter(Boolean).join(' · '))
+    add(more,'p','Extracted: '+seen.map(k=>k+(['seller','bonuses'].includes(k)?'':' '+v.row[k])).join(', ')+
+        (v.bidder?', top bidder':'')+'. Not seen: '+fields.filter(k=>!seen.includes(k)).join(', '))
     add(more,'p',(x.name||v.row.name)+' · UID '+(x.uid||'?')+' · '+(x.rarity||'')+' · '+x.bonuses.map(b=>b.title+' '+(b.value??'?')+'%').join(', '))
     add(more,'p',(auction?'Bid (no win implied) ':'Ask (check availability) ')+money(v.row.price)+
         (x.stamp?' · cached '+money(x.cached)+' · '+age(now-x.stamp)+' old at check · '+x.packs+' DP':' · '+x.match))
@@ -356,24 +401,24 @@ function render(el,v,x,until){
     add(more,'p',[x.category,x.liquidity,x.count==null?'':x.count+' comparable sales',x.model,
         ...Object.entries(x.stats).filter(([,n])=>n!=null).map(([k,n])=>k+' '+n)].filter(Boolean).join(' · '))
     add(more,'p',x.reasons.join(' · '))
-    if(auction && x.id)add(more,'p',['Auction #'+x.id,v.seller && 'Seller '+v.seller,v.bidder && 'Top bidder '+v.bidder,
-        v.remaining || new Date(x.ends*1000).toLocaleString()].filter(Boolean).join(' · '))
+    if(auction)add(more,'p',[x.id?'Auction #'+x.id:'',v.seller && 'Seller '+v.seller,v.bidder && 'Top bidder '+v.bidder,
+        v.remaining || (x.ends?new Date(x.ends*1000).toLocaleString():'')].filter(Boolean).join(' · '))
     const link=add(more,'a','Research · /dashboard → Value, History, Compare or Strategy')
     link.href=base+'/login'
     link.target='_blank'
     link.rel='noopener noreferrer'
     const status=add(more,'p')
-    if(x.match==='Attributes' && !x.fair){
+    if(['Attributes','Observation match','Ambiguous'].includes(x.match) && !x.fair){
         const manual=add(more,'details')
         add(manual,'summary','Value manually from visible stats')
         const rarity=field(manual,'Rarity',['Choose','yellow','orange','red'],v.row.rarity)
         const inputs={}
         for(const k of ['damage','accuracy','armour','quality'])inputs[k]=field(manual,k,null,v.row[k])
         const bonuses=field(manual,'All bonuses (Focus 3%, Warlord 15%)',null,
-            x.bonuses.map(b=>b.title+' '+b.value+'%').join(', '))
+            x.bonuses.map(b=>b.title+' '+(b.value??'')+'%').join(', '))
         button(manual,'Research only',async()=>{
             if(!enabled || busy || get(el)?.key!==v.key)return
-            const row={name:v.row.name,source:v.row.source,rarity:rarity.value,bonuses:[]}
+            const row={name:v.row.name,source:v.row.source,rarity:rarity.value,bonuses:[],complete:true,price:v.row.price}
             for(const [k,i] of Object.entries(inputs))if(i.value)row[k]=Number(i.value)
             for(const entry of bonuses.value.split(',')){
                 const m=entry.trim().match(/^([a-z][a-z -]{1,40}?)\s+(\d+(?:\.\d+)?)%?$/i)
@@ -383,7 +428,7 @@ function render(el,v,x,until){
             busy=true
             try{
                 const r=(await request('assess',{rows:[row]})).rows[0]
-                status.textContent='Manual research only · '+(r.fair?'Fair '+money(r.fair)+' · '+r.confidence+' · '+r.liquidity:r.label)
+                status.textContent='Manual research only · '+(r.fair?'Fair '+money(r.fair)+' · '+r.confidence+' · '+r.liquidity+(r.ceiling!=null?' · Max '+money(r.ceiling):''):r.range?r.basis+' '+r.range.map(money).join('–'):r.label)
             }catch(e){report(e);status.textContent=e.message}
             finally{busy=false}
         })
@@ -477,7 +522,7 @@ async function scan(manual=false){
         if(v)group.push([el,v])
     }
     counts={auctionRows:auction?total:0,marketRows:auction?0:total,eligible:group.length,
-        identities:group.filter(([,v])=>v.row.uid||v.row.auction).length,cached:0,matched:0,valued:0,unsupported:0,ambiguous:0}
+        identities:group.filter(([,v])=>v.row.uid||v.row.auction).length,cached:0,attributeValues:0,research:0,matched:0,valued:0,unsupported:0,ambiguous:0}
     if(!enabled || !group.length){
         progress.textContent=!total?' · no visible rows':!group.length?' · '+total+' rows, missing name or conflicting IDs':' · '+total+' rows, pair to assess'
         return
@@ -520,25 +565,39 @@ async function scan(manual=false){
             const hit=cache.get(v.key)
             if(!hit || !el.isConnected || get(el)?.key!==v.key)continue
             const x=hit.x
-            if(['Verified','Observation match'].includes(x.match))counts.matched++
-            if(x.fair)counts.valued++
+            if(x.match==='Verified')counts.matched++
+            if(x.match==='Ambiguous' || x.label==='Ambiguous')counts.ambiguous++
+            if(x.fair){
+                counts.valued++
+                if(x.match!=='Verified')counts.attributeValues++
+            }else if(x.range)counts.research++
             else{
                 counts.unsupported++
-                if(x.label==='Ambiguous')counts.ambiguous++
+
                 reasons[x.label]=(reasons[x.label]||0)+1
+            }
+            if(records.get(el)?.data.match==='Unavailable'){
+                records.get(el).host.remove()
+                records.delete(el)
             }
             if(!records.has(el)){
                 try{render(el,v,x,hit.until)}catch{errors.render++}
             }
         }
         counts.reasons=reasons
-        progress.textContent=' · '+total+' rows · '+counts.matched+' matched · '+counts.valued+' valued'+
-            (counts.valued?'':' · '+(Object.keys(reasons)[0]||'rows changed'))+(errors.render?' · render error':'')
+        counts.fields=group.map(([,v])=>({seen:Object.keys(v.row),bidder:!!v.bidder,time:!!v.remaining,
+            valuedBonuses:v.row.bonuses?.filter(b=>b.value!=null).length,result:cache.get(v.key)?.x?.label}))
+        progress.textContent=' · '+total+' rows · '+counts.matched+ ' exact · '+counts.valued+' valued ('+counts.attributeValues+' by stats) · '+counts.research+' ranges'+
+            (counts.valued||counts.research?'':' · '+(Object.keys(reasons)[0]||'rows changed'))+(errors.render?' · render error':'')
         if(pending.size || !list.childNodes.length || manual)apply()
     }catch(e){
         if(original===session){
             report(e)
-            progress.textContent=' · assessment failed'
+            progress.textContent=' · backend request failed'
+            if(enabled)for(const [el,v] of group){
+                if(el.isConnected && !records.has(el) && get(el)?.key===v.key)
+                    render(el,v,{label:'Backend request failed',match:'Unavailable'},Date.now()+10000)
+            }
             if(retry && automatic.checked && !manual && errors.network<3)schedule()
         }
     }finally{busy=false;cancel=null}
@@ -553,7 +612,7 @@ new MutationObserver(changes=>{
     if(changes.some(c=>![...c.addedNodes,...c.removedNodes].every(n=>n===host||n.classList?.contains('tmi-panel')) ||
         c.type!=='childList'))schedule()
 }).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,
-    attributeFilter:['data-auction-id','data-uid','href','data-price','title','data-ends']})
+    attributeFilter:['data-auction-id','data-uid','href','data-price','title','data-ends','data-accuracy','data-damage','data-armour','data-quality','data-bonus-count','data-rarity','data-current-bid','data-item-id']})
 setInterval(()=>{if(enabled && visible() && prune())progress.textContent=' · changed or expired, refresh'},5000)
 async function start(){
     if(!supported){state.textContent='Unsupported page';return}

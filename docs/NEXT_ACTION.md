@@ -1,6 +1,8 @@
 # Next action
 
-[Programme 7](releases/v0.11.0.md) · Check MI 0.11.0 on signed-in desktop and physical iOS. Confirm a real valuation and a consented watch. Use preview diagnostics if blocked. Application, repository and local path renames pending. Keep the 29 December review.
+[Verify script 0.11.1](releases/v0.11.0-rc.2.md) on signed-in desktop and PDA. If ranges or extracted fields are missing, use the reviewed diagnostic preview. Keep the 29 December review.
+
+[Programme 7](releases/v0.11.0.md) · Desktop rc.1 connection and panel rendering confirmed. Confirm a real valuation and a consented watch. Use preview diagnostics if blocked. Application, repository and local path renames pending. Keep the 29 December review.
 
 Production verification of 5a4598a found 27 fresh auction feeds and 26 fresh Item Market feeds out of 27 each. Recheck coverage, changing population and API peaks through 29 December. Prefer targeted searches for Revitalize, Warlord and Stricken. Confirmed strategy imports are optional. The follow-up uses /dashboard view Find, prioritises unmonitored models and keeps targeted results in research.
 

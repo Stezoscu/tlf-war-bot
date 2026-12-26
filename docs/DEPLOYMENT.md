@@ -1,5 +1,7 @@
 # Release operations
 
+0.11.0-rc.2 · Update script in place to 0.11.1. Keep device storage and settings intact. Check exact matches and historical ranges independently. No new variables, migrations or API calls to Torn.
+
 0.11.0-rc.1 · Preserve /mnt/data/overlay_devices.json across restarts. Single writer only. Optional OVERLAY_DEVICE_DAYS defaults to 30 and accepts 1–365. No migration. Check UTF-8 script 0.11.0, denied private requests, device option, watches and collector health. Reverting to 0.10 requires the old script and leaves device grants dormant. Revoke devices before reverting if required.
 
 0.10.0-rc.2 · Also check Today after restart. Historical timeouts should appear as unavailable sections. Use Monitoring or Outcomes for a separate retry. No change to time windows or schema.

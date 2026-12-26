@@ -80,3 +80,4 @@ T-H63,0.9.5-rc.2,Unmonitored model ranking and targeted eligibility,Prefer uncov
 T-H64,0.10.0-rc.1,Overlay and alert gates,Disposable PostgreSQL and Chrome,351 passed
 T-H65,0.10.0-rc.2,Isolated slow history,Retain current sections and read transaction,352 passed
 T-H66,0.11.0-rc.1,Device and overlay reliability,Renewal revocation ambiguity unmonitored valuation Chrome and watches,355 passed
+T-H67,0.11.0-rc.2,Four owner examples,Stat extraction at two widths and PostgreSQL evidence levels,356 passed

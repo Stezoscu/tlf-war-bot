@@ -11,7 +11,7 @@ from aiohttp import web
 from utils import auction_watch as watches, opportunity_store as db, discovery, strategy, market_actions
 from utils.auction_analysis import connection
 from utils.coach_api import unique, require
-from utils.overlay_match import Research, validate, match
+from utils.overlay_match import Research, validate, match, clean_name
 from utils.currency import convert
 from utils.opportunity import assess, issues
 
@@ -84,13 +84,14 @@ async def batch(c,owner,rows,now):
     await db.apply_balance(c,owner,settings)
     watched = {w['auction']:w for w in await watches.watches(c,owner)}
     results = []
-    research = Research()
+    research = Research(settings)
     extra = {}
     for row in rows:
+        row=dict(row,name=clean_name(row['name']))
         source = row['source']
         x,kind = match(row,items.values())
-        if not x:
-            data = await research.estimate(c,row,now) if kind=='Attributes' else dict(label=kind)
+        if not x or kind!='Verified':
+            data = await research.estimate(c,row,now) if kind!='Identity conflict' else dict(label=kind)
             results.append(dict(data,match=kind))
             continue
         key = source,x['identity']
@@ -100,12 +101,19 @@ async def batch(c,owner,rows,now):
                 extra[key] = dict(evidence=await db.evaluate(c,x,now))
             decision = extra.get(key)
         result = panel(x,row,decision,settings,now)
-        result['match'] = kind
-        if kind!='Verified':
-            result.update(tone='amber' if result['fair'] else 'grey',label='Possible match',
-                          personal=False,resale=False,ceiling=None,personal_max=None,profit=None,roi=None,
-                          id=None,uid=None,reasons=['Attributes only. Identity unconfirmed.',*result['reasons']])
-        elif source=='auction':
+        result.update(match=kind,item_id=x.get('item_id'),level=1)
+        if not result['fair']:
+            observed={k:x[k] for k in ('name','item_id','rarity','bonuses') if x.get(k)}
+            observed.update({k:x[k] for k in ('armour','damage','accuracy','quality') if x.get(k)})
+            fallback=await research.estimate(c,observed,now)
+            if fallback.get('range'):
+                result.update({k:fallback[k] for k in ('level','range','count','basis','label')})
+                result['reasons'].extend(fallback['reasons'][2:])
+            else:
+                result['reasons'].append(fallback['label'])
+        elif result['ceiling'] is None and decision:
+            result['reasons'].append(decision['evidence'].get('restriction') or 'Ceiling unavailable')
+        if source=='auction':
             w = watched.get(x['identity'])
             prior = {k:w[k] for k in watches.PREFS} if w else None
             result['watch'] = {k:v for k,v in prior.items() if k!='notes'} if prior else None
@@ -194,7 +202,7 @@ class Overlay(Devices):
             self.revoke(owner,grant['device'])
             return 200,dict(saved=True)
         if op in ('pair','status'):
-            info=dict(api=1,script='0.11.0',account=str(owner)[-4:],device=grant['device'],expires=grant['expires'])
+            info=dict(api=1,script='0.11.1',account=str(owner)[-4:],device=grant['device'],expires=grant['expires'])
             if op=='pair':
                 info['token']=detail
             return 200,info

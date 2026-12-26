@@ -168,11 +168,44 @@ async def test_unmonitored_research(c,another):
         SELECT i,$1::bigint-i*100,456,'Example','Weapon','yellow',90000000,3,46,69,116,true
         FROM generate_series(1,40) i""",NOW)
     await c.execute("INSERT INTO auction_bonus SELECT id,1,'Focus',3 FROM auction_facts")
-    r=dict(source='auction',name='Example',damage=46,accuracy=69,quality=116,rarity='yellow',
+    r=dict(source='auction',name='Example',damage=46,accuracy=69,quality=116,rarity='yellow',complete=True,
            bonuses=[dict(title='Focus',value=3)])
     results=await overlay.batch(c,1,[r,dict(r,source='market'),dict(r,name='Unknown'),
                                       dict(source='auction',name='Example')],NOW)
     for x in results[:2]:
-        assert x['fair']==90000000 and 'ticket' not in x and x['label']=='Attribute research'
-    assert results[2]['label']=='Unsupported model'
-    assert results[3]['label']=='Insufficient attributes'
+        assert x['fair']==90000000 and 'ticket' not in x and x['level']==2
+    assert results[2]['label']=='Model unresolved'
+    assert results[3]['level']==5
+
+
+@isolated
+async def test_progressive_examples(c,another):
+    await setup(c)
+    examples=[('Thompson',487,45.07,47.56,'Powerful',19,23600001),
+              ('Claymore Sword',217,65.62,52.32,'Bleed',25,50000001),
+              ('Enfield SA-80',219,71.33,61.13,'Focus',17,73600001),
+              ('Glock 17',12,33.44,57.73,'Motivation',18,28000001)]
+    rows=[]
+    for name,item,d,a,b,v,p in examples:
+        await c.execute("""INSERT INTO auction_facts(id,ended,item_id,name,category,rarity,
+            price,bids,damage,accuracy,sold)
+            SELECT i+$2::bigint*100,$1::bigint-i*100,$2,$3,'Weapon','yellow',
+                90000000,3,$4,$5,true FROM generate_series(1,12) i""",NOW,item,name,d,a)
+        await c.execute('INSERT INTO auction_bonus SELECT id,1,$2,$3 FROM auction_facts WHERE item_id=$1',item,b,v)
+        r=dict(source='auction',name=name+' (Common 256353)',price=p,damage=d,accuracy=a,
+               bonuses=[dict(title=b,value=v)])
+        rows.extend([dict(r,complete=True,rarity='yellow',auction=999999),r,
+                     dict(r,bonuses=[dict(title=b,value=None)]),dict(source='auction',name=name)])
+    with patch.object(overlay.db,'evaluate',wraps=overlay.db.evaluate) as evaluate:
+        results=await overlay.batch(c,1,rows,NOW)
+        assert evaluate.await_count==4
+    assert [x['level'] for x in results]==[2,3,4,5]*4
+    for x in results:
+        assert 'ticket' not in x and not x.get('resale')
+        if x['level']>2:
+            assert x['range']==[90000000]*2 and not x.get('fair') and not x.get('ceiling')
+    partial=dict(rows[1],rarity='yellow')
+    await c.execute("INSERT INTO auction_bonus SELECT id,2,'Focus',3 FROM auction_facts WHERE item_id=487")
+    out=await overlay.batch(c,1,[partial,dict(partial,item_id=12)],NOW)
+    assert out[0]['level']==3 and 'confirmed bonus list' in out[0]['missing']
+    assert out[1]['label']=='Model unresolved'

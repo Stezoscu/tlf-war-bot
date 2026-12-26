@@ -1,5 +1,7 @@
 # Current architecture
 
+Overlay research separates catalogue identity, indicative sale quartiles and full valuation from verified watch identity. Bounded reads only. See [evidence levels](releases/v0.11.0-rc.2.md).
+
 [Programme 7](releases/v0.11.0.md) supersedes the overlay session model. Single-process atomic device registry with hashed grants, short-lived in-memory codes and owner-bound tickets. Bounded read-only valuation fallback. Only verified current observations may create watches. No added Torn transport.
 
 [Programme 6](releases/v0.10.0.md) adds a separate short-lived Discord-scoped grant on the dashboard origin, batched persisted evidence and confirmed personal watch actions. Browser code has no service grant or Torn key. No trade submission or client valuation model.

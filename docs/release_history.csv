@@ -41,3 +41,4 @@ Legacy,2026-12-05,Running; partial validation,Restarted; alerts resumed; freezin
 0.10.0-rc.1,2026-12-26,Deployed 674db98,351 tests - schema 10 unchanged
 0.10.0-rc.2,2026-12-26,Today timeout handling,352 passed - schema 10 unchanged
 0.11.0-rc.1,2026-12-26,Renewable paired overlay and research,355 passed - live DOM acceptance pending
+0.11.0-rc.2,2026-12-26,Progressive research and script 0.11.1,356 passed - physical acceptance pending

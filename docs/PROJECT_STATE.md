@@ -1,5 +1,7 @@
 # Project state · 26 December 2026
 
+0.11.0-rc.2 · 356 tests passed. Desktop owner confirmed rc.1 connection and rendering. [Four example replays](releases/v0.11.0-rc.2.md) isolate missing historical fallback. Updated live UI acceptance pending.
+
 0.11.0-rc.1 · [Device pairing and research](releases/v0.11.0.md). 355 tests passed. Synthetic Chrome at 390 and 1440 pixels. Bot username verified. Signed-in rows, live device registration and physical PDA still need confirmation.
 
 0.10.0-rc.2 · Isolate optional Today timeouts after production cad3a3b showed an intermittent timeout in the auction review. Other collector and private dashboard checks passed.

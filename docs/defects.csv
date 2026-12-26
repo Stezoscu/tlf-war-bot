@@ -47,3 +47,4 @@ REL-032,Item Market pages can have different cache timestamps,P2,Benelli adjacen
 REL-033,Duplicate auction command name,P1,4abf54c interrupted guild registration and legacy startup,Corrected 9b1ea26 - 52 synced and ready,M-075
 REL-034,Desktop 403 before dashboard code entry,P1,Clean GET 200 - HEAD 403 - no-referrer may suppress form Origin,Isolated sign-in path and policy correction - original desktop cause unconfirmed,M-078
 REL-035,Zero assessed without a verified connection,P1,ID-only client skipped rows before contact,Authenticated status and research fallback - real markup pending,M-081
+REL-036,Visible auctions consistently report insufficient attributes,P1,Missing rarity blocked even model lookup and circulation contaminated names,Four fixture replays passed - physical test pending,M-081
