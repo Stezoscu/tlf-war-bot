@@ -1,6 +1,6 @@
 # Next action
 
-[Programme 6](releases/v0.10.0.md) · Verify native ID markup, foreground behaviour and watch controls on desktop and physical iOS PDA. No automated bazaar or opportunity activation. Naming review only. Preserve the 29 December cohort review.
+[Programme 6](releases/v0.10.0.md) · Application 674db98 deployed. Monitor Today latency at the evidence review. Verify native ID markup, foreground behaviour and watch controls on desktop and physical iOS PDA. No automated bazaar or opportunity activation. Naming review only. Preserve the 29 December cohort review.
 
 Production verification of 5a4598a found 27 fresh auction feeds and 26 fresh Item Market feeds out of 27 each. Recheck coverage, changing population and API peaks through 29 December. Prefer targeted searches for Revitalize, Warlord and Stricken. Confirmed strategy imports are optional. The follow-up uses /dashboard view Find, prioritises unmonitored models and keeps targeted results in research.
 

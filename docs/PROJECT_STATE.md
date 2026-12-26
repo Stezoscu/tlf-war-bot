@@ -1,6 +1,6 @@
 # Project state · 26 December 2026
 
-0.10.0-rc.1 · [Overlay and quieter Discord](releases/v0.10.0.md). Local 351 tests passed including simulated mobile. Physical iOS and authenticated live DOM verification outstanding. Baseline b83745a verified with 606550 indexed and both Coach bindings intact.
+0.10.0-rc.1 · [Overlay and quieter Discord](releases/v0.10.0.md). Production 674db98 deployed. 351 tests passed including simulated mobile. Physical iOS and authenticated live DOM verification outstanding. Baseline b83745a verified with 606550 indexed and both Coach bindings intact.
 
 0.9.5-rc.1 deployed and verified at 5a4598a. Two independent service grants including one owner binding. Root and login returned 200, unauthenticated private read returned 401. No live private mutation tests. The follow-up prioritises unmonitored models after observing coverage gaps. See [release evidence](releases/v0.9.5.md).
 

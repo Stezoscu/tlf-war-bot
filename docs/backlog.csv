@@ -80,4 +80,4 @@ M-076,0.8.0,Practical acquisition research and monitoring,P1,Deployed 7973533,As
 M-077,0.8.3,Coach read-only integration,P1,Deployed 4c0f60e,Assistant,Separate market and private owner grants verified,M-076
 M-078,0.8.4-rc.1,Dashboard sign-in recovery,P1,Local validation passed,Assistant,Confirm /login on affected desktop,M-069
 M-079,0.9.5,Programme 5 marketplace and strategy,P1,Deployed 5a4598a,Assistant,See releases/v0.9.5.md,M-078
-M-080,0.10.0,Private userscript and quiet Discord,P1,Tested,Assistant,Live DOM and iOS verification pending,M-079
+M-080,0.10.0,Private userscript and quiet Discord,P1,Deployed 674db98,Assistant,Live DOM and iOS verification pending,M-079
