@@ -1,5 +1,7 @@
 # Torn Market Intelligence
 
+[MI 0.13.2](docs/releases/v0.13.0-rc.3.md) colours current bid headroom separately for resale and personal limits. Change the amber threshold under Settings.
+
 [MI 0.13.1 auction delivery](docs/releases/v0.13.0-rc.2.md) separates verified identities, standard and predictive valuations and research.
 
 [Manual auction estimates](docs/releases/v0.13.0.md) in userscript 0.13.0 include measured historical errors and conditional bidding limits.

@@ -1,5 +1,7 @@
 # Current architecture
 
+Auction bid changes reuse the same visible row assessment until expiry. Price colours belong to the userscript. The global worker reports model maintenance dates and offline candidates remain separate.
+
 Overlay misses allow bounded model retrieval and publication rechecks. Prospective manual prices attach only to monitored auction history after opportunity evaluation.
 
 Global publications warm a bounded cache of public manual predictions from an offline fit. Only the paired overlay applies owner limits. Automated eligibility still uses sales-v1.1.

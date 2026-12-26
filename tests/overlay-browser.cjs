@@ -33,7 +33,7 @@ async function main(){
         if(body.rows)calls.push(body)
         if(body.action)window.action=body.action
         return {status:200,responseText:JSON.stringify(body.rows?{as_of:x.stamp,rows:body.rows.map(r=>r.uid?x:panels && mobile?panels[1]:{label:'Insufficient attributes',match:'Attributes'})}:
-            {saved:true,token:'y'.repeat(43),api:1,script:'0.13.1',account:'7890',device:'123456abcdef',expires:x.stamp+1800})}
+            {saved:true,token:'y'.repeat(43),api:1,script:'0.13.2',account:'7890',device:'123456abcdef',expires:x.stamp+1800})}
      }
      if(mobile){
         window.PDA_storage=store
@@ -56,7 +56,7 @@ async function main(){
    await click('Pair')
    await p.getByText('Connected',{exact:true}).waitFor()
    await click('Settings')
-   await p.getByText(/Verified .*Fair .*Details/).waitFor()
+   await p.locator("summary").filter({hasText:/Fair .*Details/}).waitFor()
    await click('Settings')
    await p.getByText('Filter & sort assessed rows',{exact:true}).click()
    await p.getByLabel('Show').selectOption({label:'Watched'})
@@ -65,9 +65,9 @@ async function main(){
    assert.equal(await p.locator('.tmi-panel:visible').count(),2)
    await click('Settings')
    if(auction && process.env.MI_FIXTURE){
-    assert.equal(await p.getByText(/Supported resale max .*100,000,000 .*99,999,000 room/).count(),1)
+    assert.equal(await p.locator("summary").filter({hasText:/Supported resale max .*100,000,000 .*99,999,000 room/}).count(),1)
     assert.equal(await p.getByText(/Indicative manual max .*93,204,347/).count(),1)
-    await p.getByText(/Manual estimate .*Group median error .*Details/).click()
+    await p.locator("summary").filter({hasText:/Manual estimate .*Group median error .*Details/}).click()
     await p.getByText(/December overall band coverage/).waitFor()
     await p.getByText(/1 close sale/).click()
     await p.getByText(/UID 21353727259/).waitFor()
@@ -86,7 +86,7 @@ async function main(){
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
    assert(await p.locator('#native').isEnabled())
    if(auction){
-    await p.getByText(/Verified .*Fair .*Details/).click()
+    await p.locator("summary").filter({hasText:/Fair .*Details/}).click()
     await p.getByText('Watch auction',{exact:true}).click()
     await click('Confirm watch…')
     assert.equal(await p.evaluate(()=>window.action),'register')
@@ -94,9 +94,24 @@ async function main(){
    await p.reload()
    await setup()
    await p.getByText('Connected',{exact:true}).waitFor()
-   await p.getByText(/Verified .*Fair .*Details/).waitFor()
+   await p.locator("summary").filter({hasText:/Fair .*Details/}).waitFor()
    await p.locator('.price').evaluate(el=>el.textContent='$1,200')
-   await p.getByText(/Verified .*Fair .*Details/).waitFor({state:'detached'})
+   if(auction){
+    const title=p.locator('summary').filter({hasText:/Fair .*Details/})
+    const change=async (price,label,color)=>{
+        await p.locator('.price').evaluate((el,value)=>el.textContent=value,price)
+        await title.filter({hasText:label}).waitFor()
+        assert.equal(await title.locator('b').evaluate(n=>getComputedStyle(n).color),color)
+    }
+    await change('$79,999,999',/Good headroom .*20,000,001 room/,'rgb(99, 232, 156)')
+    await change('$80,000,000',/Approaching maximum .*20,000,000 room/,'rgb(255, 190, 91)')
+    await change('$99,999,999',/Approaching maximum .*1 room/,'rgb(255, 190, 91)')
+    await change('$100,000,000',/Above maximum .*no room/,'rgb(255, 133, 133)')
+    await change('$100,000,001',/Above maximum .*1 over/,'rgb(255, 133, 133)')
+    await change('—','Insufficient evidence','rgb(152, 166, 186)')
+    await change('$100','Insufficient evidence','rgb(152, 166, 186)')
+    assert.equal(await p.evaluate(()=>window.calls.length),1)
+   }else await p.locator("summary").filter({hasText:/Fair .*Details/}).waitFor({state:'detached'})
    await click('Settings')
    await p.getByText('Diagnostics',{exact:true}).click()
    await click('Preview row structure')
@@ -131,7 +146,7 @@ async function main(){
        if(body.rows)window.rows=body.rows
        o.onload({status:200,responseText:JSON.stringify(body.rows?{as_of:1,rows:body.rows.map(()=>({
            match:'Attributes',basis:'Model only',label:'Indicative research',range:[20000000,30000000],count:10}))}:
-           {api:1,script:'0.13.1',account:'7890',device:'123456abcdef',expires:Date.now()/1000+500})})
+           {api:1,script:'0.13.2',account:'7890',device:'123456abcdef',expires:Date.now()/1000+500})})
      }
      window.GM_getValue=k=>k==='mi-device'?'x'.repeat(43):undefined
      window.GM_setValue=window.GM_deleteValue=()=>{}
@@ -165,6 +180,39 @@ async function main(){
    assert(Math.abs(scimitar.approx-Date.now()/1000-6600)<10)
    await q.close()
   }
+  const demo=await browser.newPage({viewport:{width:1440,height:1100}})
+  const input=[{manual_max:100},{prediction:{maximum:100,value:200,error:18,cutoff:1798306447}},
+    {manual_range:[100,130]},{personal_match:true,personal_max:350,ceiling:100},
+    {ceiling:200,stale:true},{}]
+  const rows=input.map((_,i)=>'<li data-auction-id="'+(i+1)+'"><span class="item-name">Test</span>'+
+    '<span class="current-bid">$'+[79,80,100,200,50,20][i]+'</span></li>').join('')
+  await demo.route('**/*',r=>r.fulfill({contentType:'text/html',body:'<ul class="items-list">'+rows+'</ul>'}))
+  await demo.goto('https://www.torn.com/amarket.php')
+  await demo.evaluate(input=>{
+    const now=Math.floor(Date.now()/1000)
+    window.GM_getValue=k=>k==='mi-device'?'x'.repeat(43):undefined
+    window.GM_setValue=window.GM_deleteValue=()=>{}
+    window.GM_xmlhttpRequest=o=>o.onload({status:200,responseText:JSON.stringify(JSON.parse(o.data).rows?
+        {as_of:now,rows:input.map((v,i)=>({label:'Worth researching',id:i+1,match:'Verified',
+            price_verified:true,stamp:now-(v.stale?1900:900),...v}))}:
+        {api:1,script:'0.13.2',account:'7890',device:'123456abcdef',expires:now+500})})
+  },input)
+  await demo.addScriptTag({content:code})
+  const titles=demo.locator('.tmi-panel summary')
+  await titles.nth(5).waitFor({timeout:5000})
+  const labels=await titles.allTextContents()
+  assert.match(labels[0],/Good headroom .*Manual max/)
+  assert.match(labels[1],/Approaching maximum .*Manual estimate/)
+  assert.match(labels[2],/Above maximum .*Manual range low/)
+  assert.match(labels[3],/Good headroom .*Personal max .*150 room.*Supported resale max .*100 over/)
+  assert.equal(await titles.nth(3).getByText(/Supported resale max/).evaluate(n=>getComputedStyle(n).color),'rgb(255, 133, 133)')
+  assert(labels.slice(4).every(s=>s.startsWith('Insufficient evidence')))
+  await demo.getByRole('button',{name:'Settings'}).click()
+  const threshold=demo.getByLabel('Amber from (% of max)')
+  await threshold.fill('75')
+  await threshold.blur()
+  assert.match(await titles.first().textContent(),/Approaching maximum/)
+  await demo.close()
  } finally{await browser.close()}
 }
 main().catch(e=>{console.error(e);process.exitCode=1})

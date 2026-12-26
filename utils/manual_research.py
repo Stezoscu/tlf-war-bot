@@ -49,6 +49,15 @@ def prepare(rows):
     return len(eligible), estimates, round(1000*(time.monotonic()-start),2)
 
 
+def maintenance(now):
+    age=(now-fitted()['cutoff'])/DAY
+    if age>60:
+        return 'expired'
+    if age>=45:
+        return 'compare'
+    return 'prepare' if age>=30 else 'current'
+
+
 def manual(x, settings, now, verified):
     if x.get('conflict') or x.get('error'):
         return None

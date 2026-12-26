@@ -154,6 +154,19 @@ def test_guidance_separate_from_eligibility():
     assert both['binding'] and both['ceiling']==200_000_000 and both['personal_max']==350_000_000
 
 
+def test_personal_budget_needs_confirmed_equipment_match():
+    row=dict(source='auction',price=400_000_000)
+    def check(settings):
+        return overlay.panel(X,row,dict(evidence=EV),settings,NOW)
+    assert check(dict(budget=500_000_000))['personal_max'] is None
+    rule=dict(priority=2,slot='primary',maximum=350_000_000)
+    settings=dict(rules={X['name'].casefold():rule})
+    out=check(settings)
+    assert out['personal_match'] and out['personal_max']==350_000_000
+    rule.update(required='not on this item')
+    assert check(settings)['personal_max'] is None
+
+
 def test_manual_range_requires_relevant_peers():
     from utils.bid_guidance import peers
     r=dict(rarity='yellow',complete=True,damage=40,accuracy=50,bonuses=[dict(title='Focus',value=3)])

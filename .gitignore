@@ -51,3 +51,5 @@ auction-pg-*/
 overlay_devices.json
 *.sqlite*
 *.db
+*.candidate.json
+mi-research-*.z

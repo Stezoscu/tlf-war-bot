@@ -157,9 +157,10 @@ class Index:
                 stamp,rows,pages=await asyncio.wait_for(publication(),610)
                 self.publish(stamp,rows)
                 try:
-                    from utils.manual_research import prepare
+                    from utils.manual_research import prepare,maintenance
                     ranked,covered,ms = await asyncio.to_thread(prepare,rows)
-                    print(f'Manual ranked={ranked} covered={covered} milliseconds={ms}',flush=True)
+                    print(f'Manual ranked={ranked} covered={covered} milliseconds={ms} '
+                          f'refresh={maintenance(time.time())}',flush=True)
                 except Exception as exc:
                     print(f'Manual research deferred {type(exc).__name__}',flush=True)
                 print(f'Active index rows={len(rows)} models={len(self.models)} pages={pages} '

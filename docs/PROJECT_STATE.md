@@ -1,5 +1,7 @@
 # Project state · 26 December 2026
 
+0.13.0-rc.3 · [Bid colours and model comparison](releases/v0.13.0-rc.3.md) passed 374 tests. Incumbent retained. Signed-in desktop and PDA acceptance pending.
+
 0.13.0-rc.2 · [Desktop delivery investigation](releases/v0.13.0-rc.2.md). 372 tests passed. Signed-in acceptance pending.
 
 0.13.0-rc.1 · [Manual pricing study](releases/v0.13.0.md) covered 94.52% of 7,062 holdout sales. Physical acceptance pending.

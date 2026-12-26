@@ -33,7 +33,7 @@ async function run(){
         await page.addScriptTag({content:code})
         await page.getByText(/6 rows .*6 verified .*0 standard .*6 predictive .*0 research .*0 unsupported/).waitFor({timeout:10000})
         assert.equal(await page.getByText('Watch auction',{exact:true}).count(),6)
-        assert.equal(await page.getByText(/Manual estimate .*Details/).count(),6)
+        assert.equal(await page.locator("summary").filter({hasText:/Manual estimate .*Details/}).count(),6)
         assert.equal(calls,2)
     }finally{await browser.close()}
 }

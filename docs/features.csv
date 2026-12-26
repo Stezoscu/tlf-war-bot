@@ -52,3 +52,4 @@ Manual auction guidance,0.12.0-rc.2,Separate resale and personal ceilings with p
 Sparse auction research,0.12.0-rc.3,Expandable close sales and public history cache for manual comparison
 Manual predictive valuation,0.13.0-rc.1,UID-separated ranked study and global precomputation for manual overlay only
 Auction delivery recovery,0.13.0-rc.2,Bounded retries and accurate counters with separate manual outcome tracking
+Price attractiveness,0.13.0-rc.3,Live bid headroom and separate personal limits with offline model comparison

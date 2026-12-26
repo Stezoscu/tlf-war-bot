@@ -215,6 +215,7 @@ class Research:
                             'Historical middle 50% only. No supported ceiling.'])
             if level==3 and not missing and row['source']=='auction':
                 data.update(peers(sales,row,now,self.policy.minimum))
+                data['price_verified']=bool(row.get('price'))
                 guidance(data,row,self.settings,complete=True)
             useful=bool(data.get('manual_range'))
             return dict(data,label='Worth researching' if useful else 'Insufficient evidence',

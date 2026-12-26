@@ -1,5 +1,7 @@
 # Next action
 
+Confirm live bid changes and personal limits on desktop and PDA. Preserve the 29 December silent review. Prepare a separate candidate on 25 January 2027 and compare on 9 February before expiry on 24 February.
+
 Verify signed-in desktop MI 0.13.1 delivery during a publication rollover. Compare sanitised field diagnostics and HTTP counts. Review retained prospective manual outcomes alongside the 29 December silent milestone.
 
 Monitor manual estimates against future sales, especially SMGs and doubles. Reassess Imperceptible with independent evidence. Check the compact overlay on desktop and PDA. Keep the 29 December silent review.

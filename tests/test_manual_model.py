@@ -40,3 +40,17 @@ def test_double_margin_and_no_recent_evidence(monkeypatch):
     assert result['resale']==70.7 and result['maximum']==58_579_000
     evidence['recent']=0
     assert 'maximum' not in manual(TARGET,{},110,True)
+
+
+def test_shadow_refresh_comparison_keeps_holdout_separate():
+    from utils.manual_refresh import first_seen, compare, schedule
+    model=fitted()
+    start=model['cutoff']
+    rows=[(start+t,t,uid,247,'orange','Slashing',300000000,(62.38,61.81,None,171.92),
+           (('frenzy',8.),)) for t,uid in [(-5,1),(0,1),(1,2),(2,2),(3,3)]]
+    assert list(first_seen(rows,start, start+3))==[rows[2]]
+    out=compare(rows,model,model,start+3)
+    assert out['incumbent']==out['challenger'] and out['incumbent'][:2]==[1,1]
+    assert schedule(model)['expires']=='2027-02-24'
+    from utils.manual_research import maintenance
+    assert [maintenance(start+n*DAY) for n in (0,30,45,61)]==['current','prepare','compare','expired']

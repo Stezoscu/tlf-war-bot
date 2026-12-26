@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.0-rc.3 · Decision-first auction guidance
+
+Add local bid recolouring, separate confirmed personal limits, adjustable amber threshold and offline model comparison.
+
 ## 0.13.0-rc.2 · Auction delivery
 
 Recover transient assessment reads, retry publication gaps, fix valuation counters and record prospective manual outcomes.

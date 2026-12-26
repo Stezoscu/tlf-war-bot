@@ -18,7 +18,7 @@ from utils.currency import convert
 from utils.bid_guidance import guidance
 from utils.manual_research import manual
 from utils.valuation import signature
-from utils.opportunity import assess, issues
+from utils.opportunity import assess, issues, personal as matches_personal, personal_limit
 from utils.api import TornError
 
 SCRIPT = Path(__file__).resolve().parents[1]/'tools'/'market-intelligence.user.js'
@@ -63,8 +63,12 @@ def panel(x,row,decision,settings,now):
     d = assess(shown,e,settings,now) if e else {}
     r = discovery.analyse(shown,d,settings,now)
     caps = [limit for _,limit in r['plans'] if limit]
-    if d.get('personal_limit'):
-        caps.append(d['personal_limit'])
+    # Check target eligibility independent of bid so an exceeded limit stays visible.
+    legacy=matches_personal(dict(x,price=0),settings)[0]
+    if legacy:
+        bound=personal_limit(settings['rules'][x['name'].casefold()],settings)
+        if bound:
+            caps.append(bound)
     personal = max(caps,default=None)
     reasons = issues(x,now)
     blocked=bool(reasons or e.get('conflict'))
@@ -87,7 +91,7 @@ def panel(x,row,decision,settings,now):
                 stats={k:x.get(k) for k in ('damage','accuracy','armour','quality')},
                 stamp=x['stamp'],cached=x['price'],ends=x.get('ends'),tone=tone,label=label,
                 personal=bool(r['personal'] and not reasons),resale=bool(r['resale'] and not reasons),
-                personal_match=bool(r['plans'] or d.get('personal')),personal_max=personal,ceiling=None if blocked or not bid and reasons else limit,
+                personal_match=bool(r['plans'] or legacy),personal_max=personal,ceiling=None if blocked or not bid and reasons else limit,
                 fair=e.get('fair'),net=e.get('net') if e.get('supported') else None,
                 profit=None if reasons or limit is None else d['profit'],
                 roi=None if reasons or limit is None else d['roi'],
@@ -97,6 +101,7 @@ def panel(x,row,decision,settings,now):
     result['price_verified']=bool(row.get('price') and not blocked and
                                   (price>=x['price'] if bid else price==x['price']))
     if bid:
+        result['bid_ready']=not blocked
         guidance(result,x,settings,complete=complete,blocked=blocked)
         if reasons and not blocked and r['personal'] and result['price_verified'] and personal:
             result.update(personal=True,tone='purple' if result['resale'] else 'blue',
@@ -340,7 +345,7 @@ class Overlay(Devices):
             self.revoke(owner,grant['device'])
             return 200,dict(saved=True)
         if op in ('pair','status'):
-            info=dict(api=1,script='0.13.1',account=str(owner)[-4:],device=grant['device'],expires=grant['expires'])
+            info=dict(api=1,script='0.13.2',account=str(owner)[-4:],device=grant['device'],expires=grant['expires'])
             if op=='pair':
                 info['token']=detail
             return 200,info
