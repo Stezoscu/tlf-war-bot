@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.0-rc.2 · Preserve Today on slow historical queries
+
+A timed-out weekly summary or outcome lookup now rolls back independently and displays a retry hint. No substitution of empty evidence.
+
 ## 0.10.0-rc.1 · In-game research and quieter Discord
 
 Added /marketoverlay, private assessments, opt-in visible-row panels and confirmed watch management. Removed hourly no-trigger posts for points, items and shops. Preserved triggered alerts and corrected the 12-hour chart label.

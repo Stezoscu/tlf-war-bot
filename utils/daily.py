@@ -141,11 +141,21 @@ async def brief(c,owner,now):
     lines.append(f"**Coverage** · {len(scans)//2} items · {valid}/{len(scans)} fresh complete feeds · "
                  f"{sum(bool(r['error']) for r in scans)} incomplete · {len(decisions)}/{n} current evaluations\n"
                  +client.usage().split(' elapsed_s')[0]+' · stale and incomplete evidence suppressed')
-    alerts=await db.alerts.weekly(c,scope,now)
-    m=await auction_outcomes.review(c,scope,now,aggregate=True)
-    validation=(f"7d · early {m['early']} · near {m['near']} · confirmed {m['confirmed']} · "
-                f"below ceiling {m['below']} · pending {m['pending']} · unknown {m['unknown']}\n"
-                f"Forward · {m['within20']}/{m['priced']} within 20% · illustrative only")
+    # Each optional query gets its own rollback boundary, including inside a read transaction.
+    try:
+        async with c.transaction():
+            weekly=await db.alerts.weekly(c,scope,now)
+        alerts='\n'.join(weekly.splitlines()[:-1])
+    except TimeoutError:
+        alerts='Weekly summary timed out. Retry in Monitoring.'
+    try:
+        async with c.transaction():
+            m=await auction_outcomes.review(c,scope,now,aggregate=True)
+        validation=(f"7d · early {m['early']} · near {m['near']} · confirmed {m['confirmed']} · "
+                    f"below ceiling {m['below']} · pending {m['pending']} · unknown {m['unknown']}\n"
+                    f"Forward · {m['within20']}/{m['priced']} within 20% · illustrative only")
+    except TimeoutError:
+        validation='Auction review timed out. Retry in Outcomes.'
     lines.append('**Silent monitoring** · '+('personal profile' if revision else 'public baseline')+'\n'+
-                 '\n'.join(alerts.splitlines()[:-1])+'\n'+validation)
+                 alerts+'\n'+validation)
     return lines

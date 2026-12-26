@@ -1,5 +1,7 @@
 # Release operations
 
+0.10.0-rc.2 · Also check Today after restart. Historical timeouts should appear as unavailable sections. Use Monitoring or Outcomes for a separate retry. No change to time windows or schema.
+
 0.10.0-rc.1 · [Programme 6 release guide](releases/v0.10.0.md). Check the static script, unauthenticated denials, /marketoverlay registration and official feed health. No new secrets, schema or services. Restart revokes in-memory overlay sessions. Preserve existing Coach grants.
 
 0.8.4-rc.1 · Preserve the existing host and both Coach grants. No migration. After the HTTPS startup check verify GET and HEAD on /login, the anonymous form on /, no-store and same-origin HTML policy. Check private Coach reports independently. Deployment expires in-memory sessions and unused codes. Request a fresh code after startup.

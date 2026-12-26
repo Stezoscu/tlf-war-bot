@@ -30,6 +30,20 @@ def test_partial_targets():
 
 
 @isolated
+async def test_slow_history_preserves_today(c,another):
+    from unittest.mock import patch, AsyncMock
+    await setup(c)
+    async with c.transaction(readonly=True):
+        for path,expected in [('utils.daily.db.alerts.weekly','Weekly summary timed out'),
+                              ('utils.daily.auction_outcomes.review','Auction review timed out')]:
+            with patch(path,AsyncMock(side_effect=TimeoutError)):
+                result=str(await brief(c,1,int(time.time())))
+            assert expected in result and 'Recorded resale capital' in result
+            assert result.count('timed out')==1
+            assert await c.fetchval('SELECT true')
+
+
+@isolated
 async def test_daily_privacy(c,another):
     await setup(c)
     key=await ledger.change(c,1,'buy',None,BUY,NOW)

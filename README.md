@@ -1,5 +1,7 @@
 # Torn Market Intelligence
 
+Today reports unavailable weekly statistics separately if a query times out. Current watch and capital sections remain visible.
+
 [Install and use the in-game overlay](docs/releases/v0.10.0.md) with /marketoverlay. Auction and Item Market rows require verified IDs. No automated trading. Quiet hourly Discord checks are silent.
 
 Use /dashboard in Discord and open the HTTPS /login link for the private code form. Only enter the single-use code on the configured Market domain. No credentials in URLs.

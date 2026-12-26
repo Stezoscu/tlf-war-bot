@@ -39,3 +39,4 @@ Legacy,2026-12-05,Running; partial validation,Restarted; alerts resumed; freezin
 0.9.5-rc.1,2026-12-24,Deployed 5a4598a,347 tests including disposable PostgreSQL and Chrome - schema 10
 0.9.5-rc.2,2026-12-24,Local validation passed,347 tests - outside-watchlist prioritisation and dashboard destinations
 0.10.0-rc.1,2026-12-26,Deployed 674db98,351 tests - schema 10 unchanged
+0.10.0-rc.2,2026-12-26,Today timeout handling,352 passed - schema 10 unchanged
