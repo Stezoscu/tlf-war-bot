@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.0-rc.1 · Device pairing and visible equipment research
+
+Renewable Discord pairing, authenticated status, automatic visible batches, diagnostic preview, manual attribute research, compact panels and UTF-8 distribution. Same watch store and valuation policy.
+
 ## 0.10.0-rc.2 · Preserve Today on slow historical queries
 
 A timed-out weekly summary or outcome lookup now rolls back independently and displays a retry hint. No substitution of empty evidence.

@@ -1,12 +1,17 @@
 // ==UserScript==
 // @name         Torn Market Intelligence
 // @namespace    tornmarketintelligence.overlay
-// @version      0.10.0
+// @version      0.11.0
+// @updateURL    https://endearing-reprieve-production-5dddb4f7.up.railway.app/market-intelligence.user.js
+// @downloadURL  https://endearing-reprieve-production-5dddb4f7.up.railway.app/market-intelligence.user.js
+// @grant        GM_getValue
+// @grant        GM_setValue
+// @grant        GM_deleteValue
 // @description  Assess visible equipment and manage private auction reminders. Manual trading only.
 // @match        https://www.torn.com/amarket.php*
-// @match        https://www.torn.com/page.php?sid=ItemMarket*
+// @match        https://www.torn.com/page.php?*sid=ItemMarket*
 // @match        https://torn.com/amarket.php*
-// @match        https://torn.com/page.php?sid=ItemMarket*
+// @match        https://torn.com/page.php?*sid=ItemMarket*
 // @grant        GM_xmlhttpRequest
 // @connect      endearing-reprieve-production-5dddb4f7.up.railway.app
 // @run-at       document-idle
@@ -16,38 +21,70 @@
 'use strict'
 const base='https://endearing-reprieve-production-5dddb4f7.up.railway.app'
 const auction=location.pathname==='/amarket.php'
-if (window!==top || document.getElementById('tmi-control') ||
-    !(auction || new URLSearchParams(location.search).get('sid')==='ItemMarket')) return
-const visible=()=>!document.hidden && document.hasFocus()
-const selector=auction ? '#auction-house-tabs .items-list>li,#types-tab-1 .items-list>li,#types-tab-2 .items-list>li,.items-list>li[class*="bg-"],[data-auction-id],.auction-row'
-    : '[data-listing-id],[class*="sellerRow"],[class*="listingRow"],.market-row'
+if (window!==top || document.getElementById('tmi-control')) return
+const supported=auction || new URLSearchParams(location.search).get('sid')==='ItemMarket'
+const visible=()=>supported && !document.hidden && (pda || document.hasFocus())
+const selector=auction ? '#auction-house-tabs .items-list>li,#types-tab-1 .items-list>li,#types-tab-2 .items-list>li,.items-list>li[class*="bg-"],[data-auction-id],.auction-row,.items-list>li,[class*="auctionRow"],[class*="auction-item"],[data-auctionid]'
+    : '[data-listing-id],[class*="sellerRow"],[class*="listingRow"],.market-row,[class*="seller-row"],[class*="listing-row"],[class*="sellerList"]>li'
 const clean=s=>(s||'').replace(/\s+/g,' ').trim()
 const text=(el,q)=>clean(el.querySelector(q)?.innerText)
 const num=s=>/^[1-9]\d{0,15}$/.test(s) && Number.isSafeInteger(+s) ? +s : null
-const money=v=>v==null?'—':'$'+v.toLocaleString('en-US')
+const money=v=>v==null?'—':Math.abs(v)>=1e6?'$'+(v/1e6).toFixed(2)+'m':'$'+v.toLocaleString('en-US')
 const onscreen=el=>{
     const b=el.getBoundingClientRect()
     return b.height>0 && b.width>0 && b.bottom>0 && b.top<innerHeight && b.left<innerWidth && b.right>0 && getComputedStyle(el).visibility==='visible'
 }
+
+const version='0.11.0'
+const pda=typeof PDA_httpPost==='function'
+const transport=pda?'PDA':typeof GM_xmlhttpRequest==='function'?'GM':'unsupported'
+const store=pda ? (typeof PDA_storage!=='undefined'?PDA_storage:null) :
+    typeof GM_getValue==='function' && typeof GM_setValue==='function' && typeof GM_deleteValue==='function' ?
+    {get:k=>GM_getValue(k),set:(k,v)=>GM_setValue(k,v),delete:k=>GM_deleteValue(k)} : null
+const age=s=>s<0?'elapsed':s<60?Math.floor(s)+'s':s<3600?Math.floor(s/60)+'m':Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m'
 function extract(el){
     const raw=el.innerText
-    function identity(attr,re){
-        const values=[el.getAttribute(attr),...Array.from(el.querySelectorAll('['+attr+']'),n=>n.getAttribute(attr)),
-            ...Array.from(raw.matchAll(re),m=>m[1])].filter(Boolean)
-        if(values.some(v=>!num(v)) || new Set(values).size>1) throw Error()
-        return num(values[0])
+    function identity(attrs,re){
+        const values=attrs.flatMap(a=>[el.getAttribute(a),...Array.from(el.querySelectorAll('['+a+']'),n=>n.getAttribute(a))])
+        values.push(...Array.from(raw.matchAll(re),m=>m[1]))
+        const ids=values.filter(Boolean)
+        if(ids.some(v=>!num(v)) || new Set(ids).size>1)throw Error()
+        return num(ids[0])
     }
-    const id=auction && identity('data-auction-id',/\bauction\s*(?:id|number|#)\s*[:#]?\s*(\d+)\b/gi)
-    const uid=identity('data-uid',/\b(?:equipment\s+|item\s+)?uid\s*[:#]?\s*(\d+)\b/gi)
-    const name=text(el,'.item-cont-wrap .title,.item-name,[class*="itemName"],[data-item-name]')
-    if(!name || name.length>100 || !(id || uid)) return
-    const p=text(el,auction?'.c-bid-wrap,.current-bid,[class*="c-bid"],.bids-wrap':'.price,[class*="price_"],[data-price]')
-    const dollars=[...p.matchAll(/\$\s*(\d{1,3}(?:,\d{3})+|\d+)(?![\d.,a-z])/gi)]
+    const id=auction && identity(['data-auction-id','data-auctionid'],/\bauction\s*(?:id|number|#)\s*[:#]?\s*(\d+)\b/gi)
+    const uid=identity(['data-uid','data-item-uid'],/\b(?:equipment\s+|item\s+)?uid\s*[:#]?\s*(\d+)\b/gi)
+    const name=clean(el.dataset.itemName || text(el,'.item-name,[class*="itemName"],[data-item-name],.item-cont-wrap .title,.item-title,.name-wrap .name,.item-cont .name') ||
+        el.querySelector('img[src*="/items/"][alt]')?.alt || (!auction && text(document,'[class*="selectedItem"] [class*="itemName"]')))
+        .split(/\s+(?:Common|Uncommon|In circulation)\b/i)[0]
+    if(!name || name.length>100)return
+    const p=text(el,auction?'.c-bid-wrap,.current-bid,[class*="c-bid"],.bids-wrap,[class*="currentBid"]':'.price,[class*="price_"],[data-price]')
+    const dollars=[...(p||raw).matchAll(/\$\s*(\d{1,3}(?:,\d{3})+|\d+)(?![\d.,a-z])/gi)]
     const price=dollars.length===1 ? num(dollars[0][1].replaceAll(',','')) : null
     const row={source:auction?'auction':'market',name}
-    if(id) row.auction=id
-    if(uid) row.uid=uid
-    if(price) row.price=price
+    if(id)row.auction=id
+    if(uid)row.uid=uid
+    if(price)row.price=price
+    const hints=Array.from(el.querySelectorAll('[title],[aria-label]')).slice(0,50)
+        .map(n=>clean(n.title||n.getAttribute('aria-label')).replace(/<[^>]*>/g,' '))
+    for(const k of ['damage','accuracy','armour','quality']){
+        const pattern=new RegExp('\\b'+(k==='armour'?'armou?r':k)+'\\s*:?\\s*(\\d+(?:\\.\\d+)?)','i')
+        const v=Number([raw,...hints].map(h=>h.match(pattern)?.[1]).find(Boolean) ||
+            text(el,'.'+k+',.'+k+'-wrap,[data-stat="'+k+'"]').match(/^\d+(\.\d+)?/)?.[0])
+        if(v>0 && v<=10000)row[k]=v
+    }
+    const rarity=(raw+' '+el.className+' '+hints.join(' ')).match(/(?:\brarity\s*:?\s*|\bbg-|\brarity-)(yellow|orange|red)\b/i)
+    if(rarity)row.rarity=rarity[1].toLowerCase()
+    const bonuses=[]
+    for(const n of el.querySelectorAll('.iconsbonuses [title],[class*="bonus"][title],[data-bonus],[class*="bonus"] [aria-label],.bonus')){
+        const h=clean(n.title||n.getAttribute('aria-label')||n.innerText).replace(/<[^>]*>/g,' ').trim()
+        const m=h.match(/^(?:Bonus[: ]+)?([a-z][a-z -]{1,40}?)\s*[:(+-]*\s*(\d+(?:\.\d+)?)\s*%/i)
+        if(m && +m[2]>0 && +m[2]<=10000 && !bonuses.some(b=>b.title===m[1]))bonuses.push({title:m[1],value:+m[2]})
+    }
+    if(bonuses.length && bonuses.length<=3)row.bonuses=bonuses
+    const seller=text(el,'.seller a,[data-seller],.seller-wrap a')
+    if(auction && /^[\w-]{1,30}$/.test(seller))row.seller=seller
+    const end=num(el.dataset.ends||el.querySelector('[data-end-time]')?.dataset.endTime)
+    if(auction && end && end>1e9 && end<1e10)row.ends=end
     const bidder=el.querySelector('.top-bidder a,.bidder a,[data-top-bidder] a')
     const me=document.querySelector('#sidebar a[href*="profiles.php"][data-own-profile],a[aria-label="My profile"][href*="profiles.php"]')
     const xid=a=>a && num(new URL(a.href,location.href).searchParams.get('XID'))
@@ -56,21 +93,44 @@ function extract(el){
         remaining:text(el,'.time-left,.time-wrap,[data-remaining]')}
 }
 function get(el){try{return extract(el)}catch{return null}}
-function request(op,body){
+
+function request(op,body,secret=token){
     return new Promise((resolve,reject)=>{
-        const fail=()=>reject(Error('Unavailable. Check watches before retrying.'))
-        if(!visible() || !token) return fail()
-        const timer=setTimeout(fail,10000)
-        const done=r=>{
-            clearTimeout(timer)
-            if(r.status===401) return reject(Error('Expired. Reconnect with /marketoverlay.'))
-            if(r.status===429) return reject(Error('Busy. Retry in one minute.'))
-            if(r.status!==200) return fail()
-            try {resolve(JSON.parse(r.responseText))}catch{fail()}
+        const url=base+'/overlay/v1/'+op
+        const headers={Authorization:'Overlay '+secret,'Content-Type':'application/json'}
+        const data=JSON.stringify(body)
+        let settled=false,handle
+        const fail=(message='Backend unavailable')=>{
+            if(settled)return
+            settled=true
+            clearTimeout(clock)
+            reject(Error(message))
         }
-        GM_xmlhttpRequest({method:'POST',url:base+'/overlay/v1/'+op,anonymous:true,redirect:'error',
-            headers:{Authorization:'Overlay '+token,'Content-Type':'application/json'},
-            data:JSON.stringify(body),timeout:9000,onload:done,onerror:fail,ontimeout:fail})
+        const clock=setTimeout(()=>fail(),10000)
+        if(op==='assess')cancel=()=>{fail('Cancelled');handle?.abort?.()}
+        const done=r=>{
+            if(settled)return
+            let response
+            try{response=JSON.parse(r.responseText)}catch{}
+            if(+r.status===401){
+                const why=response?.error
+                return fail(({expired:'Authentication expired',revoked:'Authentication revoked','device limit':'Device limit - revoke an old device'})[why]||'Invalid credentials or expired code')
+            }
+            if(+r.status===429)return fail('Busy - retry in one minute')
+            if(+r.status===400)return fail('Invalid selection - refresh')
+            if(+r.status===403)return fail('Request blocked - check transport')
+            if(+r.status!==200)return fail()
+            if(!response || typeof response!=='object')return fail('Invalid backend response')
+            settled=true
+            clearTimeout(clock)
+            resolve(response)
+        }
+        try{
+            if(pda)PDA_httpPost(url,headers,data).then(done).catch(()=>fail())
+            else if(transport==='GM')handle=GM_xmlhttpRequest({method:'POST',url,anonymous:true,redirect:'error',
+                headers,data,timeout:9000,onload:done,onerror:()=>fail(),ontimeout:()=>fail()})
+            else fail('Unsupported browser requests')
+        }catch{fail()}
     })
 }
 const colors={grey:'#98a6ba',amber:'#ffbe5b',purple:'#da9cff',blue:'#64bcff',green:'#63e89c',red:'#ff8585'}
@@ -97,40 +157,136 @@ function button(parent,label,fn){
 }
 const host=add(document.body,'div')
 host.id='tmi-control'
-host.style.cssText='position:fixed;bottom:4rem;right:6px;z-index:99990;max-width:calc(100vw - 12px)'
+host.style.cssText='display:block;clear:both;max-width:100%;margin:4px auto'
+function place(){
+    const anchor=document.querySelector('#auction-house-tabs,#item-market-root,[class*="itemMarketRoot"],.content-wrapper h4,main')
+    if(anchor && anchor.previousElementSibling!==host)anchor.before(host)
+    else if(!anchor && !host.isConnected)document.body.prepend(host)
+}
+document.body.prepend(host)
+place()
 const bar=shell(host)
-let token='',expires=0,enabled=false,busy=false,timer,session=0
+let token='',enabled=false,busy=false,timer,session=0,cancel,expires=0,last=0,retry=0
 const records=new Map(),cache=new Map()
-const toggle=button(bar,'MI',()=>{drawer.hidden=!drawer.hidden})
+const errors={authentication:0,network:0,render:0}
+let counts={},info=''
+const remember=(k,v)=>Promise.resolve().then(()=>store?.set(k,v)).catch(()=>{notice.textContent='Storage unavailable'})
+button(bar,'MI',()=>{progress.hidden=!progress.hidden;drawer.hidden=true;remember('compact',progress.hidden)})
+const state=add(bar,'b','Not connected')
+const progress=add(bar,'span')
+button(bar,'Settings',()=>{drawer.hidden=!drawer.hidden})
 const drawer=add(bar,'div')
-drawer.style.cssText='width:min(350px,88vw);max-height:56vh;overflow:auto'
 drawer.hidden=true
-const notice=add(drawer,'p','Loaded page only · no automatic trading')
+const notice=add(drawer,'p')
+const storage=pda?(store?'PDA native':'tab only'):(store?'Manager':'tab only')
+add(drawer,'p','MI '+version+' · '+transport+' · '+storage+' · manually loaded rows only')
+const automatic=field(drawer,'Auto')
+automatic.type='checkbox'
+automatic.checked=true
+automatic.onchange=()=>{remember('auto',automatic.checked);schedule()}
 function clear(){
     for(const v of records.values())v.host.remove()
     records.clear()
+    list.replaceChildren()
+    progress.textContent=''
 }
-function stop(){
+function pause(){
+    session++
+    cancel?.()
+    clearTimeout(timer)
+    timer=null
+    clear()
+    cache.clear()
+}
+function stop(message){
+    pause()
     enabled=false
     token=''
-    session++
-    cache.clear()
-    clear()
-    list.replaceChildren()
-    notice.textContent='Off · use /marketoverlay revoke to end server access'
+    info=''
+    state.textContent=message
 }
-button(drawer,'Connect',()=>{
-    if(typeof GM_xmlhttpRequest!=='function'){notice.textContent='Requires GM_xmlhttpRequest. Use the private dashboard instead.';return}
-    const key=prompt('Private /marketoverlay connect key only. Never paste Torn or Coach credentials.')?.trim()
-    if(!/^[\w-]{43}$/.test(key||'')){notice.textContent='Key not accepted';return}
-    stop()
-    token=key
-    enabled=true
-    expires=Date.now()+1800000
-    notice.textContent='Select Assess visible. Match by ID and name only.'
+function report(error){
+    const message=error.message
+    if(message==='Cancelled')return
+    if(/^(Authentication|Invalid credentials)/.test(message)){
+        errors.authentication++
+        stop(message)
+    }else{
+        errors.network++
+        state.textContent=message
+        retry=Date.now()+(message.startsWith('Busy')?60000:15000)
+    }
+    notice.textContent=message
+}
+async function connect(pair=false){
+    if(busy)return
+    if(transport==='unsupported'){state.textContent='Unsupported browser requests';return}
+    let secret=token
+    if(pair){
+        secret=prompt('One-time /marketoverlay connect code. Never enter Torn or Coach keys.')?.trim()
+        if(!secret)return
+        if(!/^[\w-]{43}$/.test(secret)){notice.textContent='Invalid code format';return}
+    }
+    if(!secret){state.textContent='Not connected';notice.textContent='Use Pair with /marketoverlay connect';return}
+    pause()
+    enabled=false
+    busy=true
+    state.textContent='Connecting'
+    try{
+        const r=await request(pair?'pair':'status',{},secret)
+        if(r.api!==1 || r.script!==version)throw Error('Update MI script')
+        if(!/^[a-f0-9]{12}$/.test(r.device) || !/^\d{1,4}$/.test(r.account) || !(r.expires>Date.now()/1000) ||
+            pair && !/^[\w-]{43}$/.test(r.token))throw Error('Invalid backend response')
+        token=pair?r.token:secret
+        expires=r.expires*1000
+        info='Discord ending '+r.account+' · device '+r.device+' · API v1 · MI '+version+' · renews on use'
+        notice.textContent=(pair?'Paired. ':'Verified. ')+info
+        if(pair && store)try{await store.set('mi-device',token)}catch{notice.textContent+=' · storage failed, tab only'}
+        enabled=true
+        retry=0
+        state.textContent='Connected'
+        if(pair)drawer.hidden=false
+    }catch(e){report(e)}
+    finally{busy=false;schedule()}
+}
+button(drawer,'Pair',()=>connect(true))
+button(drawer,'Test connection',()=>connect())
+button(drawer,'Refresh',()=>{if(!busy){pause();retry=0;scan(true)}})
+button(drawer,'Logout',async()=>{
+    if(busy)return
+    const key=token
+    stop('Not connected')
+    busy=true
+    try{
+        await store?.delete('mi-device')
+        if(key)await request('logout',{},key)
+        notice.textContent='Signed out'
+    }catch{notice.textContent='Check /marketoverlay devices and revoke in Discord'}
+    finally{busy=false}
 })
-button(drawer,'Assess visible',()=>scan())
-button(drawer,'Off',stop)
+const help=add(drawer,'details')
+add(help,'summary','Help and example')
+add(help,'p','Discord /marketoverlay connect → Pair. Use only on trusted devices with trusted scripts. Revoke under /marketoverlay devices → revoke. Open details yourself to reveal stats. Research matches cannot be watched.')
+add(help,'p','EXAMPLE ONLY · Review · Warlord 15% · Fair $86.75m · High · Active · 4m old · 24m left. Bids can rise. No automatic trades.')
+const diag=add(drawer,'details')
+add(diag,'summary','Diagnostics')
+const preview=add(diag,'textarea')
+preview.readOnly=true
+preview.style.cssText='width:100%;height:12em;color:#111;background:white'
+function diagnose(sample=false){
+    const el=document.querySelector(selector)||document.querySelector('.items-list li,main li,.content-wrapper li')
+    const shape=n=>[...['div','li','span','a','img','ul','button','time'].filter(t=>n.localName===t),
+        ...['data-uid','data-auction-id','data-item-uid','title','aria-label','data-price'].filter(a=>n.hasAttribute(a)),
+        ...['title','name','bid','bonus','time','seller','price','stat','item','row','damage','accuracy'].filter(s=>String(n.className).toLowerCase().includes(s))]
+    preview.value=JSON.stringify({version,transport,storage,page:supported?(auction?'auction':'market'):'unsupported',
+        status:state.textContent,auto:automatic.checked,...counts,...errors,
+        shape:sample && el?[el,...Array.from(el.querySelectorAll('*')).slice(0,45)].map(shape):undefined},null,1)
+}
+diag.ontoggle=()=>{if(diag.open)diagnose()}
+button(diag,'Preview row structure',()=>diagnose(true))
+button(diag,'Copy diagnostics',async()=>{
+    try{await navigator.clipboard.writeText(preview.value)}catch{preview.select()}
+})
 const filters=add(drawer,'details')
 add(filters,'summary','Filter & sort assessed rows')
 function field(parent,name,choices,initial){
@@ -140,14 +296,14 @@ function field(parent,name,choices,initial){
     if(initial!=null)input.value=initial
     return input
 }
-const mode=field(filters,'Show',['All','Resale','Personal','Watched','Leading'])
+const mode=field(filters,'Show',['All','Resale','Personal','Both','Watched','Leading'])
 const bonus=field(filters,'Bonus'),min=field(filters,'Min %'),max=field(filters,'Max $'),category=field(filters,'Category')
 const conf=field(filters,'Confidence',['Any','Low','Moderate','High'])
 const ending=field(filters,'Ends in min')
 const sort=field(filters,'Sort',['Page','Profit','Return','Price / fair','Bonus','Ending'])
 const compact=field(filters,'Layout',['Compact','Full'])
 const list=add(drawer,'div')
-function apply(){
+function apply(layout=false){
     list.replaceChildren()
     const result=[]
     for(const [el,v] of records){
@@ -155,46 +311,83 @@ function apply(){
         const values=x.bonuses.filter(b=>b.title.toLowerCase().includes(bonus.value.toLowerCase()) && b.value!=null).map(b=>b.value)
         const best=Math.max(0,...values)
         const rank=s=>['Any','Low','Moderate','High'].indexOf(s)
-        const show=({All:true,Leading:v.leading,Personal:x.personal,Resale:x.resale,Watched:x.watch})[mode.value] &&
+        const show=({All:true,Both:x.personal && x.resale,Leading:v.leading,Personal:x.personal,Resale:x.resale,Watched:x.watch})[mode.value] &&
             (!(bonus.value||min.value) || values.length && best>=+min.value) && (!max.value || price && price<=+max.value) &&
             (!category.value || x.category.includes(category.value.toLowerCase())) &&
             (!ending.value || x.ends && x.ends>Date.now()/1000 && x.ends-Date.now()/1000<=60*+ending.value) &&
             (conf.value==='Any'||rank(x.confidence)>=rank(conf.value))
-        v.host.hidden=!show
-        v.more.open=compact.value==='Full'
+        v.host.style.display=show?'block':'none'
+        if(layout)v.more.open=compact.value==='Full'
         if(show)result.push({el,x,price,order:({'Profit':-(x.profit??-Infinity),'Return':-(x.roi??-Infinity),
             'Price / fair':price && x.fair?price/x.fair:Infinity,Bonus:-best,Ending:x.ends||Infinity})[sort.value]||0})
     }
     add(list,'p',result.length+' matching panels · native rows unchanged')
     for(const v of result.sort((a,b)=>a.order-b.order))button(list,v.x.name+' '+money(v.price),()=>v.el.scrollIntoView({block:'center'}))
 }
-filters.oninput=apply
+filters.oninput=()=>{apply(true);remember('layout',compact.value)}
+button(filters,'Reset',()=>{
+    for(const i of filters.querySelectorAll('input,select'))i.value=i.options?i.options[0].value:''
+    filters.oninput()
+})
 
 function render(el,v,x,until){
+    x={name:v.row.name,tone:'grey',category:'',stats:{},reasons:[],bonuses:v.row.bonuses||[],...x}
     const root=document.createElement('div')
     root.className='tmi-panel'
     root.style.cssText='display:block;clear:both;max-width:100%;flex-basis:100%;grid-column:1/-1'
     const card=shell(root)
     card.style.borderColor=colors[x.tone]
     const more=add(card,'details')
+    more.open=compact.value==='Full'
     const title=add(more,'summary')
-    title.textContent=[x.label,x.watch?'Watched':'',v.leading?'Visibly leading':'',
-        'Fair '+money(x.fair),'Resale cap '+money(x.ceiling),'Personal '+money(x.personal_max),
-        x.confidence||'Unrated'].filter(Boolean).join(' · ')
-    add(more,'p',x.name+' · UID '+(x.uid||'?')+' · '+(x.rarity||'')+' · '+x.bonuses.map(b=>b.title+' '+(b.value??'?')+'%').join(', '))
+    title.style.color=colors[x.tone]
+    const now=Date.now()/1000
+    title.textContent=[x.label,x.match==='Verified'?'Verified':'',x.personal_match?'Personal match':'',
+        x.bonuses.map(b=>b.title+' '+(b.value??'?')+'%').join(', '),
+        x.profit!=null?'Net '+money(x.profit)+' ('+x.roi.toFixed(1)+'%)':'',x.liquidity,
+        x.stamp?age(now-x.stamp)+' old':'',x.ends?age(x.ends-now)+' left':v.remaining,
+        x.reasons?.[0] && x.tone==='grey'?x.reasons[0]:'',x.watch?'Watched':'',v.leading?'Visibly leading':'',
+        x.fair?'Fair '+money(x.fair):'',x.ceiling?'Resale cap '+money(x.ceiling):'',x.personal_max?'Personal '+money(x.personal_max):'',
+        x.confidence].filter(Boolean).join(' · ')
+    add(more,'p',(x.name||v.row.name)+' · UID '+(x.uid||'?')+' · '+(x.rarity||'')+' · '+x.bonuses.map(b=>b.title+' '+(b.value??'?')+'%').join(', '))
     add(more,'p',(auction?'Bid (no win implied) ':'Ask (check availability) ')+money(v.row.price)+
-        ' · cached '+money(x.cached)+' · '+Math.max(0,Math.floor(Date.now()/1000-x.stamp))+'s old at check · '+x.packs+' DP')
+        (x.stamp?' · cached '+money(x.cached)+' · '+age(now-x.stamp)+' old at check · '+x.packs+' DP':' · '+x.match))
     add(more,'p','Conservative net '+money(x.net)+' · estimated profit '+money(x.profit)+' · return '+(x.roi==null?'—':x.roi.toFixed(1)+'%'))
     add(more,'p',[x.category,x.liquidity,x.count==null?'':x.count+' comparable sales',x.model,
         ...Object.entries(x.stats).filter(([,n])=>n!=null).map(([k,n])=>k+' '+n)].filter(Boolean).join(' · '))
     add(more,'p',x.reasons.join(' · '))
-    if(auction)add(more,'p',['Auction #'+x.id,v.seller && 'Seller '+v.seller,v.bidder && 'Top bidder '+v.bidder,
+    if(auction && x.id)add(more,'p',['Auction #'+x.id,v.seller && 'Seller '+v.seller,v.bidder && 'Top bidder '+v.bidder,
         v.remaining || new Date(x.ends*1000).toLocaleString()].filter(Boolean).join(' · '))
     const link=add(more,'a','Research · /dashboard → Value, History, Compare or Strategy')
     link.href=base+'/login'
     link.target='_blank'
     link.rel='noopener noreferrer'
     const status=add(more,'p')
+    if(x.match==='Attributes' && !x.fair){
+        const manual=add(more,'details')
+        add(manual,'summary','Value manually from visible stats')
+        const rarity=field(manual,'Rarity',['Choose','yellow','orange','red'],v.row.rarity)
+        const inputs={}
+        for(const k of ['damage','accuracy','armour','quality'])inputs[k]=field(manual,k,null,v.row[k])
+        const bonuses=field(manual,'All bonuses (Focus 3%, Warlord 15%)',null,
+            x.bonuses.map(b=>b.title+' '+b.value+'%').join(', '))
+        button(manual,'Research only',async()=>{
+            if(!enabled || busy || get(el)?.key!==v.key)return
+            const row={name:v.row.name,source:v.row.source,rarity:rarity.value,bonuses:[]}
+            for(const [k,i] of Object.entries(inputs))if(i.value)row[k]=Number(i.value)
+            for(const entry of bonuses.value.split(',')){
+                const m=entry.trim().match(/^([a-z][a-z -]{1,40}?)\s+(\d+(?:\.\d+)?)%?$/i)
+                if(!m || rarity.value==='Choose'){status.textContent='Choose rarity and enter all bonus names and percentages.';return}
+                row.bonuses.push({title:m[1],value:+m[2]})
+            }
+            busy=true
+            try{
+                const r=(await request('assess',{rows:[row]})).rows[0]
+                status.textContent='Manual research only · '+(r.fair?'Fair '+money(r.fair)+' · '+r.confidence+' · '+r.liquidity:r.label)
+            }catch(e){report(e);status.textContent=e.message}
+            finally{busy=false}
+        })
+    }
     if(auction && v.row.auction)button(more,'Copy auction ID',async()=>{
         try{await navigator.clipboard.writeText(String(v.row.auction))}
         catch{prompt('Copy auction ID',String(v.row.auction))}
@@ -214,7 +407,7 @@ function render(el,v,x,until){
             checks[k]=box
         }
         async function save(action){
-            if(busy || !enabled || Date.now()>=until || get(el)?.key!==v.key || !onscreen(el)){
+            if(busy || !enabled || Date.now()>=until || get(el)?.key!==v.key || !onscreen(form)){
                 status.textContent='Refresh visible rows first.';return
             }
             const data={ticket:x.ticket,action,confirm:true}
@@ -231,12 +424,15 @@ function render(el,v,x,until){
             if(!confirm(summary+' for '+x.name+' #'+x.id+'? No bid will be placed.'))return
             busy=true
             try{
-                await request('watch',data)
+                if(!(await request('watch',data)).saved)throw Error('Watch unconfirmed')
                 cache.clear()
-                status.textContent='Watch changed. Assess again to refresh.'
+                notice.textContent=status.textContent='Watch '+(action==='unwatch'?'removed':'saved')+' on server'
+                records.get(el)?.host.remove()
+                records.delete(el)
+                schedule(true)
                 form.remove()
                 title.textContent='Watch changed · refresh'
-            }catch(err){status.textContent=err.message}
+            }catch(err){report(err);status.textContent=err.message+'. Check /auctionwatch before retrying.'}
             finally{busy=false}
         }
         button(form,'Confirm watch…',()=>save(x.watch?'amend':'register'))
@@ -245,70 +441,131 @@ function render(el,v,x,until){
     el.after(root)
     records.set(el,{...v,data:x,host:root,more,until})
 }
+
 function prune(){
-    if(!enabled)return
-    if(Date.now()>=expires){stop();return}
     let changed=false
     for(const [el,v] of records){
-        const current=visible() && el.isConnected && get(el)
-        if(!v.host.isConnected || el.nextElementSibling!==v.host || !current || current.key!==v.key ||
+        const current=el.isConnected && get(el)
+        if(el.nextElementSibling!==v.host || !current || current.key!==v.key ||
                 current.leading!==v.leading || Date.now()>=v.until){
             v.host.remove()
             records.delete(el)
-            cache.delete(v.key)
             changed=true
         }
     }
-    if(changed){
-        apply()
-        notice.textContent='Rows changed or expired. Assess visible to update.'
-    }
+    if(changed)apply()
+    return changed
 }
-async function scan(){
-    if(!enabled || !token){notice.textContent='Connect with /marketoverlay first.';return}
-    if(busy || !visible())return
+function schedule(force=false){
+    if(!visible() || (!force && !automatic.checked))return
+    if(timer && !force)return
+    clearTimeout(timer)
+    timer=setTimeout(()=>{timer=null;scan(force)},force?300:500)
+}
+async function scan(manual=false){
+    if(!visible() || (!manual && !automatic.checked))return
+    if(busy){schedule();return}
+    place()
     prune()
-    const original=session
     const nodes=Array.from(document.querySelectorAll(selector)).slice(0,250)
     const group=[]
+    let total=0
     for(const el of nodes){
         if(!onscreen(el) || nodes.some(other=>other!==el && other.contains(el)))continue
+        total++
         const v=get(el)
         if(v)group.push([el,v])
-        if(group.length===20)break
     }
+    counts={auctionRows:auction?total:0,marketRows:auction?0:total,eligible:group.length,
+        identities:group.filter(([,v])=>v.row.uid||v.row.auction).length,cached:0,matched:0,valued:0,unsupported:0,ambiguous:0}
+    if(!enabled || !group.length){
+        progress.textContent=!total?' · no visible rows':!group.length?' · '+total+' rows, missing name or conflicting IDs':' · '+total+' rows, pair to assess'
+        return
+    }
+    if(Date.now()>=expires){await connect();return}
+    const pending=new Map()
+    for(const [,v] of group){
+        if(cache.get(v.key)?.until>Date.now())counts.cached++
+        else if(!pending.has(v.key))pending.set(v.key,v.row)
+    }
+    const original=session
     busy=true
-    notice.textContent='Checking visible IDs…'
     try{
-        const todo=group.filter(([,v])=>!(cache.get(v.key)?.until>Date.now()))
-        if(todo.length){
-            const data=await request('assess',{rows:todo.map(([,v])=>v.row)})
+        if(pending.size){
+            const delay=Math.max(last+5500,retry)-Date.now()
+            if(delay>0 && !manual){
+                clearTimeout(timer)
+                timer=setTimeout(()=>{timer=null;schedule()},delay)
+                return
+            }
+            progress.textContent=' · '+total+' rows · checking'
+            last=Date.now()
+            const todo=Array.from(pending).slice(0,20)
+            const data=await request('assess',{rows:todo.map(([,row])=>row)})
             if(original!==session || !visible())return
-            if(cache.size>80)cache.clear()
-            todo.forEach(([,v],i)=>{
+            if(!Array.isArray(data.rows) || data.rows.length!==todo.length || !Number.isFinite(data.as_of) ||
+                data.rows.some(x=>!x?.label))throw Error('Invalid backend response')
+            state.textContent='Connected'
+            retry=0
+            todo.forEach(([key],i)=>{
                 const x=data.rows[i]
-                const life=Math.min(60,x?.ends?x.ends-data.as_of:60,x?x.stamp+(auction?1800:7200)-data.as_of:60)
-                cache.set(v.key,{x,until:Date.now()+1000*Math.max(1,life)})
+                const life=Math.min(90,x.ends?x.ends-data.as_of:90,x.stamp && x.tone!=='grey'?x.stamp+(auction?1800:7200)-data.as_of:90)
+                cache.set(key,{x,until:Date.now()+1000*Math.max(1,life)})
             })
+            while(cache.size>120)cache.delete(cache.keys().next().value)
+            if(pending.size>20)schedule()
         }
+        const reasons={}
         for(const [el,v] of group){
             const hit=cache.get(v.key)
-            if(hit?.x && el.isConnected && get(el)?.key===v.key && !records.has(el))render(el,v,hit.x,hit.until)
+            if(!hit || !el.isConnected || get(el)?.key!==v.key)continue
+            const x=hit.x
+            if(['Verified','Observation match'].includes(x.match))counts.matched++
+            if(x.fair)counts.valued++
+            else{
+                counts.unsupported++
+                if(x.label==='Ambiguous')counts.ambiguous++
+                reasons[x.label]=(reasons[x.label]||0)+1
+            }
+            if(!records.has(el)){
+                try{render(el,v,x,hit.until)}catch{errors.render++}
+            }
         }
-        notice.textContent=records.size+' assessed on loaded page · unmatched or ambiguous rows skipped. Scroll and assess again.'
-        apply()
-    }catch(e){notice.textContent=e.message}
-    finally{busy=false}
+        counts.reasons=reasons
+        progress.textContent=' · '+total+' rows · '+counts.matched+' matched · '+counts.valued+' valued'+
+            (counts.valued?'':' · '+(Object.keys(reasons)[0]||'rows changed'))+(errors.render?' · render error':'')
+        if(pending.size || !list.childNodes.length || manual)apply()
+    }catch(e){
+        if(original===session){
+            report(e)
+            progress.textContent=' · assessment failed'
+            if(retry && automatic.checked && !manual && errors.network<3)schedule()
+        }
+    }finally{busy=false;cancel=null}
 }
-function pause(){clear();list.replaceChildren();cache.clear()}
-window.addEventListener('blur',pause)
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
-window.addEventListener('pagehide',stop)
-window.addEventListener('hashchange',pause)
+window.addEventListener('scroll',()=>schedule(),true)
+window.addEventListener('focus',()=>schedule())
+document.addEventListener('visibilitychange',()=>document.hidden?pause():schedule())
+window.addEventListener('pagehide',pause)
+window.addEventListener('pageshow',()=>schedule())
+window.addEventListener('hashchange',()=>{pause();schedule()})
 new MutationObserver(changes=>{
-    if(!enabled || !records.size || !visible() || timer || !changes.some(c=>!c.target.closest?.('.tmi-panel')))return
-    timer=setTimeout(()=>{timer=null;prune()},350)
+    if(changes.some(c=>![...c.addedNodes,...c.removedNodes].every(n=>n===host||n.classList?.contains('tmi-panel')) ||
+        c.type!=='childList'))schedule()
 }).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,
-    attributeFilter:['data-auction-id','data-uid','href','data-price']})
-setInterval(()=>{if(enabled && visible())prune()},5000)
+    attributeFilter:['data-auction-id','data-uid','href','data-price','title','data-ends']})
+setInterval(()=>{if(enabled && visible() && prune())progress.textContent=' · changed or expired, refresh'},5000)
+async function start(){
+    if(!supported){state.textContent='Unsupported page';return}
+    if(transport==='unsupported'){state.textContent='Unsupported browser requests';return}
+    try{
+        automatic.checked=(await store?.get('auto'))!==false
+        compact.value=(await store?.get('layout'))==='Full'?'Full':'Compact'
+        progress.hidden=!!(await store?.get('compact'))
+        token=await store?.get('mi-device')||''
+    }catch{notice.textContent='Storage unavailable'}
+    if(token)await connect()
+    else schedule()
+}
+start()
 })()

@@ -42,3 +42,4 @@ D-35,Retain single-process legacy authority,Opening balances have no prior trans
 D-36,Keep realised and estimated values separate,Manual ownership and verified UID evidence only,Deployed
 D-37,Use ephemeral Discord sign-in and closed HTTPS gate,No configured public domain or new infrastructure,Local authentication tests passed
 D-38,Use partial targeted sampling and manual bid reporting,Preserve 30 call budget and avoid unsupported bidder attribution,Implemented
+D-39,Discord one-time code and renewable device credential,Torn credentials cannot prove private Discord ownership,Implemented

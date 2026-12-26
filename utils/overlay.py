@@ -1,8 +1,7 @@
-"""Private, short-lived visible-listing sessions. No provider transport."""
+"""Private, paired visible-listing sessions. No provider transport."""
 import asyncio
-import hashlib
+from utils.overlay_devices import Devices, digest
 import json
-import secrets
 import time
 from collections import deque
 from pathlib import Path
@@ -12,26 +11,12 @@ from aiohttp import web
 from utils import auction_watch as watches, opportunity_store as db, discovery, strategy, market_actions
 from utils.auction_analysis import connection
 from utils.coach_api import unique, require
+from utils.overlay_match import Research, validate, match
 from utils.currency import convert
 from utils.opportunity import assess, issues
 
 SCRIPT = Path(__file__).resolve().parents[1]/'tools'/'market-intelligence.user.js'
 PATH = '/overlay/v1/'
-
-
-def digest(s):
-    return hashlib.sha256(s.encode()).digest()
-
-
-def validate(row):
-    require(isinstance(row,dict) and set(row)<=set('source auction uid name price'.split()))
-    require(row.get('source') in ('auction','market'))
-    require(row.get('uid') or row.get('auction'))
-    require(row['source']=='auction' or 'auction' not in row)
-    for k in ('auction','uid','price'):
-        if k in row:
-            require(type(row[k]) is int and 0<row[k]<2**53)
-    require(isinstance(row.get('name'),str) and 0<len(row['name'])<=100)
 
 
 def classify(r,cap,invalid):
@@ -79,7 +64,7 @@ def panel(x,row,decision,settings,now):
                 stats={k:x.get(k) for k in ('damage','accuracy','armour','quality')},
                 stamp=x['stamp'],cached=x['price'],ends=x.get('ends'),tone=tone,label=label,
                 personal=bool(r['personal'] and not reasons),resale=bool(r['resale'] and not reasons),
-                personal_max=personal,ceiling=None if reasons else limit,
+                personal_match=bool(r['plans'] or d.get('personal')),personal_max=personal,ceiling=None if reasons else limit,
                 fair=e.get('fair'),net=e.get('net') if e.get('supported') else None,
                 profit=None if reasons or limit is None else d['profit'],
                 roi=None if reasons or limit is None else d['roi'],
@@ -99,17 +84,28 @@ async def batch(c,owner,rows,now):
     await db.apply_balance(c,owner,settings)
     watched = {w['auction']:w for w in await watches.watches(c,owner)}
     results = []
+    research = Research()
+    extra = {}
     for row in rows:
         source = row['source']
-        found = [x for x in items.values() if x['source']==source and
-                 ('auction' not in row or x['identity']==row['auction']) and
-                 ('uid' not in row or x.get('uid')==row['uid'])]
-        if len(found)!=1 or found[0]['name'].casefold()!=row['name'].strip().casefold():
-            results.append(None)
+        x,kind = match(row,items.values())
+        if not x:
+            data = await research.estimate(c,row,now) if kind=='Attributes' else dict(label=kind)
+            results.append(dict(data,match=kind))
             continue
-        x = found[0]
-        result = panel(x,row,index.get((source,x['identity'])),settings,now)
-        if source=='auction':
+        key = source,x['identity']
+        decision = index.get(key)
+        if not decision and not issues(x,now):
+            if key not in extra and len(extra)<6:
+                extra[key] = dict(evidence=await db.evaluate(c,x,now))
+            decision = extra.get(key)
+        result = panel(x,row,decision,settings,now)
+        result['match'] = kind
+        if kind!='Verified':
+            result.update(tone='amber' if result['fair'] else 'grey',label='Possible match',
+                          personal=False,resale=False,ceiling=None,personal_max=None,profit=None,roi=None,
+                          id=None,uid=None,reasons=['Attributes only. Identity unconfirmed.',*result['reasons']])
+        elif source=='auction':
             w = watched.get(x['identity'])
             prior = {k:w[k] for k in watches.PREFS} if w else None
             result['watch'] = {k:v for k,v in prior.items() if k!='notes'} if prior else None
@@ -146,34 +142,25 @@ async def change(c,owner,body,now):
     return {'saved':True}
 
 
-class Overlay:
+class Overlay(Devices):
     def __init__(self, dashboard):
         self.dashboard=dashboard
-        self.tokens={}
+        super().__init__()
+        self.usage={}
         self.calls=deque()
         self.lock=asyncio.Lock()
-        dashboard.app.router.add_post(PATH+'{op:assess|watch}',self.handle)
+        dashboard.app.router.add_post(PATH+'{op:pair|status|logout|assess|watch}',self.handle)
         dashboard.app.router.add_get('/market-intelligence.user.js',self.install)
 
     async def install(self,r):
         if not self.accept(r):
             return web.Response(status=403)
-        return web.Response(body=SCRIPT.read_bytes(),content_type='application/javascript',
+        return web.Response(text=SCRIPT.read_text('utf8'),charset='utf-8',content_type='application/javascript',
                             headers={'Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'})
 
     def accept(self,r):
         return (self.dashboard.ready and r.headers.getall('Host',[])==[self.dashboard.domain]
                 and r.headers.getall('X-Forwarded-Proto',[])==['https'] and not r.query_string)
-
-    def revoke(self,owner):
-        self.tokens={k:v for k,v in self.tokens.items() if v[0]!=owner and v[1]>time.monotonic()}
-
-    def issue(self,owner):
-        self.revoke(owner)
-        require(len(self.tokens)<100)
-        token=secrets.token_urlsafe(32)
-        self.tokens[digest(token)]=(owner,time.monotonic()+1800,deque())
-        return token
 
     async def handle(self,r):
         try:
@@ -188,16 +175,31 @@ class Overlay:
     async def dispatch(self,r):
         h=r.headers
         if (not self.accept(r) or any(k in h for k in ('Cookie','Transfer-Encoding','Content-Encoding'))
-                or r.content_type!='application/json' or not 0<(r.content_length or 0)<=6000):
+                or r.content_type!='application/json' or not 0<(r.content_length or 0)<=16000):
             return 403,{}
         auth=h.getall('Authorization',[])
         if len(auth)!=1 or not auth[0].startswith('Overlay '):
             return 401,{}
         key=digest(auth[0][8:])
-        grant=self.tokens.get(key)
-        if not grant or grant[1]<=time.monotonic():
-            return 401,{}
-        owner,expires,calls=grant
+        op=r.match_info['op']
+        body=json.loads((await r.read()).decode(),object_pairs_hook=unique)
+        require(isinstance(body,dict))
+        if op in ('pair','status','logout'):
+            require(not body)
+        grant,detail=self.authorize(key,op=='pair')
+        if not grant:
+            return 401,{'error':detail}
+        owner=grant['owner']
+        if op=='logout':
+            self.revoke(owner,grant['device'])
+            return 200,dict(saved=True)
+        if op in ('pair','status'):
+            info=dict(api=1,script='0.11.0',account=str(owner)[-4:],device=grant['device'],expires=grant['expires'])
+            if op=='pair':
+                info['token']=detail
+            return 200,info
+        self.usage={o:q for o,q in self.usage.items() if q and q[-1]>time.monotonic()-60}
+        calls=self.usage.setdefault(owner,deque())
         for q,maximum in ((calls,12),(self.calls,36)):
             while q and q[0]<=time.monotonic()-60:
                 q.popleft()
@@ -205,18 +207,16 @@ class Overlay:
                 return 429,{}
         calls.append(time.monotonic())
         self.calls.append(time.monotonic())
-        body=json.loads((await r.read()).decode(),object_pairs_hook=unique)
-        require(isinstance(body,dict))
         read=r.match_info['op']=='assess'
         async with self.lock, connection(self.dashboard.pool) as c:
             async with c.transaction(readonly=read,isolation='repeatable_read' if read else 'read_committed'):
                 await c.execute("SET LOCAL statement_timeout='3s'")
-                require(self.tokens.get(key) is grant and expires>time.monotonic())
+                require(self.authorize(key)[0] is not None)
                 now=int(time.time())
                 if read:
                     require(set(body)=={'rows'})
                     data=dict(rows=await batch(c,owner,body['rows'],now),as_of=now)
                 else:
                     data=await change(c,owner,body,now)
-                require(self.tokens.get(key) is grant and expires>time.monotonic())
+                require(self.authorize(key)[0] is not None)
         return 200,data

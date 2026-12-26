@@ -48,5 +48,6 @@ auction-pg-*/
 **/pg_wal/
 **/pg_tblspc/
 **/pg_stat_tmp/
+overlay_devices.json
 *.sqlite*
 *.db

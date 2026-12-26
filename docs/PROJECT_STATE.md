@@ -1,5 +1,7 @@
 # Project state · 26 December 2026
 
+0.11.0-rc.1 · [Device pairing and research](releases/v0.11.0.md). 355 tests passed. Synthetic Chrome at 390 and 1440 pixels. Bot username verified. Signed-in rows, live device registration and physical PDA still need confirmation.
+
 0.10.0-rc.2 · Isolate optional Today timeouts after production cad3a3b showed an intermittent timeout in the auction review. Other collector and private dashboard checks passed.
 
 0.10.0-rc.1 · [Overlay and quieter Discord](releases/v0.10.0.md). Production 674db98 deployed. 351 tests passed including simulated mobile. Physical iOS and authenticated live DOM verification outstanding. Baseline b83745a verified with 606550 indexed and both Coach bindings intact.

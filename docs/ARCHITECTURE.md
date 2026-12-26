@@ -1,5 +1,7 @@
 # Current architecture
 
+[Programme 7](releases/v0.11.0.md) supersedes the overlay session model. Single-process atomic device registry with hashed grants, short-lived in-memory codes and owner-bound tickets. Bounded read-only valuation fallback. Only verified current observations may create watches. No added Torn transport.
+
 [Programme 6](releases/v0.10.0.md) adds a separate short-lived Discord-scoped grant on the dashboard origin, batched persisted evidence and confirmed personal watch actions. Browser code has no service grant or Torn key. No trade submission or client valuation model.
 
 The [v1 Coach adapter](INTEGRATION_API.md) shares only the existing verified HTTPS listener and bounded read services. Each backend grant selects market scope or a single server-bound owner. The dashboard session and action handlers remain separate. No shared database or provider requests.

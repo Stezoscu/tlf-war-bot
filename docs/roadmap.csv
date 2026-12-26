@@ -36,3 +36,4 @@ Release,Objective,Exit criteria,Status
 1.0.0,Production validation,All agreed gates passed,Planned
 0.9.0-0.9.5,Unified marketplace and equipment strategy,Programme 5 grouped validation,Deployed 5a4598a - outside-watchlist prioritisation follows
 0.10.0,Programme 6,Private visible listing assessment and watches,Deployed 674db98
+0.11.0,Programme 7,Device pairing and visible assessment reliability,Local suite passed - live DOM pending

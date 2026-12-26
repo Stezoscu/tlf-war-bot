@@ -25,3 +25,4 @@ Bid discovery,/v2/user/auctionhouse,Seller listings only - unused,docs/ARCHITECT
 Active search,/v2/market/auctionhouse and scoped ongoing feeds,Up to 3 pages per query and 5 supplemental calls per minute within shared 30,utils/auction_search.py
 Cross-model discovery,Existing official market and auctionhouse routes,Bounded targeted pages only,docs/PROGRAMME_5.md
 Private equipment plans,POST /integration/v1/strategy,Owner-bound paged read,docs/integration.openapi.json
+Private paired overlay,POST /overlay/v1/{pair|status|logout|assess|watch},Discord scoped credential and verified watches,docs/releases/v0.11.0.md

@@ -20,3 +20,7 @@ Maintain completed-auction ingestion and existing Discord commands in this repos
 ## Programme 6
 
 [Programme 6](docs/PROGRAMME_6.md) extends delivery through 0.10.0 inclusive. Preserve user-initiated focused-page operation, confirmed watch edits, all triggered alerts and manual trading.
+
+## Programme 7
+
+[Programme 7](docs/releases/v0.11.0.md) extends authority through 0.11.0. Keep assessments on foreground visible rows. Preserve verified watch identity and separate device credentials.

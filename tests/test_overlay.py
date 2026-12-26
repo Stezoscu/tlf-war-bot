@@ -54,6 +54,12 @@ async def test_access_and_confirmed_changes(c,another):
         source=await client.get('/market-intelligence.user.js',headers=HEAD)
         assert source.status==200 and '@version' in await source.text()
         a,b=service.overlay.issue(1),service.overlay.issue(2)
+        assert source.charset=='utf-8'
+        await send(a,{},401,'status')
+        code=a
+        a,b=[(await send(k,{},op='pair'))['token'] for k in (a,b)]
+        await send(code,{},401,'pair')
+        assert (await send(a,{},op='status'))['account']=='1'
         await send('fake',{},401)
         await send(a,dict(rows=[ROW]*21),400)
         await send(a,dict(rows=[ROW],owner=2),400)
@@ -61,7 +67,7 @@ async def test_access_and_confirmed_changes(c,another):
         payload=dict(rows=[ROW,dict(ROW,uid=42),dict(ROW,name='Axe'),
                           dict(source='market',uid=UID+5,name=ROW['name'],price=500)])
         rows=(await send(a,payload))['rows']
-        assert rows[1:3]==[None,None] and rows[3]['cached']==500 and 'ticket' not in rows[3]
+        assert all(r['label']=='Identity conflict' for r in rows[1:3]) and rows[3]['cached']==500 and 'ticket' not in rows[3]
         assert rows[0]['tone']=='grey' and rows[0]['watch'] is None
         change=dict(confirm=True,action='register',ticket=rows[0]['ticket'],purpose='personal',
                     maximum=600,committed=200,bid=True,fifteen=True,five=True,ceiling=True)
@@ -82,7 +88,7 @@ async def test_access_and_confirmed_changes(c,another):
         await send(a,payload,429)
         service.overlay.revoke(1)
         await send(a,payload,401)
-        service.overlay.issue(2)
+        await send(b,{},op='logout')
         await send(b,payload,401)
 
 
@@ -118,3 +124,55 @@ def test_overlay_browser():
     if not os.getenv('MARKET_BROWSER_TEST'):
         pytest.skip('Optional Chrome workflow')
     subprocess.run(['node.exe','tests/overlay-browser.cjs'],timeout=60,check=True)
+
+
+def test_persistent_devices(tmp_path,monkeypatch):
+    from utils.overlay_devices import Devices,digest
+    monkeypatch.setenv('OVERLAY_DEVICE_DAYS','30')
+    d=Devices()
+    d.path=tmp_path/'devices.json'
+    def pair():
+        code=d.issue(12)
+        device,key=d.authorize(digest(code),True)
+        assert code not in d.path.read_text() and key not in d.path.read_text()
+        return device,digest(key)
+    first,k1=pair()
+    second,k2=pair()
+    restart=Devices()
+    restart.path=d.path
+    assert len(restart.devices(12))==2
+    assert not restart.revoke(13,first['device'])
+    assert restart.revoke(12,first['device'])
+    assert restart.authorize(k1)[1]=='revoked'
+    with patch('utils.overlay_devices.time.time',return_value=NOW+2*86400):
+        assert restart.authorize(k2)[0]['expires']>second['expires']
+    with patch('utils.overlay_devices.time.time',return_value=NOW+34*86400):
+        assert restart.authorize(k2)[1]=='expired'
+
+
+def test_attribute_conflicts():
+    from utils.overlay_match import match
+    x=dict(X,damage=40,accuracy=60)
+    r=dict(source='auction',name=x['name'],price=91_000_000,damage=40,accuracy=60,ends=x['ends'])
+    assert match(r,[x])[1]=='Observation match'
+    assert match(r,[x,dict(x,identity=23)])[1]=='Ambiguous'
+    assert match(dict(r,auction=1,damage=42),[x])[1]=='Identity conflict'
+    assert not match(dict(source='auction',name=x['name'],price=x['price']),[x])[0]
+
+
+@isolated
+async def test_unmonitored_research(c,another):
+    await setup(c)
+    await c.execute("""INSERT INTO auction_facts(id,ended,item_id,name,category,rarity,
+        price,bids,damage,accuracy,quality,sold)
+        SELECT i,$1::bigint-i*100,456,'Example','Weapon','yellow',90000000,3,46,69,116,true
+        FROM generate_series(1,40) i""",NOW)
+    await c.execute("INSERT INTO auction_bonus SELECT id,1,'Focus',3 FROM auction_facts")
+    r=dict(source='auction',name='Example',damage=46,accuracy=69,quality=116,rarity='yellow',
+           bonuses=[dict(title='Focus',value=3)])
+    results=await overlay.batch(c,1,[r,dict(r,source='market'),dict(r,name='Unknown'),
+                                      dict(source='auction',name='Example')],NOW)
+    for x in results[:2]:
+        assert x['fair']==90000000 and 'ticket' not in x and x['label']=='Attribute research'
+    assert results[2]['label']=='Unsupported model'
+    assert results[3]['label']=='Insufficient attributes'
