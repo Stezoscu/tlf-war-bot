@@ -16,10 +16,10 @@ def clean_name(name):
 
 
 def validate(row):
-    require(isinstance(row,dict) and set(row)<=set('source auction uid name price ends seller rarity bonuses item_id complete'.split()) | set(STATS))
+    require(isinstance(row,dict) and set(row)<=set('source auction uid name price ends seller seller_id approx rarity bonuses item_id complete'.split()) | set(STATS))
     require(row.get('source') in ('auction','market'))
-    require(row['source']=='auction' or not {'auction','ends','seller'} & row.keys())
-    for k in ('auction','uid','price','ends','item_id'):
+    require(row['source']=='auction' or not {'auction','ends','seller','seller_id','approx'} & row.keys())
+    for k in ('auction','uid','price','ends','item_id','seller_id','approx'):
         if k in row:
             require(type(row[k]) is int and 0<row[k]<2**53)
     for k in ('name','seller'):
@@ -57,14 +57,29 @@ def compatible(row,x):
                 return False
     if 'ends' in row and abs(row['ends']-x['ends'])>60:
         return False
-    if 'seller' in row:
-        seller=market_source.seller_name(x['identity'],x['stamp'])
-        if seller and seller.casefold()!=row['seller'].casefold():
+    if 'seller' in row or 'seller_id' in row:
+        seller,sid=market_source.seller_info(x['identity'],x['stamp'])
+        if sid and 'seller_id' in row and row['seller_id']!=sid:
+            return False
+        if seller and 'seller' in row and seller.casefold()!=row['seller'].casefold():
             return False
     return True
 
 
-def match(row,items):
+def strong(row,x):
+    seller,sid=market_source.seller_info(x['identity'],x['stamp'])
+    known=bool((sid and row.get('seller_id')==sid) or
+               (seller and seller.casefold()==row.get('seller','').casefold()))
+    stats=('accuracy' in row and 'damage' in row) or ('armour' in row and 'quality' in row)
+    end='ends' in row or ('approx' in row and abs(x['ends']-row['approx'])<=180)
+    if 'approx' in row and not end:
+        return False
+    bonus=bool(signature(row))
+    return (known and (stats or ('armour' in row and (end or bonus)) or (end and bonus))) or (
+        stats and end and bonus and not ('seller' in row or 'seller_id' in row))
+
+
+def match(row,items,now=None):
     direct='auction' in row or 'uid' in row
     pool=[x for x in items if x['source']==row['source'] and
           ('auction' not in row or row['auction']==x['identity']) and
@@ -77,11 +92,14 @@ def match(row,items):
             return None,'Ambiguous' if len(pool)>1 else 'Identity conflict'
         if pool:
             return pool[0],'Verified'
-    elif sum(k in row for k in STATS)>=2 and ('bonuses' in row or 'ends' in row):
-        possible=[x for x in pool if compatible(row,x)]
+    elif row['source']=='auction' and any(k in row for k in ('seller','seller_id','ends','approx','bonuses')):
+        possible=[x for x in pool if (now is None or x['ends']>now and 0<=now-x['stamp']<=1800)
+                  and compatible(row,x)]
         if len(possible)>1:
             return None,'Ambiguous'
         if possible:
+            if not possible[0].get('error') and not possible[0].get('conflict') and strong(row,possible[0]):
+                return possible[0],'Identified'
             return possible[0],'Observation match'
     return None,'Attributes'
 

@@ -24,3 +24,5 @@ Maintain completed-auction ingestion and existing Discord commands in this repos
 ## Programme 7
 
 [Programme 7](docs/releases/v0.11.0.md) extends authority through 0.11.0. Keep assessments on foreground visible rows. Preserve verified watch identity and separate device credentials.
+
+[Database-first auction identification](docs/releases/v0.12.0.md) extends authority through 0.12.0. Preserve the shared budget, seller privacy, current-only index and verified watch confirmations.

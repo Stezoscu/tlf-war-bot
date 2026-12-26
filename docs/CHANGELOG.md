@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.0-rc.1 · Active auction identity
+
+Database-first matching, shared published snapshot, bounded targeted refresh, on-demand valuations and revalidated watches.
+
 ## 0.11.0-rc.2 · Progressive historical research
 
 Clean circulation suffixes, read icon-adjacent equipment stats, separate exact matches from attribute valuations and historical ranges, and show displayed bids and available ceilings inline.

@@ -1,5 +1,7 @@
 # Current architecture
 
+[Auction identity index](releases/v0.12.0.md) augments monitored database observations for overlay batches with current-only global and targeted publications. No expansion of continuous evaluation or retained person data.
+
 Overlay research separates catalogue identity, indicative sale quartiles and full valuation from verified watch identity. Bounded reads only. See [evidence levels](releases/v0.11.0-rc.2.md).
 
 [Programme 7](releases/v0.11.0.md) supersedes the overlay session model. Single-process atomic device registry with hashed grants, short-lived in-memory codes and owner-bound tickets. Bounded read-only valuation fallback. Only verified current observations may create watches. No added Torn transport.

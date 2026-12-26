@@ -50,6 +50,7 @@ from utils.opportunity_store import run as run_opportunities
 from utils.auction_watch import run as run_watches
 from commands.valuation import valuation
 from utils.live_market import run as run_market
+from utils.active_index import active
 
 VERSION = Path(__file__).with_name("VERSION").read_text(encoding="utf-8").strip()
 
@@ -63,6 +64,7 @@ class MarketBot(commands.Bot):
         self.live = Worker()
         self.analysis_task = None
         self.market_task = None
+        self.index_task = None
         self.watch_task = None
         self.opportunity_task = None
         self.finance_task = None
@@ -78,10 +80,14 @@ class MarketBot(commands.Bot):
             self.finance_task = asyncio.create_task(finance.monitor(self.pool))
             self.analysis_task = asyncio.create_task(run_analysis(self.pool))
             self.market_task = asyncio.create_task(run_market(self.pool))
+            self.index_task = asyncio.create_task(active.run())
             self.watch_task = asyncio.create_task(run_watches(self, deliver))
             self.opportunity_task = asyncio.create_task(run_opportunities(self.pool,sender(self)))
 
     async def close(self):
+        if self.index_task:
+            self.index_task.cancel()
+            await asyncio.gather(self.index_task, return_exceptions=True)
         if self.dashboard:
             self.dashboard.check.cancel()
             await asyncio.gather(self.dashboard.check,return_exceptions=True)

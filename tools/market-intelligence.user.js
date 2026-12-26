@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Market Intelligence
 // @namespace    tornmarketintelligence.overlay
-// @version      0.11.1
+// @version      0.12.0
 // @updateURL    https://endearing-reprieve-production-5dddb4f7.up.railway.app/market-intelligence.user.js
 // @downloadURL  https://endearing-reprieve-production-5dddb4f7.up.railway.app/market-intelligence.user.js
 // @grant        GM_getValue
@@ -35,13 +35,46 @@ const onscreen=el=>{
     return b.height>0 && b.width>0 && b.bottom>0 && b.top<innerHeight && b.left<innerWidth && b.right>0 && getComputedStyle(el).visibility==='visible'
 }
 
-const version='0.11.1'
+const version='0.12.0'
 const pda=typeof PDA_httpPost==='function'
 const transport=pda?'PDA':typeof GM_xmlhttpRequest==='function'?'GM':'unsupported'
 const store=pda ? (typeof PDA_storage!=='undefined'?PDA_storage:null) :
     typeof GM_getValue==='function' && typeof GM_setValue==='function' && typeof GM_deleteValue==='function' ?
     {get:k=>GM_getValue(k),set:(k,v)=>GM_setValue(k,v),delete:k=>GM_deleteValue(k)} : null
 const age=s=>s<0?'elapsed':s<60?Math.floor(s)+'s':s<3600?Math.floor(s/60)+'m':Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m'
+const clocks=new WeakMap()
+function approximate(el,remaining){
+    const clock=remaining.match(/^(?:(\d+):)?(\d{1,2}):(\d\d)$/)
+    const units=[...remaining.matchAll(/(\d+)\s*(days?|hours?|hrs?|minutes?|mins?|seconds?|secs?|[dhms])\b/gi)]
+    const seconds=clock?Number(clock[1]||0)*3600+Number(clock[2])*60+Number(clock[3]):
+        units.reduce((n,m)=>n+Number(m[1])*({d:86400,h:3600,m:60,s:1})[m[2][0].toLowerCase()],0)
+    if(!seconds || seconds>864000)return
+    const end=Math.round(Date.now()/1000)+seconds
+    const old=clocks.get(el)
+    if(!old || Math.abs(old-end)>80)clocks.set(el,end)
+    return clocks.get(el)
+}
+function bidAmount(el,attr,raw){
+    const amount=s=>num(clean(s).replace(/^\$\s*/,'').replaceAll(',',''))
+    const dollars=s=>[...s.matchAll(/\$\s*(\d{1,3}(?:,\d{3})+|\d+)(?![\d.,a-z])/gi)].map(m=>amount(m[1])).filter(Boolean)
+    const selector=auction?'.c-bid-wrap,.current-bid,[class*="c-bid"],[class*="currentBid"],[class*="bidAmount"],.bid-price,[data-current-bid]':'.price,[class*="price_"],[data-price]'
+    const values=new Set()
+    for(const n of el.querySelectorAll(selector)){
+        const content=clean(n.innerText)
+        for(const value of dollars(content))values.add(value)
+        if(!dollars(content).length){
+            const v=amount(content.replace(/^current bid\s*:?\s*/i,''))||amount(n.querySelector('.amount,.value,[class*="money"]')?.innerText)
+            if(v)values.add(v)
+        }
+    }
+    if(values.size)return values.size===1?[...values][0]:null
+    const data=amount(attr(auction?'current-bid':'price'))
+    if(data)return data
+    const bids=dollars(raw)
+    if(bids.length===1 && !/(minimum|starting|next|min\.?)\s+bid/i.test(raw))return bids[0]
+    const labeled=raw.match(/\bcurrent bid\s*:?\s*\$?\s*([\d,]+)/i)
+    return auction && labeled?amount(labeled[1]):null
+}
 function extract(el){
     const raw=el.innerText
     const attr=k=>el.getAttribute('data-'+k)||el.querySelector('[data-'+k+']')?.getAttribute('data-'+k)
@@ -60,10 +93,7 @@ function extract(el){
         el.querySelector('img[src*="/items/"][alt]')?.alt || (!auction && text(document,'[class*="selectedItem"] [class*="itemName"]')))
         .replace(/\s*\(?\s*(?:Common|Uncommon|In circulation)\s*[:#]?\s*[\d,]+\s*\)?\s*$/i,'').trim()
     if(!name || name.length>100)return
-    const p=text(el,auction?'.c-bid-wrap,.current-bid,[class*="c-bid"],.bids-wrap,[class*="currentBid"]':'.price,[class*="price_"],[data-price]')
-    const dollars=[...(p||raw).matchAll(/\$\s*(\d{1,3}(?:,\d{3})+|\d+)(?![\d.,a-z])/gi)]
-    const stated=clean(attr(auction?'current-bid':'price')||p).replace(/^\$\s*/,'').replaceAll(',','')
-    const price=dollars.length===1 ? num(dollars[0][1].replaceAll(',','')) : !dollars.length && num(stated)
+    const price=bidAmount(el,attr,raw)
     const row={source:auction?'auction':'market',name}
     if(id && !conflicting)row.auction=id
     if(uid && !conflicting)row.uid=uid
@@ -123,9 +153,14 @@ function extract(el){
     const bidder=el.querySelector('.top-bidder a,.bidder a,[data-top-bidder] a')
     const me=document.querySelector('#sidebar a[href*="profiles.php"][data-own-profile],a[aria-label="My profile"][href*="profiles.php"]')
     const xid=a=>a && num(new URL(a.href,location.href).searchParams.get('XID'))
+    const sellerId=xid(el.querySelector('.seller a,.seller-wrap a,[class*="seller"] a'))||num(attr('seller-id'))
+    if(auction && sellerId)row.seller_id=sellerId
+    const remaining=text(el,'.time-left,.time-wrap,[data-remaining],[class*="timeLeft"],.time-left-wrap')
+    const estimate=auction && !row.ends && approximate(el,remaining)
+    if(estimate)row.approx=estimate
     const leading=Boolean(auction && bidder && bidder.getClientRects().length && xid(me) && xid(me)===xid(bidder))
     return {row,leading,key:JSON.stringify(row),seller,bidder:clean(bidder?.innerText||attr('top-bidder')||text(el,'.top-bidder,.bidder-wrap')),
-        remaining:text(el,'.time-left,.time-wrap,[data-remaining]')}
+        remaining}
 }
 function get(el){try{return extract(el)}catch{return null}}
 
@@ -377,22 +412,23 @@ function render(el,v,x,until){
     const title=add(more,'summary')
     title.style.color=colors[x.tone]
     const now=Date.now()/1000
-    title.textContent=[x.label,x.match==='Verified'?'Verified':'',x.personal_match?'Personal match':x.personal_interest?'Check personal target':'',
+    title.textContent=[x.label,x.match==='Verified'?'Verified':x.match==='Identified'?'Matched #'+x.id:'',x.personal_match?'Personal match':x.personal_interest?'Check personal target':'',
         x.bonuses.map(b=>b.title+' '+(b.value??'?')+'%').join(', '),
         x.profit!=null?'Net '+money(x.profit)+' ('+x.roi.toFixed(1)+'%)':'',x.liquidity,
         x.stamp?age(now-x.stamp)+' old':'',x.ends?age(x.ends-now)+' left':v.remaining,
         x.reasons?.[0] && x.tone==='grey'?x.reasons[0]:'',x.watch?'Watched':'',v.leading?'Visibly leading':'',
-        (auction?'Bid ':'Ask ')+money(v.row.price),
+        v.row.price?(auction?'Displayed bid ':'Ask ')+money(v.row.price):'',
+        auction && x.cached!=null && x.cached!==v.row.price?'Cached bid '+money(x.cached):'',
         x.fair?'Fair '+money(x.fair):x.range?x.basis+' '+x.range.map(money).join('–'):'',
-        x.count!=null?x.count+' sales':'',x.ceiling!=null?(auction?'Max bid ':'Resale cap ')+money(x.ceiling):'No resale cap',x.personal_max?'Personal '+money(x.personal_max):'',
+        x.count!=null?x.count+' sales':'',x.ceiling!=null?(auction?'Max bid ':'Resale cap ')+money(x.ceiling):'No cap: '+(x.range?'research only':x.restriction||x.reasons?.[0]||'insufficient evidence'),x.personal_max?'Personal '+money(x.personal_max):'',
         x.confidence].filter(Boolean).join(' · ')
     const fields=['item_id','uid','damage','accuracy','armour','quality','bonuses','rarity','price']
-    if(auction)fields.push('auction','seller','ends')
+    if(auction)fields.push('auction','seller','seller_id','ends','approx')
     const seen=fields.filter(k=>v.row[k]!=null)
-    add(more,'p',[x.match==='Verified'?'Verified identity':'Exact identity unresolved',x.match,
+    add(more,'p',[x.id?'Verified identity':'Exact identity unresolved',x.match,x.origin,x.stage?'Stage '+x.stage:'',
         x.item_id?'Model #'+x.item_id:'',x.level?'Level '+x.level:'',
         x.fair?'Valuation available':x.range?'Indicative only':x.label].filter(Boolean).join(' · '))
-    add(more,'p','Extracted: '+seen.map(k=>k+(['seller','bonuses'].includes(k)?'':' '+v.row[k])).join(', ')+
+    add(more,'p','Extracted: '+seen.map(k=>k+(['seller','seller_id','bonuses'].includes(k)?'':' '+v.row[k])).join(', ')+
         (v.bidder?', top bidder':'')+'. Not seen: '+fields.filter(k=>!seen.includes(k)).join(', '))
     add(more,'p',(x.name||v.row.name)+' · UID '+(x.uid||'?')+' · '+(x.rarity||'')+' · '+x.bonuses.map(b=>b.title+' '+(b.value??'?')+'%').join(', '))
     add(more,'p',(auction?'Bid (no win implied) ':'Ask (check availability) ')+money(v.row.price)+
@@ -401,7 +437,7 @@ function render(el,v,x,until){
     add(more,'p',[x.category,x.liquidity,x.count==null?'':x.count+' comparable sales',x.model,
         ...Object.entries(x.stats).filter(([,n])=>n!=null).map(([k,n])=>k+' '+n)].filter(Boolean).join(' · '))
     add(more,'p',x.reasons.join(' · '))
-    if(auction)add(more,'p',[x.id?'Auction #'+x.id:'',v.seller && 'Seller '+v.seller,v.bidder && 'Top bidder '+v.bidder,
+    if(auction)add(more,'p',[x.id?'Auction #'+x.id:'',(x.seller||v.seller) && 'Seller '+(x.seller||v.seller),v.bidder && 'Top bidder '+v.bidder,
         v.remaining || (x.ends?new Date(x.ends*1000).toLocaleString():'')].filter(Boolean).join(' · '))
     const link=add(more,'a','Research · /dashboard → Value, History, Compare or Strategy')
     link.href=base+'/login'
@@ -433,12 +469,12 @@ function render(el,v,x,until){
             finally{busy=false}
         })
     }
-    if(auction && v.row.auction)button(more,'Copy auction ID',async()=>{
-        try{await navigator.clipboard.writeText(String(v.row.auction))}
-        catch{prompt('Copy auction ID',String(v.row.auction))}
+    if(auction && x.id)button(more,'Copy auction ID',async()=>{
+        try{await navigator.clipboard.writeText(String(x.id))}
+        catch{prompt('Copy auction ID',String(x.id))}
     })
     if(auction && x.ticket){
-        const form=add(more,'details')
+        const form=add(card,'details')
         add(form,'summary',x.watch?'Edit watch':v.leading?'Import visible lead':'Watch auction')
         const old=x.watch||{fifteen:true}
         const maximum=field(form,'Maximum $',null,old.maximum)
@@ -522,7 +558,7 @@ async function scan(manual=false){
         if(v)group.push([el,v])
     }
     counts={auctionRows:auction?total:0,marketRows:auction?0:total,eligible:group.length,
-        identities:group.filter(([,v])=>v.row.uid||v.row.auction).length,cached:0,attributeValues:0,research:0,matched:0,valued:0,unsupported:0,ambiguous:0}
+        identities:group.filter(([,v])=>v.row.uid||v.row.auction).length,cached:0,identified:0,attributeValues:0,research:0,matched:0,valued:0,unsupported:0,ambiguous:0}
     if(!enabled || !group.length){
         progress.textContent=!total?' · no visible rows':!group.length?' · '+total+' rows, missing name or conflicting IDs':' · '+total+' rows, pair to assess'
         return
@@ -545,7 +581,7 @@ async function scan(manual=false){
             }
             progress.textContent=' · '+total+' rows · checking'
             last=Date.now()
-            const todo=Array.from(pending).slice(0,20)
+            const todo=Array.from(pending).slice(0,auction?6:20)
             const data=await request('assess',{rows:todo.map(([,row])=>row)})
             if(original!==session || !visible())return
             if(!Array.isArray(data.rows) || data.rows.length!==todo.length || !Number.isFinite(data.as_of) ||
@@ -558,18 +594,19 @@ async function scan(manual=false){
                 cache.set(key,{x,until:Date.now()+1000*Math.max(1,life)})
             })
             while(cache.size>120)cache.delete(cache.keys().next().value)
-            if(pending.size>20)schedule()
+            if(pending.size>todo.length)schedule()
         }
         const reasons={}
         for(const [el,v] of group){
             const hit=cache.get(v.key)
-            if(!hit || !el.isConnected || get(el)?.key!==v.key)continue
+            if(!hit || hit.until<=Date.now() || !el.isConnected || get(el)?.key!==v.key)continue
             const x=hit.x
             if(x.match==='Verified')counts.matched++
+            if(x.match==='Identified')counts.identified++
             if(x.match==='Ambiguous' || x.label==='Ambiguous')counts.ambiguous++
             if(x.fair){
                 counts.valued++
-                if(x.match!=='Verified')counts.attributeValues++
+                if(!x.id)counts.attributeValues++
             }else if(x.range)counts.research++
             else{
                 counts.unsupported++
@@ -587,7 +624,7 @@ async function scan(manual=false){
         counts.reasons=reasons
         counts.fields=group.map(([,v])=>({seen:Object.keys(v.row),bidder:!!v.bidder,time:!!v.remaining,
             valuedBonuses:v.row.bonuses?.filter(b=>b.value!=null).length,result:cache.get(v.key)?.x?.label}))
-        progress.textContent=' · '+total+' rows · '+counts.matched+ ' exact · '+counts.valued+' valued ('+counts.attributeValues+' by stats) · '+counts.research+' ranges'+
+        progress.textContent=' · '+total+' rows · '+counts.matched+ ' exact · '+counts.identified+' matched · '+counts.valued+' valued ('+counts.attributeValues+' by stats) · '+counts.research+' ranges'+
             (counts.valued||counts.research?'':' · '+(Object.keys(reasons)[0]||'rows changed'))+(errors.render?' · render error':'')
         if(pending.size || !list.childNodes.length || manual)apply()
     }catch(e){

@@ -3,13 +3,15 @@ import asyncio
 from utils.overlay_devices import Devices, digest
 import json
 import time
-from collections import deque
+from collections import deque, OrderedDict
 from pathlib import Path
 
 from aiohttp import web
 
 from utils import auction_watch as watches, opportunity_store as db, discovery, strategy, market_actions
 from utils.auction_analysis import connection
+from utils.active_index import active
+from utils.market_source import seller_name
 from utils.coach_api import unique, require
 from utils.overlay_match import Research, validate, match, clean_name
 from utils.currency import convert
@@ -17,6 +19,22 @@ from utils.opportunity import assess, issues
 
 SCRIPT = Path(__file__).resolve().parents[1]/'tools'/'market-intelligence.user.js'
 PATH = '/overlay/v1/'
+_values = OrderedDict()
+
+
+async def active_value(c,x,now):
+    # Only public model evidence, never the owner's limits, decisions or tickets.
+    if not x.get('origin'):
+        return await db.evaluate(c,x,now)
+    key=(x['identity'],x['stamp'])
+    old=_values.get(key)
+    if old and 0<=now-old[0]<90 and x==old[1]:
+        return old[2]
+    value=await db.evaluate(c,x,now)
+    _values[key]=now,x,value
+    while len(_values)>128:
+        _values.popitem(last=False)
+    return value
 
 
 def classify(r,cap,invalid):
@@ -73,6 +91,45 @@ def panel(x,row,decision,settings,now):
                 packs=round(float(convert(price).packs),2))
 
 
+async def prepare(pool,rows):
+    """Plan from the database first, then release the shared DB slot before HTTP."""
+    require(isinstance(rows,list) and 1<=len(rows)<=20)
+    for row in rows:
+        validate(row)
+    now=int(time.time())
+    requested=[r for r in rows if r['source']=='auction' and
+               (r.get('auction') or r.get('uid') or r.get('seller') or r.get('seller_id') or r.get('ends') or r.get('approx'))]
+    if not requested or active.scope(None,now)[0]:
+        return
+    needed=set()
+    async with connection(pool) as c:
+        async with c.transaction(readonly=True):
+            current=await db.observations(c)
+            names={clean_name(r['name']).lower() for r in requested}
+            models=await c.fetch("""
+                SELECT DISTINCT item_id,lower(name) AS name FROM (
+                    SELECT name,item_id FROM auction_facts WHERE sold
+                    ORDER BY ended DESC,id DESC LIMIT 25000
+                ) f WHERE lower(name)=ANY($1::text[]) AND item_id>0
+            """,list(names),timeout=1)
+            for r in requested:
+                row=dict(r,name=clean_name(r['name']))
+                x,kind=match(row,current.values(),now)
+                if kind=='Identity conflict' or (kind in ('Verified','Identified') and not issues(x,now)):
+                    continue
+                candidates={m['item_id'] for m in models if m['name']==row['name'].lower()
+                            and m['item_id']==row.get('item_id',m['item_id'])}
+                if len(candidates)==1:
+                    item=candidates.pop()
+                    if not active.scope(item,now)[0]:
+                        needed.add(item)
+    for item in sorted(needed)[:2]:
+        try:
+            await active.target(item)
+        except (ValueError,TypeError,KeyError,AttributeError,TimeoutError,RuntimeError):
+            continue
+
+
 async def batch(c,owner,rows,now):
     require(isinstance(rows,list) and 1<=len(rows)<=20)
     for row in rows:
@@ -89,19 +146,22 @@ async def batch(c,owner,rows,now):
     for row in rows:
         row=dict(row,name=clean_name(row['name']))
         source = row['source']
-        x,kind = match(row,items.values())
-        if not x or kind!='Verified':
+        x,kind = match(row,active.candidates(row,items,now),now)
+        if not x or kind not in ('Verified','Identified'):
             data = await research.estimate(c,row,now) if kind!='Identity conflict' else dict(label=kind)
-            results.append(dict(data,match=kind))
+            stage={2:4,3:5,4:5,5:6}.get(data.get('level'),7)
+            results.append(dict(data,match=kind,stage=stage))
             continue
         key = source,x['identity']
-        decision = index.get(key)
+        decision = None if x.get('origin') else index.get(key)
         if not decision and not issues(x,now):
             if key not in extra and len(extra)<6:
-                extra[key] = dict(evidence=await db.evaluate(c,x,now))
+                extra[key] = dict(evidence=await active_value(c,x,now))
             decision = extra.get(key)
         result = panel(x,row,decision,settings,now)
-        result.update(match=kind,item_id=x.get('item_id'),level=1)
+        origin=x.get('origin','database')
+        result.update(match=kind,item_id=x.get('item_id'),level=1,origin=origin,
+                      stage=1 if kind=='Verified' else 3 if origin=='targeted' else 2)
         if not result['fair']:
             observed={k:x[k] for k in ('name','item_id','rarity','bonuses') if x.get(k)}
             observed.update({k:x[k] for k in ('armour','damage','accuracy','quality') if x.get(k)})
@@ -112,13 +172,16 @@ async def batch(c,owner,rows,now):
             else:
                 result['reasons'].append(fallback['label'])
         elif result['ceiling'] is None and decision:
-            result['reasons'].append(decision['evidence'].get('restriction') or 'Ceiling unavailable')
+            result['restriction']=decision['evidence'].get('restriction') or ' · '.join(result['reasons'])
+            if result['restriction'] and result['restriction'] not in result['reasons']:
+                result['reasons'].append(result['restriction'])
         if source=='auction':
+            result['seller']=seller_name(x['identity'],x['stamp'])
             w = watched.get(x['identity'])
             prior = {k:w[k] for k in watches.PREFS} if w else None
             result['watch'] = {k:v for k,v in prior.items() if k!='notes'} if prior else None
-            if (w or not issues(x,now)) and x['ends']>now:
-                result['ticket'] = market_actions.ticket(owner,'overlay',(x,prior))
+            if (w or not issues(x,now)) and x['ends']>now and not await watches.completed(c,x['id']):
+                result['ticket'] = market_actions.ticket(owner,'overlay',(x,prior,row))
         results.append(result)
     return results
 
@@ -126,7 +189,7 @@ async def batch(c,owner,rows,now):
 async def change(c,owner,body,now):
     require(body.get('confirm') is True and isinstance(body.get('ticket'),str))
     key = body['ticket']
-    x,prior = market_actions.read(owner,'overlay',key)
+    x,prior,row = market_actions.read(owner,'overlay',key)
     action = body.get('action')
     require(action in (('amend','unwatch') if prior else ('register',)))
     fields = dict(action=action,confirm='yes')
@@ -140,7 +203,9 @@ async def change(c,owner,body,now):
         for k in ('bid','fifteen','five','ceiling'):
             require(type(body[k]) is bool)
             fields[k]='yes' if body[k] else 'no'
-        current=(await db.observations(c)).get(('auction',x['identity']))
+        items=await db.observations(c)
+        current,kind=match(row,active.candidates(row,items,now),now)
+        require(kind in ('Verified','Identified'))
         require(current==x and not issues(x,now) and not await watches.completed(c,x['id']))
     else:
         require(set(body)=={'ticket','action','confirm'})
@@ -202,7 +267,7 @@ class Overlay(Devices):
             self.revoke(owner,grant['device'])
             return 200,dict(saved=True)
         if op in ('pair','status'):
-            info=dict(api=1,script='0.11.1',account=str(owner)[-4:],device=grant['device'],expires=grant['expires'])
+            info=dict(api=1,script='0.12.0',account=str(owner)[-4:],device=grant['device'],expires=grant['expires'])
             if op=='pair':
                 info['token']=detail
             return 200,info
@@ -216,15 +281,22 @@ class Overlay(Devices):
         calls.append(time.monotonic())
         self.calls.append(time.monotonic())
         read=r.match_info['op']=='assess'
-        async with self.lock, connection(self.dashboard.pool) as c:
-            async with c.transaction(readonly=read,isolation='repeatable_read' if read else 'read_committed'):
-                await c.execute("SET LOCAL statement_timeout='3s'")
-                require(self.authorize(key)[0] is not None)
-                now=int(time.time())
-                if read:
-                    require(set(body)=={'rows'})
-                    data=dict(rows=await batch(c,owner,body['rows'],now),as_of=now)
-                else:
-                    data=await change(c,owner,body,now)
-                require(self.authorize(key)[0] is not None)
+        async with self.lock:
+            if read:
+                require(set(body)=={'rows'})
+                try:
+                    await asyncio.wait_for(prepare(self.dashboard.pool,body['rows']),2.3)
+                except TimeoutError:
+                    pass
+            async with connection(self.dashboard.pool) as c:
+                async with c.transaction(readonly=read,isolation='repeatable_read' if read else 'read_committed'):
+                    await c.execute("SET LOCAL statement_timeout='3s'")
+                    require(self.authorize(key)[0] is not None)
+                    now=int(time.time())
+                    if read:
+                        require(set(body)=={'rows'})
+                        data=dict(rows=await batch(c,owner,body['rows'],now),as_of=now)
+                    else:
+                        data=await change(c,owner,body,now)
+                    require(self.authorize(key)[0] is not None)
         return 200,data

@@ -1,5 +1,7 @@
 # Project state · 26 December 2026
 
+0.12.0-rc.1 · 360 tests passed. [Global publication and five live examples](releases/v0.12.0.md) measured. Owner confirmed 0.11.1 desktop research. New signed-in acceptance pending.
+
 0.11.0-rc.2 · 356 tests passed. Desktop owner confirmed rc.1 connection and rendering. [Four example replays](releases/v0.11.0-rc.2.md) isolate missing historical fallback. Updated live UI acceptance pending.
 
 0.11.0-rc.1 · [Device pairing and research](releases/v0.11.0.md). 355 tests passed. Synthetic Chrome at 390 and 1440 pixels. Bot username verified. Signed-in rows, live device registration and physical PDA still need confirmation.

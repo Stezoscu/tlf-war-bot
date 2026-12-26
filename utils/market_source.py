@@ -32,14 +32,19 @@ def remember_seller(entry,stamp):
     seller=entry.get('seller')
     name=label(seller.get('name')) if isinstance(seller,dict) else None
     if name:
-        _sellers[entry['id']]=(stamp,name)
-    while len(_sellers)>1500:
+        _sellers[(entry['id'],stamp)]=(name,integer(seller.get('id')))
+    while len(_sellers)>6400:
         _sellers.popitem(last=False)
 
 
 def seller_name(aid,stamp):
-    row=_sellers.get(aid)
-    return row[1] if row and row[0]==stamp and 0<=time.time()-stamp<=1800 else None
+    return seller_info(aid,stamp)[0]
+
+
+def seller_info(aid,stamp):
+    if stamp and 0<=time.time()-stamp<=1800:
+        return _sellers.get((aid,stamp),(None,None))
+    return None,None
 _locks = [asyncio.Lock() for _ in range(32)]
 
 

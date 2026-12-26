@@ -32,7 +32,7 @@ async function main(){
         if(body.rows)calls.push(body)
         if(body.action)window.action=body.action
         return {status:200,responseText:JSON.stringify(body.rows?{as_of:x.stamp,rows:body.rows.map(r=>r.uid?x:{label:'Insufficient attributes',match:'Attributes'})}:
-            {saved:true,token:'y'.repeat(43),api:1,script:'0.11.1',account:'7890',device:'123456abcdef',expires:x.stamp+1800})}
+            {saved:true,token:'y'.repeat(43),api:1,script:'0.12.0',account:'7890',device:'123456abcdef',expires:x.stamp+1800})}
      }
      if(mobile){
         window.PDA_storage=store
@@ -120,7 +120,7 @@ async function main(){
        if(body.rows)window.rows=body.rows
        o.onload({status:200,responseText:JSON.stringify(body.rows?{as_of:1,rows:body.rows.map(()=>({
            match:'Attributes',basis:'Model only',label:'Indicative research',range:[20000000,30000000],count:10}))}:
-           {api:1,script:'0.11.1',account:'7890',device:'123456abcdef',expires:Date.now()/1000+500})})
+           {api:1,script:'0.12.0',account:'7890',device:'123456abcdef',expires:Date.now()/1000+500})})
      }
      window.GM_getValue=k=>k==='mi-device'?'x'.repeat(43):undefined
      window.GM_setValue=window.GM_deleteValue=()=>{}
@@ -133,6 +133,25 @@ async function main(){
          bonuses:[{title,value}],ends:1798761600})
    }
    assert.equal(await q.locator('.tmi-panel').count(),4)
+   await q.evaluate(()=>{
+     document.querySelector('.items-list').innerHTML=
+       '<li data-item-id="9" data-damage="49.71" data-accuracy="64.28">'+
+       '<div class="item-name">Scimitar (Common 256353)</div>'+
+       '<div class="seller"><a href="profiles.php?XID=345">Legendary87</a></div>'+
+       '<div class="top-bidder"><a href="profiles.php?XID=777">Player</a></div>'+
+       '<div class="bids-wrap">14 bids</div><div class="c-bid-wrap"><span class="amount">14,861,975</span> · 14 bids</div>'+
+       '<div class="time-left">1 hour 50 minutes</div></li>'
+   })
+   await q.getByRole('button',{name:'Settings'}).click()
+   await q.getByRole('button',{name:'Refresh'}).click()
+   await q.waitForFunction(()=>window.rows.length===1,null,{timeout:4000})
+   const scimitar=await q.evaluate(()=>window.rows[0])
+   assert.equal(scimitar.price,14861975)
+   assert.equal(scimitar.seller_id,345)
+   assert.equal(scimitar.seller,'Legendary87')
+   assert.equal(scimitar.item_id,9)
+   assert(!scimitar.auction && !scimitar.uid)
+   assert(Math.abs(scimitar.approx-Date.now()/1000-6600)<10)
    await q.close()
   }
  } finally{await browser.close()}
