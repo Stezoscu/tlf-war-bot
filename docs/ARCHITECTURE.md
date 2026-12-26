@@ -1,5 +1,7 @@
 # Current architecture
 
+Global publications warm a bounded cache of public manual predictions from an offline fit. Only the paired overlay applies owner limits. Automated eligibility still uses sales-v1.1.
+
 Auction overlays share bounded public sale pools by active index publication for up to five minutes. Each request computes its own comparisons. No research output feeds automated trading decisions.
 
 Manual auction scenarios are confined to overlay output. Bid guidance consumes existing estimates and resale policy. The automated decision pipeline never reads indicative amounts.

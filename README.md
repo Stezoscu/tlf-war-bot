@@ -1,5 +1,7 @@
 # Torn Market Intelligence
 
+[Manual auction estimates](docs/releases/v0.13.0.md) in userscript 0.13.0 include measured historical errors and conditional bidding limits.
+
 [MI 0.12.2](docs/releases/v0.12.0-rc.3.md) lets you expand auction sale counts to compare bonuses, stats, dates and repeat sales.
 
 [MI 0.12.1 manual guidance](docs/releases/v0.12.0-rc.2.md) separates supported and indicative maximum bids from personal limits.

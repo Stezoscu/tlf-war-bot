@@ -33,7 +33,7 @@ async function main(){
         if(body.rows)calls.push(body)
         if(body.action)window.action=body.action
         return {status:200,responseText:JSON.stringify(body.rows?{as_of:x.stamp,rows:body.rows.map(r=>r.uid?x:panels && mobile?panels[1]:{label:'Insufficient attributes',match:'Attributes'})}:
-            {saved:true,token:'y'.repeat(43),api:1,script:'0.12.2',account:'7890',device:'123456abcdef',expires:x.stamp+1800})}
+            {saved:true,token:'y'.repeat(43),api:1,script:'0.13.0',account:'7890',device:'123456abcdef',expires:x.stamp+1800})}
      }
      if(mobile){
         window.PDA_storage=store
@@ -56,7 +56,7 @@ async function main(){
    await click('Pair')
    await p.getByText('Connected',{exact:true}).waitFor()
    await click('Settings')
-   await p.getByText(/Verified .*Fair /).waitFor()
+   await p.getByText(/Verified .*Fair .*Details/).waitFor()
    await click('Settings')
    await p.getByText('Filter & sort assessed rows',{exact:true}).click()
    await p.getByLabel('Show').selectOption({label:'Watched'})
@@ -67,6 +67,8 @@ async function main(){
    if(auction && process.env.MI_FIXTURE){
     assert.equal(await p.getByText(/Supported resale max .*100,000,000 .*99,999,000 room/).count(),1)
     assert.equal(await p.getByText(/Indicative manual max .*93,204,347/).count(),1)
+    await p.getByText(/Manual estimate .*Group median error .*Details/).click()
+    await p.getByText(/December overall band coverage/).waitFor()
     await p.getByText(/1 close sale/).click()
     await p.getByText(/UID 21353727259/).waitFor()
     await p.getByText(/damage 61.45 .*0.93/).waitFor()
@@ -84,7 +86,7 @@ async function main(){
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
    assert(await p.locator('#native').isEnabled())
    if(auction){
-    await p.getByText(/Verified .*Fair /).click()
+    await p.getByText(/Verified .*Fair .*Details/).click()
     await p.getByText('Watch auction',{exact:true}).click()
     await click('Confirm watch…')
     assert.equal(await p.evaluate(()=>window.action),'register')
@@ -92,9 +94,9 @@ async function main(){
    await p.reload()
    await setup()
    await p.getByText('Connected',{exact:true}).waitFor()
-   await p.getByText(/Verified .*Fair /).waitFor()
+   await p.getByText(/Verified .*Fair .*Details/).waitFor()
    await p.locator('.price').evaluate(el=>el.textContent='$1,200')
-   await p.getByText(/Verified .*Fair /).waitFor({state:'detached'})
+   await p.getByText(/Verified .*Fair .*Details/).waitFor({state:'detached'})
    await click('Settings')
    await p.getByText('Diagnostics',{exact:true}).click()
    await click('Preview row structure')
@@ -129,7 +131,7 @@ async function main(){
        if(body.rows)window.rows=body.rows
        o.onload({status:200,responseText:JSON.stringify(body.rows?{as_of:1,rows:body.rows.map(()=>({
            match:'Attributes',basis:'Model only',label:'Indicative research',range:[20000000,30000000],count:10}))}:
-           {api:1,script:'0.12.2',account:'7890',device:'123456abcdef',expires:Date.now()/1000+500})})
+           {api:1,script:'0.13.0',account:'7890',device:'123456abcdef',expires:Date.now()/1000+500})})
      }
      window.GM_getValue=k=>k==='mi-device'?'x'.repeat(43):undefined
      window.GM_setValue=window.GM_deleteValue=()=>{}

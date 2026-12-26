@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Market Intelligence
 // @namespace    tornmarketintelligence.overlay
-// @version      0.12.2
+// @version      0.13.0
 // @updateURL    https://endearing-reprieve-production-5dddb4f7.up.railway.app/market-intelligence.user.js
 // @downloadURL  https://endearing-reprieve-production-5dddb4f7.up.railway.app/market-intelligence.user.js
 // @grant        GM_getValue
@@ -35,7 +35,7 @@ const onscreen=el=>{
     return b.height>0 && b.width>0 && b.bottom>0 && b.top<innerHeight && b.left<innerWidth && b.right>0 && getComputedStyle(el).visibility==='visible'
 }
 
-const version='0.12.2'
+const version='0.13.0'
 const pda=typeof PDA_httpPost==='function'
 const transport=pda?'PDA':typeof GM_xmlhttpRequest==='function'?'GM':'unsupported'
 const store=pda ? (typeof PDA_storage!=='undefined'?PDA_storage:null) :
@@ -460,7 +460,7 @@ function render(el,v,x,until){
     title.style.color=colors[x.tone]
     const now=Date.now()/1000
     const guidance=limits(x,v.row.price)
-    title.textContent=[x.label,guidance,x.match==='Verified'?'Verified':x.match==='Identified'?'Matched #'+x.id:'',x.personal_match?'Personal match':x.personal_interest?'Check personal target':'',
+    const full=['Sales-v1.1',x.label,guidance,x.match==='Verified'?'Verified':x.match==='Identified'?'Matched #'+x.id:'',x.personal_match?'Personal match':x.personal_interest?'Check personal target':'',
         x.bonuses.map(b=>b.title+' '+(b.value??'?')+'%').join(', '),
         x.profit!=null?'Net '+money(x.profit)+' ('+x.roi.toFixed(1)+'%)':'',x.liquidity,
         x.stamp?age(now-x.stamp)+' old':'',x.ends?age(x.ends-now)+' left':v.remaining,
@@ -471,7 +471,31 @@ function render(el,v,x,until){
         x.research?.close===1?'One close sale '+money(x.research.examples.find(s=>s.close).price):x.range?'History · '+x.basis+' '+x.range.map(money).join('–'):'',
         x.research?.examples?.length?'':x.count!=null?x.count+' sales':'',guidance?'':'No resale max · '+(x.range?'research only':x.restriction||'insufficient evidence'),
         x.confidence].filter(Boolean).join(' · ')
-    salesPanel(card,x)
+    const pred=x.prediction
+    const broad=pred && !x.fair
+    const indicative=pred?.maximum!=null && x.manual_max!=null?Math.min(pred.maximum,x.manual_max):x.manual_max
+    const amount=broad?pred.maximum:x.ceiling??indicative
+    const valuation=broad?'Manual estimate '+money(pred.value):x.fair?'Fair '+money(x.fair):'Research only'
+    const assessment=broad && !x.personal?
+        (amount!=null && v.row.price>=amount?'Above manual max':'Manual research'):x.label
+    title.textContent=[assessment,x.match==='Verified'?'Verified':'',valuation,
+        amount!=null?(broad?'Manual max ':x.ceiling!=null?'Resale max ':'Indicative max ')+money(amount):
+        x.manual_range&&!broad?'Indicative '+x.manual_range.map(money).join('–'):auction?'No max':'',
+        x.personal_max!=null?'Personal '+money(x.personal_max):'',
+        broad?'Group median error '+pred.error+'%':x.confidence,
+        v.leading?'Visibly leading':'','Details'].filter(Boolean).join(' · ')
+    add(more,'p',full)
+    if(pred){
+        add(more,'p','Manual model · '+money(pred.value)+' · historical band '+money(pred.low)+' – '+money(pred.high)+
+            '. November '+pred.group+' group: '+pred.samples+' predictions, '+pred.error+
+            '% median absolute error. December overall band coverage 73.8%. Individual outcomes vary.')
+        add(more,'p',pred.history+' model, rarity and bonus-name sales, including '+pred.recent+
+            ' in the recent pool. Fit through '+new Date(pred.cutoff*1000).toISOString().slice(0,10)+'.')
+        add(more,'p',pred.maximum==null?'No predictive maximum. Check bid and comparable evidence.':
+            'Manual max $'+pred.maximum.toLocaleString('en-US')+' · '+pred.resale+'% resale, '+pred.fee+
+            '% fee'+(pred.binding?' · Resale capital limit binds':'')+'. No automated eligibility.')
+    }
+    salesPanel(more,x)
     const fields=['item_id','uid','damage','accuracy','armour','quality','bonuses','rarity','price']
     if(auction)fields.push('auction','seller','seller_id','ends','approx')
     const seen=fields.filter(k=>v.row[k]!=null)

@@ -1,5 +1,7 @@
 # Next action
 
+Monitor manual estimates against future sales, especially SMGs and doubles. Reassess Imperceptible with independent evidence. Check the compact overlay on desktop and PDA. Keep the 29 December silent review.
+
 Check expandable sales on desktop and PDA with MI 0.12.2. Retain the 29 December silent evidence review and existing watch checks.
 
 [MI 0.12.1](releases/v0.12.0-rc.2.md) · Check supported and indicative maxima on desktop and PDA. Review diagnostic flags on missed rows. Preserve the 29 December evidence review.

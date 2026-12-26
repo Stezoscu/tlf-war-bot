@@ -16,6 +16,7 @@ from utils.coach_api import unique, require
 from utils.overlay_match import Research, validate, match, clean_name
 from utils.currency import convert
 from utils.bid_guidance import guidance
+from utils.manual_research import manual
 from utils.valuation import signature
 from utils.opportunity import assess, issues
 
@@ -199,6 +200,8 @@ async def batch(c,owner,rows,now):
             if result['restriction'] and result['restriction'] not in result['reasons']:
                 result['reasons'].append(result['restriction'])
         if source=='auction':
+            if not issues(x,now) and not (decision or {}).get('evidence',{}).get('conflict'):
+                result['prediction']=manual(x,settings,now,result['price_verified'])
             if result['fair']:
                 result['research']=await research.details(c,observed,x['item_id'],now)
             details=result.get('research')
@@ -299,7 +302,7 @@ class Overlay(Devices):
             self.revoke(owner,grant['device'])
             return 200,dict(saved=True)
         if op in ('pair','status'):
-            info=dict(api=1,script='0.12.2',account=str(owner)[-4:],device=grant['device'],expires=grant['expires'])
+            info=dict(api=1,script='0.13.0',account=str(owner)[-4:],device=grant['device'],expires=grant['expires'])
             if op=='pair':
                 info['token']=detail
             return 200,info

@@ -130,6 +130,8 @@ def test_overlay_browser():
     panels=[overlay.panel(dict(X,price=900),dict(source='auction',price=1000),
                           dict(evidence=ev),{},NOW) for ev in
             (EV,dict(EV,supported=False,net=None,confidence='Low',restriction='Low',rationale=[]))]
+    from utils.manual_research import manual
+    panels[1].update(fair=None,prediction=manual(TARGET,{},1798306500,True))
     panels[1]['research']=describe(TARGET,[sale()],[],NOW,Policy())
     subprocess.run(['node.exe','tests/overlay-browser.cjs'],timeout=60,check=True,
                    env=dict(os.environ,MI_FIXTURE=json.dumps(panels)))

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.0-rc.1 · Manual predictive research
+
+Add offline ranked estimates, calibrated downside limits, compact auction details and global cache warming. Preserve sales-v1.1 for automated decisions.
+
 ## 0.12.0-rc.3 · Sparse auction research
 
 Expandable dated examples, distinct equipment counts, attribute differences and observed spans. Cached public history. Unchanged valuation and resale requirements.

@@ -1,5 +1,7 @@
 # Project state · 26 December 2026
 
+0.13.0-rc.1 · [Manual pricing study](releases/v0.13.0.md) covered 94.52% of 7,062 holdout sales. Physical acceptance pending.
+
 0.12.0-rc.3 · [Sparse auction research](releases/v0.12.0-rc.3.md) passed 365 tests locally. Physical device acceptance remains open.
 
 0.12.0-rc.2 · 363 tests passed. [Global coverage and forward review](releases/v0.12.0-rc.2.md). Previous desktop feedback confirmed few visible resale limits.
