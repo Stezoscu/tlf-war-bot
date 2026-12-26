@@ -85,7 +85,7 @@ async def post_hourly_point_graph(bot):
 
         channel = discord.utils.get(bot.get_all_channels(), name="trading-alerts")
         if channel:
-            await channel.send(content="🕒 **Hourly Point Price Overview**", file=file)
+            await channel.send(content="🕒 **12-hour Point Price Overview**", file=file)
 
     except Exception as e:
         print(f"[Hourly graph error] {e}")

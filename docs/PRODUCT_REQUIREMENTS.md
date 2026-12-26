@@ -1,4 +1,6 @@
 # Programme requirements
+
+The owner extends delegated authority through 0.10.0 inclusive for [Programme 6](PROGRAMME_6.md), superseding previous release ceilings. Existing protections remain.
 Preserve all legacy services, schema evidence, volume files, watch scopes, API routing and the 30-request rolling minute budget. No HTTP in database transactions. Keep responses private and bind identity to Discord. Manual trading only. Never infer sales or ownership from disappearance. Cached bids and asks are observations. TornW3B stays deferred.
 
 Use [valuation](VALUATION.md) and [study](VALUATION_STUDY.md) as the policy and research references. Preserve sales-v1.1 and evidence-v1. Strong historical results are exploratory. Continue forward checks without retuning on outcomes. Personal acquisition is independent of resale ceilings. Keep the existing currency service and report GBP as indicative replacement only.

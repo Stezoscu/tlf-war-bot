@@ -1,5 +1,7 @@
 # Current architecture
 
+[Programme 6](releases/v0.10.0.md) adds a separate short-lived Discord-scoped grant on the dashboard origin, batched persisted evidence and confirmed personal watch actions. Browser code has no service grant or Torn key. No trade submission or client valuation model.
+
 The [v1 Coach adapter](INTEGRATION_API.md) shares only the existing verified HTTPS listener and bounded read services. Each backend grant selects market scope or a single server-bound owner. The dashboard session and action handlers remain separate. No shared database or provider requests.
 
 [TornW3B](TORNW3B.md) has an isolated anonymous client, independent budget and volatile preview. Private reports reuse completed-sale valuation and opportunity assessment without entering scheduled jobs, writes or notifications.

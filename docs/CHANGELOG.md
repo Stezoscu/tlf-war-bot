@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.0-rc.1 · In-game research and quieter Discord
+
+Added /marketoverlay, private assessments, opt-in visible-row panels and confirmed watch management. Removed hourly no-trigger posts for points, items and shops. Preserved triggered alerts and corrected the 12-hour chart label.
+
 ## 0.8.4-rc.1 · Dashboard entry
 
 Dedicated session-independent /login page and safe HEAD responses. Same-origin referrers for clean HTML preserve browser form Origin. Strict POST, session, host, TLS, CSRF, query rejection and Coach grant checks remain in force.

@@ -1,5 +1,7 @@
 # Release operations
 
+0.10.0-rc.1 · [Programme 6 release guide](releases/v0.10.0.md). Check the static script, unauthenticated denials, /marketoverlay registration and official feed health. No new secrets, schema or services. Restart revokes in-memory overlay sessions. Preserve existing Coach grants.
+
 0.8.4-rc.1 · Preserve the existing host and both Coach grants. No migration. After the HTTPS startup check verify GET and HEAD on /login, the anonymous form on /, no-store and same-origin HTML policy. Check private Coach reports independently. Deployment expires in-memory sessions and unused codes. Request a fresh code after startup.
 0.8.3-rc.1 · Deploy with COACH_API_ENABLED and COACH_PRIVATE_ENABLED absent or off. POST {} to /integration/v1/health and /integration/v1/equipment must return 404 while disabled. No schema change. Follow [grant provisioning and revocation](INTEGRATION_API.md) before access. Keep the verified dashboard domain, private cookies and HTTPS checks unchanged.
 

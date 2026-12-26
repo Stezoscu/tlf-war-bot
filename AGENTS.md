@@ -16,3 +16,7 @@ Maintain completed-auction ingestion and existing Discord commands in this repos
 ## Authorised programme through 0.9.5
 
 [Programme 5](docs/PROGRAMME_5.md) supersedes earlier release ceilings and proposed Programme 5 scopes. Follow [next action](docs/NEXT_ACTION.md), [workflow](docs/AUTONOMOUS_DEVELOPMENT.md), [authority](docs/DEVELOPMENT_AUTHORITY.md), [requirements](docs/PRODUCT_REQUIREMENTS.md) and the release brief. Implement, test, commit, push main, deploy and verify through 0.9.5 inclusive. Respect environment controls. Preserve manual trading, existing valuation and risk gates, private records, silent opportunity monitoring, personal reminders and the 29 December evidence review. No Coach repository changes or TornW3B activation.
+
+## Programme 6
+
+[Programme 6](docs/PROGRAMME_6.md) extends delivery through 0.10.0 inclusive. Preserve user-initiated focused-page operation, confirmed watch edits, all triggered alerts and manual trading.

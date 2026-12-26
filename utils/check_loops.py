@@ -13,8 +13,6 @@ from constants import ITEM_HISTORY_FILE
 from utils.thresholds import load_thresholds
 from utils.history import log_point_price, trim_item_price_history
 
-POINTS_SILENT_CHECKS = 0
-ITEM_SILENT_CHECKS = 0
 alert_states = {}
 
 def should_alert(key, direction, price):
@@ -29,7 +27,6 @@ def mark_alert(key, direction, price):
 
 @tasks.loop(minutes=1)
 async def check_point_market_loop(bot):
-    global POINTS_SILENT_CHECKS
     await bot.wait_until_ready()
     thresholds = load_thresholds()
     api_key = get_api_key("points")
@@ -46,17 +43,11 @@ async def check_point_market_loop(bot):
             if direction == "buy" and should_alert("points", direction, price):
                 await channel.send(f"💰 **Points are cheap!** {price:n} T$ (≤ {thresholds['buy']})")
                 mark_alert("points", direction, price)
-                POINTS_SILENT_CHECKS = 0
             elif direction == "sell" and should_alert("points", direction, price):
                 await channel.send(f"🔥 **Points are expensive!** {price:n} T$ (≥ {thresholds['sell']})")
                 mark_alert("points", direction, price)
-                POINTS_SILENT_CHECKS = 0
             elif direction is None:
                 should_alert("points", None, price)
-                POINTS_SILENT_CHECKS += 1
-                if POINTS_SILENT_CHECKS >= 60:
-                    await channel.send(f"🔍 **Points market check**: {price:n} T$ (no alerts triggered)")
-                    POINTS_SILENT_CHECKS = 0
 
     except Exception as e:
         print(f"[Error checking point market] {e}")
@@ -65,7 +56,6 @@ async def check_point_market_loop(bot):
 @tasks.loop(seconds=20)
 async def check_item_prices_loop(bot):
     await bot.wait_until_ready()
-    global ITEM_SILENT_CHECKS
 
     api_key = get_api_key("items")
     if not api_key:
@@ -77,7 +67,6 @@ async def check_item_prices_loop(bot):
         print("⚠️ Channel 'trading-alerts' not found.")
         return
 
-    alert_triggered = False
 
     for name, info in combined_data.items():
         item_id = info.get("item_id")
@@ -105,20 +94,10 @@ async def check_item_prices_loop(bot):
             if should_alert(str(item_id), direction, lowest_price) and alert_msg:
                 await channel.send(alert_msg)
                 mark_alert(str(item_id), direction, lowest_price)
-                alert_triggered = True
-                ITEM_SILENT_CHECKS = 0
 
         except Exception as e:
             print(f"[Error checking price for {name.title()}] {e}")
 
-    ITEM_SILENT_CHECKS += 1
-    if ITEM_SILENT_CHECKS >= 180:
-        try:
-            sample_item = next(iter(combined_data))
-            await channel.send(f"🔍 Item price check running — no alerts in the past hour (e.g., {sample_item.title()}).")
-            ITEM_SILENT_CHECKS = 0
-        except StopIteration:
-            pass
 
 
 @tasks.loop(minutes=30)

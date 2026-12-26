@@ -43,3 +43,4 @@ Feed rollover coverage,0.8.2-rc.1,Age and due checks on disposable PostgreSQL
 Coach read API v1,0.8.3-rc.1 disabled by default,14 operations tested on disposable PostgreSQL
 Dedicated dashboard login,0.8.4-rc.1 session-independent form,Discord callback and separate Coach scopes verified offline
 Programme 5 equipment marketplace and strategy,Implemented,Disposable PostgreSQL and Chrome at 390 and 1440 pixels
+In-game overlay and quiet Discord,0.10.0-rc.1,Simulated desktop and mobile - physical validation pending

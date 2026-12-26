@@ -13,7 +13,7 @@ from commands.perks import check_gear_perk, list_gear_perks, check_job_perk, lis
 from commands.points import set_points_buy, set_points_sell, check_points_price
 from commands.items import check_item_price, item_price_graph, add_tracked_item_command, remove_tracked_item_command, list_tracked_items_command, set_item_threshold
 from utils import finance, dashboard
-from commands.dashboard import dashboard as dashboard_command
+from commands.dashboard import dashboard as dashboard_command, marketoverlay
 from commands.bank import bank_history, deposit, withdraw, check_statement, loan_summary, bank_adjust
 from commands.trains_tracker import set_trains_data_command, view_trains_data, add_received_trains
 from commands.trains_auto_checker import start_train_log_checker
@@ -187,7 +187,7 @@ async def on_ready():
         
         bot.tree.add_command(health, guild=guild)
         for command in (*auction_commands, *market_commands, findequipment, valuation, auctionwatch, *opportunity_commands,
-                        opportunityalerts, ledger_command, bank_history, portfolio, tradeplan, dashboard_command, today, findauction, remindertest):
+                        opportunityalerts, ledger_command, bank_history, portfolio, tradeplan, dashboard_command, marketoverlay, today, findauction, remindertest):
             bot.tree.add_command(command, guild=guild)
         synced = await bot.tree.sync(guild=guild)
         print(f"🔁 Force-synced {len(synced)} commands to guild {guild.id}")

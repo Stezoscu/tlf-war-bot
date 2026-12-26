@@ -108,7 +108,7 @@ def test_startup_registration_offline(monkeypatch):
     async def check(*,guild):
         commands=bot.bot.tree.get_commands(guild=guild)
         names={command.to_dict(bot.bot.tree)['name'] for command in commands}
-        assert {'auctionsearch','findauction','remindertest','dashboard','today'}<=names
+        assert {'auctionsearch','findauction','remindertest','dashboard','today','marketoverlay'}<=names
         assert len(names)==len(commands)
         raise StopBeforeSync
     monkeypatch.setattr(bot.bot.tree,'sync',check)

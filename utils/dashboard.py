@@ -45,6 +45,8 @@ class Dashboard:
         from utils.coach_api import Integration, PATH
         self.integration = Integration(self)
         self.app.router.add_route('*',PATH+'{op}',self.integration.handle)
+        from utils.overlay import Overlay
+        self.overlay = Overlay(self)
 
     def issue(self,owner,view='Overview'):
         now = time.monotonic()

@@ -1,5 +1,7 @@
 # Torn Market Intelligence
 
+[Install and use the in-game overlay](docs/releases/v0.10.0.md) with /marketoverlay. Auction and Item Market rows require verified IDs. No automated trading. Quiet hourly Discord checks are silent.
+
 Use /dashboard in Discord and open the HTTPS /login link for the private code form. Only enter the single-use code on the configured Market domain. No credentials in URLs.
 [Torn Coach handover](docs/TORN_COACH_HANDOVER.md) · [Read-only API v1](docs/INTEGRATION_API.md). Access defaults to disabled. No Coach database credentials or Torn calls.
 

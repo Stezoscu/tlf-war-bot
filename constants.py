@@ -24,7 +24,6 @@ ITEM_HISTORY_FILE = data_path("item_price_history.json")
 ITEM_THRESHOLD_FILE = data_path("item_thresholds.json")
 DEFAULT_COMBINED_ITEMS_FILE = "data/default_combined_items.json"
 MOUNTED_COMBINED_ITEMS_FILE = data_path("combined_tracked_items.json")
-POINTS_SILENT_CHECKS = 0
 
 
 # from constants import API_KEYS

@@ -1,4 +1,6 @@
 # Autonomous delivery
+
+The owner extends delegated authority through 0.10.0 inclusive for [Programme 6](PROGRAMME_6.md), superseding previous release ceilings. Existing protections remain.
 Start with NEXT_ACTION and the actual Git working tree. Match Railway balanced-elegance / production / endearing-reprieve to the commit before continuing. Follow DEVELOPMENT_AUTHORITY and PRODUCT_REQUIREMENTS. Preserve in-flight work. Finish each release before the next.
 
 For each brief in releases, check existing code and CSV registers, implement locally, run README's complete disposable PostgreSQL 18.7 suite, check privacy, ownership, data integrity and the actual diff. Update VERSION, documentation and existing registers. Stage named files, check the staged diff, commit and push main. Monitor automatic Railway rollout, command sync, schema, collectors, legacy startup, analysis queue and bounded read-only service smoke tests. Record hashes and limitations. Restore operational health before proceeding. Preserve checkpoints and volumes. Roll back application only if needed.
