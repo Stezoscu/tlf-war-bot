@@ -1,5 +1,7 @@
 # Current architecture
 
+Overlay misses allow bounded model retrieval and publication rechecks. Prospective manual prices attach only to monitored auction history after opportunity evaluation.
+
 Global publications warm a bounded cache of public manual predictions from an offline fit. Only the paired overlay applies owner limits. Automated eligibility still uses sales-v1.1.
 
 Auction overlays share bounded public sale pools by active index publication for up to five minutes. Each request computes its own comparisons. No research output feeds automated trading decisions.

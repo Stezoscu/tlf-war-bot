@@ -84,6 +84,7 @@ class Index:
         self.stamp=0
         self.models={}
         self.targets=OrderedDict()
+        self.attempts={}
         self.lock=asyncio.Lock()
 
     def publish(self,stamp,rows):
@@ -131,13 +132,18 @@ class Index:
                 merged[aid]=x
         return merged.values()
 
-    async def target(self,item):
+    async def target(self,item,*,missing=False):
         async with self.lock:
             now=int(time.time())
             stamp,_=self.scope(item,now)
-            if stamp:
+            if stamp and (not missing or stamp>self.stamp):
                 return
+            self.attempts={i:t for i,t in self.attempts.items() if t>now}
+            if item in self.attempts:
+                return
+            self.attempts[item]=now+60
             stamp,rows,_=await publication(item)
+            self.attempts[item]=max(now+60,stamp+1800)
             if stamp>self.stamp:
                 self.targets[item]=(stamp,{k:dict(v,origin='targeted') for k,v in rows.items()})
                 while len(self.targets)>24:

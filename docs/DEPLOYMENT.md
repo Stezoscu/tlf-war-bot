@@ -1,5 +1,7 @@
 # Release operations
 
+0.13.0-rc.2 · Update MI in place to 0.13.1. Check Overlay assess status, timing, index age and prediction counters. No configuration or schema change.
+
 0.13.0-rc.1 · Update the userscript in place to 0.13.0. Check Manual ranked publication counters and Details. No configuration or migration. Refresh the [offline fit](releases/v0.13.0.md) before 24 February 2027.
 
 0.12.0-rc.3 · Update the userscript in place to 0.12.2. Expand close sales on a ranked auction. Check repeat UID labels and preserved watch controls. No schema or configuration changes.

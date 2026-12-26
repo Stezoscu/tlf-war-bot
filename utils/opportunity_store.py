@@ -117,7 +117,14 @@ RECORD_SQL = """
 def record_args(owner,revision,d):
     x = d['item']
     if x['source']=='auction':
-        d=dict(d,checks=[snapshot(d)])
+        check=snapshot(d)
+        # Prospective evidence only, after all eligibility and notification decisions.
+        if check['stage']!='unknown' and check['at']<check['ends']:
+            from utils.manual_research import manual
+            prediction=manual(x,{},check['at'],False)
+            if prediction:
+                check.update(predicted=prediction['value'],fit_cutoff=prediction['cutoff'])
+        d=dict(d,checks=[check])
     return owner,x['source'],x['identity'],x['stamp'],d['evaluated'],revision,json.dumps(d)
 
 

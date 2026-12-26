@@ -19,6 +19,7 @@ from utils.bid_guidance import guidance
 from utils.manual_research import manual
 from utils.valuation import signature
 from utils.opportunity import assess, issues
+from utils.api import TornError
 
 SCRIPT = Path(__file__).resolve().parents[1]/'tools'/'market-intelligence.user.js'
 PATH = '/overlay/v1/'
@@ -109,37 +110,59 @@ async def prepare(pool,rows):
     for row in rows:
         validate(row)
     now=int(time.time())
-    requested=[r for r in rows if r['source']=='auction' and
-               (r.get('auction') or r.get('uid') or r.get('seller') or r.get('seller_id') or r.get('ends') or r.get('approx'))]
-    if not requested or active.scope(None,now)[0]:
+    requested=[]
+    for r in rows:
+        if r['source']!='auction' or not r.keys() & {'auction','uid','seller','seller_id','ends','approx'}:
+            continue
+        row=dict(r,name=clean_name(r['name']))
+        if match(row,active.candidates(row,{},now),now)[1]=='Attributes':
+            requested.append(row)
+    if not requested:
         return
     needed=set()
     async with connection(pool) as c:
         async with c.transaction(readonly=True):
             current=await db.observations(c)
-            names={clean_name(r['name']).lower() for r in requested}
+            requested=[r for r in requested if match(r,active.candidates(r,current,now),now)[1]=='Attributes']
+            if not requested:
+                return
+            names={r['name'].lower() for r in requested}
             models=await c.fetch("""
                 SELECT DISTINCT item_id,lower(name) AS name FROM (
                     SELECT name,item_id FROM auction_facts WHERE sold
                     ORDER BY ended DESC,id DESC LIMIT 25000
                 ) f WHERE lower(name)=ANY($1::text[]) AND item_id>0
             """,list(names),timeout=1)
-            for r in requested:
-                row=dict(r,name=clean_name(r['name']))
-                x,kind=match(row,current.values(),now)
-                if kind=='Identity conflict' or (kind in ('Verified','Identified') and not issues(x,now)):
-                    continue
+            for row in requested:
                 candidates={m['item_id'] for m in models if m['name']==row['name'].lower()
                             and m['item_id']==row.get('item_id',m['item_id'])}
                 if len(candidates)==1:
                     item=candidates.pop()
-                    if not active.scope(item,now)[0]:
+                    if active.attempts.get(item,0)<=now:
                         needed.add(item)
     for item in sorted(needed)[:2]:
         try:
-            await active.target(item)
-        except (ValueError,TypeError,KeyError,AttributeError,TimeoutError,RuntimeError):
+            await active.target(item,missing=True)
+        except (ValueError,TypeError,KeyError,AttributeError,TimeoutError,RuntimeError,TornError):
             continue
+
+
+def identity_reason(row,candidates,kind,ready,now):
+    """Report field groups only. Never relax matching to issue a ticket."""
+    if kind!='Attributes':
+        return kind
+    if not ready:
+        return 'index refreshing'
+    if not any(x['source']=='auction' and x['name'].casefold()==row['name'].casefold()
+               for x in candidates):
+        return 'model absent or catalogue mismatch'
+    for keys,label in [(('seller','seller_id'),'seller'),(('damage','accuracy','armour'),'stats'),
+                       (('ends','approx'),'time'),(('quality','rarity','bonuses','complete'),'traits')]:
+        if any(k in row for k in keys):
+            reduced={k:v for k,v in row.items() if k not in keys}
+            if match(reduced,candidates,now)[0]:
+                return label+' mismatch'
+    return 'no compatible record'
 
 
 async def batch(c,owner,rows,now):
@@ -158,10 +181,16 @@ async def batch(c,owner,rows,now):
     for row in rows:
         row=dict(row,name=clean_name(row['name']))
         source = row['source']
-        x,kind = match(row,active.candidates(row,items,now),now)
+        candidates=active.candidates(row,items,now)
+        x,kind = match(row,candidates,now)
         if not x or kind not in ('Verified','Identified'):
             data = await research.estimate(c,row,now) if kind!='Identity conflict' else dict(label=kind)
             stage={2:4,3:5,4:5,5:6}.get(data.get('level'),7)
+            if source=='auction':
+                ready=bool(active.scope(None,now)[0])
+                data['identity_reason']=identity_reason(row,candidates,kind,ready,now)
+                data['retry_index']=not ready and kind=='Attributes' and bool(
+                    row.keys() & {'seller','seller_id','auction','uid','ends','approx'})
             results.append(dict(data,match=kind,stage=stage))
             continue
         key = source,x['identity']
@@ -271,12 +300,21 @@ class Overlay(Devices):
                 and r.headers.getall('X-Forwarded-Proto',[])==['https'] and not r.query_string)
 
     async def handle(self,r):
+        started=time.monotonic()
+        failure='none'
         try:
             status,data=await asyncio.wait_for(self.dispatch(r),7)
         except (ValueError,TypeError,KeyError,RecursionError,web.HTTPException):
             status,data=400,{'error':'Invalid or expired selection. Refresh first.'}
-        except Exception:
+        except Exception as exc:
+            failure=type(exc).__name__
             status,data=503,{'error':'Unavailable. Check watches before retrying.'}
+        if r.match_info['op']=='assess':
+            rows=data.get('rows',[])
+            print(f"Overlay assess status={status} ms={round(1000*(time.monotonic()-started))} "
+                  f"rows={len(rows)} verified={sum(bool(x.get('id')) for x in rows)} "
+                  f"predictions={sum(bool(x.get('prediction')) for x in rows)} "
+                  f"index_age={int(time.time()-active.stamp) if active.stamp else -1} failure={failure}",flush=True)
         return web.json_response(data,status=status,headers={'Cache-Control':'private, no-store',
                                   'X-Content-Type-Options':'nosniff'})
 
@@ -302,7 +340,7 @@ class Overlay(Devices):
             self.revoke(owner,grant['device'])
             return 200,dict(saved=True)
         if op in ('pair','status'):
-            info=dict(api=1,script='0.13.0',account=str(owner)[-4:],device=grant['device'],expires=grant['expires'])
+            info=dict(api=1,script='0.13.1',account=str(owner)[-4:],device=grant['device'],expires=grant['expires'])
             if op=='pair':
                 info['token']=detail
             return 200,info

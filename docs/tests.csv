@@ -85,3 +85,4 @@ T-H68,0.12.0-rc.1,Active auction identity,Scimitar fixtures publication checks a
 T-H69,0.12.0-rc.2,Manual guidance and coverage,PostgreSQL peer selection and Chrome backend response rendering,363 passed
 T-H70,0.12.0-rc.3,Sparse sale comparison,PostgreSQL cache and Chrome panel with repeat UID and incomplete evidence checks,365 passed
 T-H71,0.13.0-rc.1,Manual predictive model,Chronology and cache separation plus confidence margins and Chrome presentation,368 passed
+T-H72,0.13.0-rc.2,Authenticated Chrome delivery,Six recreated rows over loopback with 503 recovery and PostgreSQL,372 passed

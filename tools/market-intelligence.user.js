@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Market Intelligence
 // @namespace    tornmarketintelligence.overlay
-// @version      0.13.0
+// @version      0.13.1
 // @updateURL    https://endearing-reprieve-production-5dddb4f7.up.railway.app/market-intelligence.user.js
 // @downloadURL  https://endearing-reprieve-production-5dddb4f7.up.railway.app/market-intelligence.user.js
 // @grant        GM_getValue
@@ -35,7 +35,7 @@ const onscreen=el=>{
     return b.height>0 && b.width>0 && b.bottom>0 && b.top<innerHeight && b.left<innerWidth && b.right>0 && getComputedStyle(el).visibility==='visible'
 }
 
-const version='0.13.0'
+const version='0.13.1'
 const pda=typeof PDA_httpPost==='function'
 const transport=pda?'PDA':typeof GM_xmlhttpRequest==='function'?'GM':'unsupported'
 const store=pda ? (typeof PDA_storage!=='undefined'?PDA_storage:null) :
@@ -145,7 +145,8 @@ function extract(el){
         row.bonuses=bonuses
         if(num(attr('bonus-count'))===bonuses.length)row.complete=true
     }
-    const seller=clean(text(el,'.seller a,.seller-wrap a,[class*="seller"] a')||attr('seller')||text(el,'.seller'))
+    const sellerLink=el.querySelector('.seller a,.seller-wrap a,[class*="seller"] a,a[class*="seller"],[data-seller] a')
+    const seller=clean(sellerLink?.innerText||attr('seller')||text(el,'.seller,.seller-wrap,[class*="sellerName"]'))
         .replace(/^seller\s*:\s*/i,'').replace(/\s*\[\d+\]\s*$/,'')
     if(auction && /^[\w-]{1,30}$/.test(seller))row.seller=seller
     const stamp=attr('ends')||attr('end-time')||attr('auction-end')||el.querySelector('time[datetime]')?.dateTime
@@ -154,7 +155,7 @@ function extract(el){
     const bidder=el.querySelector('.top-bidder a,.bidder a,[data-top-bidder] a')
     const me=document.querySelector('#sidebar a[href*="profiles.php"][data-own-profile],a[aria-label="My profile"][href*="profiles.php"]')
     const xid=a=>a && num(new URL(a.href,location.href).searchParams.get('XID'))
-    const sellerId=xid(el.querySelector('.seller a,.seller-wrap a,[class*="seller"] a'))||num(attr('seller-id'))
+    const sellerId=xid(sellerLink)||num(attr('seller-id'))
     if(auction && sellerId)row.seller_id=sellerId
     const remaining=text(el,'.time-left,.time-wrap,[data-remaining],[class*="timeLeft"],.time-left-wrap')
     const estimate=auction && !row.ends && approximate(el,remaining)
@@ -165,7 +166,17 @@ function extract(el){
 }
 function get(el){try{return extract(el)}catch{return null}}
 
-function request(op,body,secret=token){
+async function request(op,body,secret=token){
+    const original=session
+    try{return await transmit(op,body,secret)}
+    catch(e){
+        if(!['status','assess'].includes(op) || e.message!=='Backend unavailable')throw e
+        await new Promise(resolve=>setTimeout(resolve,900))
+        if(original!==session || !visible())throw Error('Cancelled')
+        return transmit(op,body,secret)
+    }
+}
+function transmit(op,body,secret){
     return new Promise((resolve,reject)=>{
         const url=base+'/overlay/v1/'+op
         const headers={Authorization:'Overlay '+secret,'Content-Type':'application/json'}
@@ -238,8 +249,9 @@ document.body.prepend(host)
 place()
 const bar=shell(host)
 let token='',enabled=false,busy=false,timer,session=0,cancel,expires=0,last=0,retry=0
-const records=new Map(),cache=new Map()
+const records=new Map(),cache=new Map(),rechecks=new Map()
 const errors={authentication:0,network:0,render:0}
+let failures=0
 let counts={},info=''
 const remember=(k,v)=>Promise.resolve().then(()=>store?.set(k,v)).catch(()=>{notice.textContent='Storage unavailable'})
 button(bar,'MI',()=>{progress.hidden=!progress.hidden;drawer.hidden=true;remember('compact',progress.hidden)})
@@ -263,11 +275,13 @@ function clear(){
 }
 function pause(){
     session++
+    failures=0
     cancel?.()
     clearTimeout(timer)
     timer=null
     clear()
     cache.clear()
+    rechecks.clear()
 }
 function stop(message){
     pause()
@@ -634,45 +648,57 @@ async function scan(manual=false){
         const v=get(el)
         if(v)group.push([el,v])
     }
-    counts={auctionRows:auction?total:0,marketRows:auction?0:total,eligible:group.length,
+    const next={auctionRows:auction?total:0,marketRows:auction?0:total,eligible:group.length,predictive:0,
         identities:group.filter(([,v])=>v.row.uid||v.row.auction).length,cached:0,identified:0,attributeValues:0,research:0,matched:0,valued:0,unsupported:0,ambiguous:0}
     if(!enabled || !group.length){
+        counts=next
         progress.textContent=!total?' · no visible rows':!group.length?' · '+total+' rows, missing name or conflicting IDs':' · '+total+' rows, pair to assess'
         return
     }
     if(Date.now()>=expires){await connect();return}
     const pending=new Map()
     for(const [,v] of group){
-        if(cache.get(v.key)?.until>Date.now())counts.cached++
+        if(cache.get(v.key)?.until>Date.now())next.cached++
         else if(!pending.has(v.key))pending.set(v.key,v.row)
     }
     const original=session
     busy=true
     try{
-        if(pending.size){
+        if(pending.size && (manual || failures<2)){
             const delay=Math.max(last+5500,retry)-Date.now()
             if(delay>0 && !manual){
                 clearTimeout(timer)
                 timer=setTimeout(()=>{timer=null;schedule()},delay)
-                return
+            }else{
+                progress.textContent=' · '+total+' rows · checking'
+                last=Date.now()
+                const todo=Array.from(pending).slice(0,auction?6:20)
+                const data=await request('assess',{rows:todo.map(([,row])=>row)})
+                if(original!==session || !visible())return
+                if(!Array.isArray(data.rows) || data.rows.length!==todo.length || !Number.isFinite(data.as_of) ||
+                    data.rows.some(x=>!x?.label))throw Error('Invalid backend response')
+                state.textContent='Connected'
+                failures=0
+                retry=0
+                todo.forEach(([key],i)=>{
+                    const x=data.rows[i]
+                    const tries=rechecks.get(key)||0
+                    const again=x.retry_index && tries<5
+                    if(again)rechecks.set(key,tries+1)
+                    if(!x.retry_index)rechecks.delete(key)
+                    while(rechecks.size>120)rechecks.delete(rechecks.keys().next().value)
+                    const life=Math.min(again?40:90,x.ends?x.ends-data.as_of:90,x.stamp && x.tone!=='grey'?x.stamp+(auction?1800:7200)-data.as_of:90)
+                    if(again && automatic.checked)setTimeout(()=>{
+                        if(original===session && failures<2 && cache.get(key)?.x===x)schedule()
+                    },41000)
+                    cache.set(key,{x,until:Date.now()+1000*Math.max(1,life)})
+                })
+                while(cache.size>120)cache.delete(cache.keys().next().value)
+                if(pending.size>todo.length)schedule()
             }
-            progress.textContent=' · '+total+' rows · checking'
-            last=Date.now()
-            const todo=Array.from(pending).slice(0,auction?6:20)
-            const data=await request('assess',{rows:todo.map(([,row])=>row)})
-            if(original!==session || !visible())return
-            if(!Array.isArray(data.rows) || data.rows.length!==todo.length || !Number.isFinite(data.as_of) ||
-                data.rows.some(x=>!x?.label))throw Error('Invalid backend response')
-            state.textContent='Connected'
-            retry=0
-            todo.forEach(([key],i)=>{
-                const x=data.rows[i]
-                const life=Math.min(90,x.ends?x.ends-data.as_of:90,x.stamp && x.tone!=='grey'?x.stamp+(auction?1800:7200)-data.as_of:90)
-                cache.set(key,{x,until:Date.now()+1000*Math.max(1,life)})
-            })
-            while(cache.size>120)cache.delete(cache.keys().next().value)
-            if(pending.size>todo.length)schedule()
         }
+        counts=next
+        counts.unsupported=total-group.length
         const reasons={}
         for(const [el,v] of group){
             const hit=cache.get(v.key)
@@ -684,10 +710,10 @@ async function scan(manual=false){
             if(x.fair){
                 counts.valued++
                 if(!x.id)counts.attributeValues++
-            }else if(x.range)counts.research++
+            }else if(x.prediction?.value)counts.predictive++
+            else if(x.range)counts.research++
             else{
                 counts.unsupported++
-
                 reasons[x.label]=(reasons[x.label]||0)+1
             }
             if(records.get(el)?.data.match==='Unavailable'){
@@ -701,10 +727,13 @@ async function scan(manual=false){
         counts.reasons=reasons
         counts.fields=group.map(([,v])=>({seen:Object.keys(v.row),bidder:!!v.bidder,time:!!v.remaining,
             valuedBonuses:v.row.bonuses?.filter(b=>b.value!=null).length,result:cache.get(v.key)?.x?.label,
-            match:cache.get(v.key)?.x?.match,hasSupported:cache.get(v.key)?.x?.ceiling!=null,
+            match:cache.get(v.key)?.x?.match,origin:cache.get(v.key)?.x?.origin,
+            reason:cache.get(v.key)?.x?.identity_reason,prediction:!!cache.get(v.key)?.x?.prediction,
+            hasSupported:cache.get(v.key)?.x?.ceiling!=null,
             hasManual:cache.get(v.key)?.x?.manual_max!=null||!!cache.get(v.key)?.x?.manual_range}))
-        progress.textContent=' · '+total+' rows · '+counts.matched+ ' exact · '+counts.identified+' matched · '+counts.valued+' valued ('+counts.attributeValues+' by stats) · '+counts.research+' ranges'+
-            (counts.valued||counts.research?'':' · '+(Object.keys(reasons)[0]||'rows changed'))+(errors.render?' · render error':'')
+        const waiting=total-counts.valued-counts.predictive-counts.research-counts.unsupported
+        progress.textContent=' · '+total+' rows · '+(counts.matched+counts.identified)+' verified · '+counts.valued+' standard · '+counts.predictive+' predictive · '+counts.research+' research · '+counts.unsupported+' unsupported'+
+            (waiting?' · '+waiting+(failures>=2?' need refresh':' pending'):'')+(errors.render?' · render error':'')
         if(pending.size || !list.childNodes.length || manual)apply()
     }catch(e){
         if(original===session){
@@ -714,7 +743,8 @@ async function scan(manual=false){
                 if(el.isConnected && !records.has(el) && get(el)?.key===v.key)
                     render(el,v,{label:'Backend request failed',match:'Unavailable'},Date.now()+10000)
             }
-            if(retry && automatic.checked && !manual && errors.network<3)schedule()
+            failures+=/^(Busy|Backend unavailable)/.test(e.message)?1:2
+            if(enabled && retry && automatic.checked && failures<2)schedule()
         }
     }finally{busy=false;cancel=null}
 }
@@ -729,7 +759,9 @@ new MutationObserver(changes=>{
         c.type!=='childList'))schedule()
 }).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,
     attributeFilter:['data-auction-id','data-uid','href','data-price','title','data-ends','data-accuracy','data-damage','data-armour','data-quality','data-bonus-count','data-rarity','data-current-bid','data-item-id']})
-setInterval(()=>{if(enabled && visible() && prune())progress.textContent=' · changed or expired, refresh'},5000)
+setInterval(()=>{if(enabled && visible() && prune()){
+    progress.textContent=' · changed or expired, refresh'
+}},5000)
 async function start(){
     if(!supported){state.textContent='Unsupported page';return}
     if(transport==='unsupported'){state.textContent='Unsupported browser requests';return}

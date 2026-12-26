@@ -85,7 +85,7 @@ def outcome(checks, sale, now):
     return result
 
 
-def forward_sample(groups,sales,now):
+def forward_sample(groups,sales,now,field='fair'):
     """One first retained, fresh pre-close estimate per auction, independent of price gates."""
     errors=[]
     matched=0
@@ -98,11 +98,11 @@ def forward_sample(groups,sales,now):
         if not before or any((z['uid'],z['item'])!=(sale['uid'],sale['item_id']) for z in checks):
             continue
         matched+=1
-        estimates=[z for z in before if z.get('fair') and z['stage']!='unknown'
+        estimates=[z for z in before if z.get(field) and z['stage']!='unknown'
                    and z['at']-z['stamp']<=1800 and z['at']<z['ends']]
         if estimates:
             first=min(estimates,key=lambda z:z['at'])
-            errors.append(100*(first['fair']-sale['price'])/sale['price'])
+            errors.append(100*(first[field]-sale['price'])/sale['price'])
     return matched,errors
 
 
@@ -115,6 +115,9 @@ def forward_review(groups,sales,now):
         lines.append(f"Within 20% · {sum(abs(e)<=20 for e in errors)}/{len(errors)}")
     if len(errors)<30:
         lines.append("Small sample · insufficient for tuning.")
+    _,manual_errors=forward_sample(groups,sales,now,'predicted')
+    lines.append(f"Manual model · {len(manual_errors)} prospective outcomes" +
+                 (f" · median absolute error {median(map(abs,manual_errors)):.1f}%" if manual_errors else ""))
     lines.append("Monitored auctions only. Missing outcomes excluded. No realised trading results.")
     return '\n'.join(lines)
 

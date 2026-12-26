@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.0-rc.2 · Auction delivery
+
+Recover transient assessment reads, retry publication gaps, fix valuation counters and record prospective manual outcomes.
+
 ## 0.13.0-rc.1 · Manual predictive research
 
 Add offline ranked estimates, calibrated downside limits, compact auction details and global cache warming. Preserve sales-v1.1 for automated decisions.
