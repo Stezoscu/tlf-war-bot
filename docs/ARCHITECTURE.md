@@ -1,6 +1,6 @@
 # Current architecture
 
-The active worker warms the existing manual prediction cache from complete publications. Optional history reads use a shared time budget and savepoints. Valuation, price comparison and automation are independent. See [delivery metrics](releases/v0.13.0-rc.8.md).
+Auction catalogue resolution uses the active index and indexed sold models. A conflicting name and ID need independent corroboration before watch registration. Standard and predictive coverage overlap. See [resolution and diagnostics](releases/v0.13.0-rc.9.md).
 
 Auction bid changes reuse the same visible row assessment until expiry. Price colours belong to the userscript. The global worker reports model maintenance dates and offline candidates remain separate.
 

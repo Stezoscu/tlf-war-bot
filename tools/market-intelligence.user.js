@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Market Intelligence
 // @namespace    tornmarketintelligence.overlay
-// @version      0.13.7
+// @version      0.13.8
 // @updateURL    https://endearing-reprieve-production-5dddb4f7.up.railway.app/market-intelligence.user.js
 // @downloadURL  https://endearing-reprieve-production-5dddb4f7.up.railway.app/market-intelligence.user.js
 // @grant        GM_getValue
@@ -36,7 +36,7 @@ const onscreen=el=>{
     return b.height>0 && b.width>0 && b.bottom>0 && b.top<innerHeight && b.left<innerWidth && b.right>0 && getComputedStyle(el).visibility==='visible'
 }
 
-const version='0.13.7'
+const version='0.13.8'
 const pda=typeof PDA_httpPost==='function'
 const transport=pda?'PDA':typeof GM_xmlhttpRequest==='function'?'GM':'unsupported'
 const store=pda ? (typeof PDA_storage!=='undefined'?PDA_storage:null) :
@@ -80,6 +80,8 @@ function bidAmount(el,attr,raw){
     const labeled=[...raw.matchAll(/\bcurrent bid\s*:?\s*\$?\s*([\d,]+)(?![\d.,a-z])/gi)]
     return auction && labeled.length===1?amount(labeled[0][1]):null
 }
+// Circulation is metadata. Match the entire qualifier before removing it.
+const modelName=s=>clean(s).replace(/(?:\s+|\s*\(\s*)(?:(?:(?:very )?(?:uncommon|common|rare)|in circulation)\s*[:#]?\s*[\d,]+|[\d,]+\s+in circulation)\s*\)?$/i,'').trim()
 function extract(el){
     const raw=el.innerText
     const attr=k=>el.getAttribute('data-'+k)||el.querySelector('[data-'+k+']')?.getAttribute('data-'+k)
@@ -94,9 +96,8 @@ function extract(el){
     }
     const id=auction && identity(['data-auction-id','data-auctionid'],/\bauction\s*(?:id|number|#)\s*[:#]?\s*(\d+)\b/gi)
     const uid=identity(['data-uid','data-item-uid','data-itemuid','data-equipment-uid'],/\b(?:equipment\s+|item\s+)?uid\s*[:#]?\s*(\d+)\b/gi)
-    const name=clean(attr('item-name') || text(el,'.item-name,[class*="itemName"],[data-item-name],.item-cont-wrap .title,.item-title,.name-wrap .name,.item-cont .name') ||
+    const name=modelName(attr('item-name') || text(el,'.item-name,[class*="itemName"],[data-item-name],.item-cont-wrap .title,.item-title,.name-wrap .name,.item-cont .name') ||
         el.querySelector('img[src*="/items/"][alt]')?.alt || (!auction && text(document,'[class*="selectedItem"] [class*="itemName"]')))
-        .replace(/\s*\(?\s*(?:Common|Uncommon|In circulation)\s*[:#]?\s*[\d,]+\s*\)?\s*$/i,'').trim()
     if(!name || name.length>100)return
     const price=bidAmount(el,attr,raw)
     const row={source:auction?'auction':'market',name}
@@ -193,8 +194,7 @@ function mobileAuction(el){
     const fields=q=>Array.from(el.querySelectorAll(q)).filter(visibleNode)
     const attr=k=>el.getAttribute('data-'+k)||el.querySelector('[data-'+k+']')?.getAttribute('data-'+k)
     const read=n=>clean(n?.innerText||n?.textContent)
-    const model=n=>clean(n.getAttribute('data-item-name')||read(n))
-        .replace(/\s*\(?\s*(?:(?:uncommon|common|in circulation)\s*[:#]?\s*[\d,]+|[\d,]+\s+in circulation)\s*\)?\s*$/i,'').trim()
+    const model=n=>modelName(n.getAttribute('data-item-name')||read(n))
     collect('name',()=>{
         // A title may include both the actual model and its circulation count.
         const leaves=fields('.item-name,[data-item-name],span[class*="item" i][class*="name" i],.item-cont .name,.name-wrap .name')
@@ -676,16 +676,30 @@ button(diag,'Preview row structure',()=>diagnose(true))
 button(diag,'Copy diagnostics',async()=>{
     try{await navigator.clipboard.writeText(preview.value)}catch{preview.select()}
 })
-// Local, short-lived PDA evidence. Never retain request bodies, credentials or page text.
+// Local, short-lived auction evidence. Never retain request bodies, credentials or page text.
 const recent=[]
 let lastAssessment=null,lastDetection=null,requestCode=0
 const safeWord=s=>typeof s==='string' && /^[a-z0-9][a-z0-9 .'()+&/-]{0,49}$/i.test(s) &&
     !/[a-z0-9]{14}|\d{8}|token|cookie|password|authorization|api key/i.test(s)?s:null
+function availability(x){
+    const standard=!!x?.fair,prediction=!!x?.prediction?.value
+    const hasSupported=!!x?.id && x.ceiling>0
+    const hasManual=(!x?.id && x?.ceiling>0) || x?.manual_max>0 || x?.prediction?.maximum>0 || x?.manual_range?.[0]>0
+    const personal=!!x?.personal_match && x.personal_max>0
+    return {standard,prediction,valued:standard||prediction,hasSupported,hasManual,personal,
+        maximum:hasSupported||hasManual||personal,resaleEligible:!!x?.resale}
+}
+function catalogueFields(r,x){
+    return {model:safeWord(r.name),catalogue:r.item_id||null,resolution:x?.catalogue_status,
+        resolvedModel:safeWord(x?.name),resolvedId:x?.item_id||null,
+        candidates:x?.catalogue_candidates?.slice(0,4).map(c=>({model:safeWord(c.name),catalogue:c.item_id})),
+        reason:x?.identity_reason}
+}
 function traceRow(el,v,x,code,duration,why){
-    if(!pda || !auction)return
+    if(!auction)return
     const r=v?.row||{}
     const verified=!!x?.id && ['Verified','Identified'].includes(x.match)
-    const pred=!!x?.prediction, standard=!!x?.fair
+    const {prediction:pred,standard,maximum,resaleEligible,hasManual,hasSupported}=availability(x)
     const identified=r.auction||r.uid||((r.seller||r.seller_id) && (r.armour||r.damage && r.accuracy))
     const result=why || (verified && (pred||standard)?'successful assessment':
         x?.match==='Ambiguous'||x?.label==='Ambiguous'?'ambiguous matches':
@@ -699,17 +713,17 @@ function traceRow(el,v,x,code,duration,why){
             .filter(k=>n.hasAttribute(k)),...['item','name','title','bid','stat','time','seller','damage','accuracy','bonus']
             .filter(k=>String(n.className).toLowerCase().includes(k))].join('.')
     })
-    const entry={at:new Date().toISOString(),model:safeWord(r.name),catalogue:r.item_id||null,
+    const entry={at:new Date().toISOString(),...catalogueFields(r,x),
         seller:!!r.seller,sellerId:!!r.seller_id,auctionId:!!r.auction,uid:!!r.uid,
         damage:r.damage??null,accuracy:r.accuracy??null,armour:r.armour??null,quality:r.quality??null,
         bid:r.price??null,remainingSeconds:(r.ends||r.approx)?Math.round((r.ends||r.approx)-Date.now()/1000):null,
         rarity:r.rarity,bonuses:r.bonuses?.map(b=>[safeWord(b.title),b.value]),http:code,ms:duration,
-        result,match:x?.match,reason:x?.identity_reason,origin:x?.origin,verified,standard,predictive:pred,
-        supported:verified && x.ceiling!=null,manual:x?.manual_max!=null||x?.prediction?.maximum!=null||!!x?.manual_range,
+        result,match:x?.match,origin:x?.origin,verified,standard,predictive:pred,
+        supported:hasSupported,manual:hasManual,maximum,resaleEligible,
         watch:!!x?.ticket,researchOnly:!standard&&!pred&&!!(x?.range||x?.research?.examples?.length),shape,
         fields:v?.evidence,issues:v?.issues,
         identity:identified?'identity evidence':'insufficient identity evidence',
-        hintError:mobileState.get(el)?.hintError,detail:!verified || !r.price?mobileDetail(el,r):undefined}
+        hintError:mobileState.get(el)?.hintError,detail:pda && (!verified || !r.price)?mobileDetail(el,r):undefined}
     if(code!=null)lastAssessment=entry.at
     recent.unshift(entry)
     recent.length=Math.min(recent.length,12)
@@ -718,7 +732,7 @@ function recentText(){
     return JSON.stringify({version,transport,storage,page:'auction',status:state.textContent,
         auto:automatic.checked,lastAssessment,lastDetection,...errors,recent},null,1)
 }
-if(pda && auction){
+if(auction){
     const panel=add(bar,'div')
     panel.hidden=true
     panel.style.cssText='position:fixed;inset:12% 4% auto;max-height:72vh;overflow:auto;padding:10px;background:#132434;z-index:2147483647'
@@ -734,8 +748,7 @@ if(pda && auction){
     button(panel,'Close',()=>{panel.hidden=true;output.value=''})
     const show=()=>{output.value=recentText();panel.hidden=false;note.textContent=''}
     button(diag,'Preview recent diagnostics',show)
-    const shortcut=button(bar,'MI · Recent',show)
-    shortcut.style.cssText='position:fixed;right:6px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:2147483646;font-size:11px;opacity:.85'
+    if(pda)button(bar,'MI · Recent',show).style.cssText='position:fixed;right:6px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:2147483646;font-size:11px;opacity:.85'
 }
 const filters=add(drawer,'details')
 add(filters,'summary','Filter & sort assessed rows')
@@ -1105,9 +1118,9 @@ async function scan(manual=false){
         if(v)group.push([el,v])
         if(pda && auction)mobileFeedback(el,v)
     }
-    if(pda && auction)lastDetection={at:new Date().toISOString(),rows:total,extracted:group.length,
+    if(auction)lastDetection={at:new Date().toISOString(),rows:total,extracted:group.length,
         status:total?'rows detected':'no rows detected'}
-    const next={auctionRows:auction?total:0,marketRows:auction?0:total,eligible:group.length,predictive:0,
+    const next={auctionRows:auction?total:0,marketRows:auction?0:total,eligible:group.length,standard:0,predictive:0,predictiveOnly:0,maximum:0,resaleEligible:0,
         identities:group.filter(([,v])=>v.row.uid||v.row.auction).length,cached:0,identified:0,attributeValues:0,research:0,matched:0,valued:0,unsupported:0,ambiguous:0}
     if(!enabled || !group.length){
         counts=next
@@ -1145,7 +1158,7 @@ async function scan(manual=false){
                 retry=0
                 todo.forEach(([key],i)=>{
                     const x={...data.rows[i],checkedPrice:todo[i][1].price}
-                    if(pda && auction){
+                    if(auction){
                         const [node,entry]=group.find(([,v])=>v.key===key)
                         traceRow(node,entry,x,requestCode,Date.now()-started)
                     }
@@ -1185,10 +1198,16 @@ async function scan(manual=false){
             if(x.match==='Verified')counts.matched++
             if(x.match==='Identified')counts.identified++
             if(x.match==='Ambiguous' || x.label==='Ambiguous')counts.ambiguous++
-            if(x.fair){
+            const flags=availability(x)
+            if(flags.standard)counts.standard++
+            if(flags.prediction)counts.predictive++
+            if(flags.prediction && !flags.standard)counts.predictiveOnly++
+            if(flags.maximum)counts.maximum++
+            if(flags.resaleEligible)counts.resaleEligible++
+            if(flags.valued){
                 counts.valued++
                 if(!x.id)counts.attributeValues++
-            }else if(x.prediction?.value)counts.predictive++
+            }
             else if(x.range || x.research?.examples?.length)counts.research++
             else{
                 counts.unsupported++
@@ -1203,23 +1222,23 @@ async function scan(manual=false){
             }
         }
         counts.reasons=reasons
-        counts.fields=group.map(([,v])=>({seen:Object.keys(v.row),bidder:!!v.bidder,time:!!v.remaining,
-            valuedBonuses:v.row.bonuses?.filter(b=>b.value!=null).length,result:cache.get(v.key)?.x?.label,
-            match:cache.get(v.key)?.x?.match,origin:cache.get(v.key)?.x?.origin,
-            reason:cache.get(v.key)?.x?.identity_reason,prediction:!!cache.get(v.key)?.x?.prediction,
-            hasSupported:cache.get(v.key)?.x?.ceiling!=null,
-            hasManual:cache.get(v.key)?.x?.manual_max!=null||!!cache.get(v.key)?.x?.manual_range}))
-        const waiting=total-counts.valued-counts.predictive-counts.research-counts.unsupported
-        progress.textContent=' · '+total+' rows · '+(counts.matched+counts.identified)+' verified · '+counts.valued+' standard · '+counts.predictive+' predictive · '+counts.research+' research · '+counts.unsupported+' unsupported'+
+        counts.fields=group.map(([,v])=>{
+            const x=cache.get(v.key)?.x
+            return {seen:Object.keys(v.row),bidder:!!v.bidder,time:!!v.remaining,
+                valuedBonuses:v.row.bonuses?.filter(b=>b.value!=null).length,result:x?.label,
+                match:x?.match,origin:x?.origin,...catalogueFields(v.row,x),...availability(x)}
+        })
+        const waiting=total-counts.valued-counts.research-counts.unsupported
+        progress.textContent=' · '+total+' rows · '+(counts.matched+counts.identified)+' verified · '+counts.valued+' valued · '+counts.standard+' standard · '+counts.predictive+' predictive · '+counts.maximum+' limits · '+counts.research+' research · '+counts.unsupported+' unsupported'+
             (waiting?' · '+waiting+(failures>=2?' need refresh':' pending'):'')+(errors.render?' · render error':'')
         if(pending.size || !list.childNodes.length || manual)apply()
     }catch(e){
         if(original===session){
-            if(pda && auction && e.message!=='Cancelled'){
+            if(auction && e.message!=='Cancelled'){
                 for(const [el,v] of group)if(sent.some(([key])=>key===v.key)){
                     traceRow(el,v,null,requestCode,Date.now()-started,requestCode===401?'authentication failure':'backend unavailable')
                     const prior=records.get(el)
-                    if(prior?.key===v.key && prior.data.id && prior.until>Date.now() && prior.data.ends>Date.now()/1000)
+                    if(pda && prior?.key===v.key && prior.data.id && prior.until>Date.now() && prior.data.ends>Date.now()/1000)
                         prior.warning.textContent='Update failed · earlier assessment'
                 }
             }

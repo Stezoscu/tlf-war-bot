@@ -1,6 +1,6 @@
 # Project state · 27 December 2026
 
-27 December 2026 · [MI 0.13.7](releases/v0.13.0-rc.8.md) measured 626 predictions and 646 individual values among 651 ranked auctions. Paired sample and reconstructed browsers delivered 63/66 values. Physical acceptance remains open.
+27 December 2026 · [MI 0.13.8](releases/v0.13.0-rc.9.md) corrects Very Common name truncation and overlapping method counts. The previous 646/651 backend result is a population snapshot. Physical desktop and PDA coverage remains to be measured.
 
 0.13.0-rc.3 · [Bid colours and model comparison](releases/v0.13.0-rc.3.md) passed 374 tests. Incumbent retained. Signed-in desktop and PDA acceptance pending.
 

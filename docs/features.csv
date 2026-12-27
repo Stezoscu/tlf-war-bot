@@ -58,3 +58,4 @@ PDA nested auction rows,0.13.0-rc.5,Leaf models and class-labelled stats with bo
 PDA auction role extraction,0.13.0-rc.6,Separate seller and bidder roles and collect all fields before validation
 PDA price parity,0.13.0-rc.7,Responsive current-bid reading with shared price classification and comparison reasons
 Valuation coverage and fallback,0.13.0-rc.8,Separate delivery and maximums with bounded history and index recovery
+Auction catalogue resolution,0.13.0-rc.9,Circulation cleanup and corroborated conflicts with independent valuation and limit counts

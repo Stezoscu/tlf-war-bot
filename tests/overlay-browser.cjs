@@ -93,6 +93,71 @@ async function priceParity(browser,mobile){
  await p.close()
 }
 
+async function catalogueParity(browser,mobile){
+ const p=await browser.newPage({viewport:{width:mobile?390:1440,height:1600},isMobile:mobile,hasTouch:mobile})
+ const rows=[
+    ['Luger',489,44.61,56.29,106300001,737921],
+    ['Fiveseven',18,61.28,57.19,70315552,631742],
+    ['P90',25,54.84,55.62,245000001,12345],
+    ['Kodachi',237,75.69,66.95,2000000001,12345],
+    ['Skorpion',485,47.16,59.45,222222793,12345],
+    ['Thompson',487,46.98,46.8,105000001,12345]]
+ const html=rows.map(([name,id,d,a,price,count],i)=>
+    `<li><img src="/images/items/${id}/large.png"><span class="item-name">${name}\n(Very Common ${count})</span>
+    <span><i class="item damage bonus"></i><span>${d}</span></span>
+    <span><i class="item accuracy bonus"></i><span>${a}</span></span>
+    ${i===1?'<i class="bonus" title="Specialist 35%"></i>':''}
+    <div class="seller-wrap"><div class="name"><a href="/profiles.php?XID=9123456">Test_Seller</a></div></div>
+    <div class="c-bid-wrap">$${price.toLocaleString('en-US')}</div><div class="time-left">45m 58s</div></li>`).join('')
+ await p.route('**/*',r=>r.request().resourceType()==='document'?r.fulfill({contentType:'text/html',body:'<meta name="viewport" content="width=device-width"><ul class="items-list">'+html+'</ul>'}):r.abort())
+ await p.goto('https://www.torn.com/amarket.php')
+ await p.evaluate(({mobile,version})=>{
+    const get=k=>k==='mi-device'?'x'.repeat(43):undefined
+    function reply(data){
+        const {rows}=JSON.parse(data),now=Math.floor(Date.now()/1000)
+        if(rows)window.sent=rows
+        return {status:200,responseText:JSON.stringify(rows?{as_of:now,rows:rows.map((r,i)=>i<4?{
+            label:'Fair',id:i+1,name:r.name,item_id:r.item_id,match:'Identified',catalogue_status:'matched',
+            price_verified:true,manual_max:i===0?100000000:null,fair:i<2?140000000:null,
+            prediction:{value:125000000,error:24,cutoff:now-1000,maximum:i===2?80000000:null},
+            bonuses:r.bonuses||[],ticket:'test'}:{label:'Model unresolved',match:'Attributes',
+            identity_reason:'catalogue conflict',catalogue_status:'catalogue conflict',
+            catalogue_candidates:[{name:'P90',item_id:25}]})}:
+            {api:1,script:version,account:'7890',device:'123456abcdef',expires:now+500})}
+    }
+    if(mobile){
+        window.PDA_storage={get,set:()=>{},delete:()=>{}}
+        window.PDA_httpPost=async(u,h,data)=>reply(data)
+    }else{
+        window.GM_getValue=get
+        window.GM_setValue=window.GM_deleteValue=()=>{}
+        window.GM_xmlhttpRequest=o=>o.onload(reply(o.data))
+    }
+ },{mobile,version:code.match(/const version='([^']+)'/)[1]})
+ await p.addScriptTag({content:code})
+ await p.getByText(/4 verified .*4 valued .*2 standard .*4 predictive .*2 limits/).waitFor({timeout:5000})
+ const sent=await p.evaluate(()=>window.sent)
+ for(const [i,[name,item_id,damage,accuracy,price]] of rows.entries()){
+    const v=sent[i]
+    assert.deepEqual([v.name,v.item_id,v.damage,v.accuracy,v.price],[name,item_id,damage,accuracy,price])
+ }
+ assert(!sent[0].bonuses)
+ assert.deepEqual(sent[1].bonuses,[{title:'Specialist',value:35}])
+ assert.equal(await p.getByText('Watch auction',{exact:true}).count(),4)
+ assert.equal(await p.locator('.tmi-panel summary').filter({hasText:/Fair |Manual estimate /}).count(),4)
+ await p.getByRole('button',{name:'Settings',exact:true}).click()
+ await p.getByText('Diagnostics',{exact:true}).click()
+ const info=JSON.parse(await p.locator('textarea:visible').inputValue())
+ assert.deepEqual([info.valued,info.standard,info.predictive,info.predictiveOnly,info.maximum],[4,2,4,2,2])
+ await p.getByRole('button',{name:'Preview recent diagnostics'}).click()
+ const raw=await p.locator('textarea:visible').last().inputValue()
+ assert(!/Test_Seller|9123456|737921|631742|xxxxxxxx|ticket/.test(raw))
+ const recent=JSON.parse(raw).recent
+ assert(recent.some(x=>x.model==='Thompson' && x.catalogue===487 && x.candidates[0].catalogue===25))
+ assert(recent.some(x=>x.model==='Fiveseven' && x.predictive && x.standard && !x.maximum))
+ await p.close()
+}
+
 async function main(){
  const browser=await chromium.launch({channel:'chrome',headless:true})
  try{
@@ -124,7 +189,7 @@ async function main(){
         if(body.rows)calls.push(body)
         if(body.action)window.action=body.action
         return {status:200,responseText:JSON.stringify(body.rows?{as_of:x.stamp,rows:body.rows.map(r=>r.uid?x:panels && mobile?panels[1]:{label:'Insufficient attributes',match:'Attributes'})}:
-            {saved:true,token:'y'.repeat(43),api:1,script:'0.13.7',account:'7890',device:'123456abcdef',expires:x.stamp+1800})}
+            {saved:true,token:'y'.repeat(43),api:1,script:'0.13.8',account:'7890',device:'123456abcdef',expires:x.stamp+1800})}
      }
      if(mobile){
         window.PDA_storage=store
@@ -206,7 +271,9 @@ async function main(){
    await click('Settings')
    await p.getByText('Diagnostics',{exact:true}).click()
    await click('Preview row structure')
-   assert(!/987654|Axe|7890|zzzzz|yyyyy/.test(await p.locator('textarea:visible').inputValue()))
+   const diagnostic=await p.locator('textarea:visible').inputValue()
+   assert(!/987654|7890|zzzzz|yyyyy/.test(diagnostic))
+   if(auction)assert(JSON.parse(diagnostic).fields.some(x=>x.model==='Axe'))
    await p.getByText('Diagnostics',{exact:true}).click()
    await p.evaluate(()=>window.fail=true)
    await click('Test connection')
@@ -237,7 +304,7 @@ async function main(){
        if(body.rows)window.rows=body.rows
        o.onload({status:200,responseText:JSON.stringify(body.rows?{as_of:1,rows:body.rows.map(()=>({
            match:'Attributes',basis:'Model only',label:'Indicative research',range:[20000000,30000000],count:10}))}:
-           {api:1,script:'0.13.7',account:'7890',device:'123456abcdef',expires:Date.now()/1000+500})})
+           {api:1,script:'0.13.8',account:'7890',device:'123456abcdef',expires:Date.now()/1000+500})})
      }
      window.GM_getValue=k=>k==='mi-device'?'x'.repeat(43):undefined
      window.GM_setValue=window.GM_deleteValue=()=>{}
@@ -291,7 +358,7 @@ async function main(){
             return {label:'Worth researching',id:auction,match:'Verified',
                 price_verified:true,stamp:now-(v.stale?1900:900),...v}
         })}:
-        {api:1,script:'0.13.7',account:'7890',device:'123456abcdef',expires:now+500})})
+        {api:1,script:'0.13.8',account:'7890',device:'123456abcdef',expires:now+500})})
   },input)
   await demo.addScriptTag({content:code})
   const titles=demo.locator('.tmi-panel summary').filter({hasText:'Details'})
@@ -314,7 +381,7 @@ async function main(){
   await threshold.blur()
   assert.match(await titles.first().textContent(),/Approaching maximum/)
   await demo.close()
-  for(const mobile of [false,true])await priceParity(browser,mobile)
+  for(const mobile of [false,true]){await priceParity(browser,mobile);await catalogueParity(browser,mobile)}
  } finally{await browser.close()}
 }
 main().catch(e=>{console.error(e);process.exitCode=1})

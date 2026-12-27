@@ -31,7 +31,7 @@ async function run(){
             window.GM_xmlhttpRequest=o=>window.sendLocal(o.url.split('/').pop(),o.data,o.headers.Authorization).then(o.onload)
         },process.env.MI_TEST_DEVICE)
         await page.addScriptTag({content:code})
-        await page.getByText(/6 rows .*6 verified .*0 standard .*6 predictive .*0 research .*0 unsupported/).waitFor({timeout:10000})
+        await page.getByText(/6 rows .*6 verified .*6 valued .*0 standard .*6 predictive .*0 research .*0 unsupported/).waitFor({timeout:10000})
         assert.equal(await page.getByText('Watch auction',{exact:true}).count(),6)
         assert.equal(await page.locator("summary").filter({hasText:/Manual estimate .*Details/}).count(),6)
         assert.equal(calls,2)

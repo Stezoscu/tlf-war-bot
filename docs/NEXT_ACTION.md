@@ -1,6 +1,6 @@
 # Next action
 
-27 December · Check MI 0.13.7 on desktop and Torn PDA during warm-up and with a fresh index. Compare delivered valuation counts and manual limits separately. Preserve silent monitoring.
+27 December · Compare [MI 0.13.8](releases/v0.13.0-rc.9.md) Recent diagnostics on signed-in desktop and physical PDA. Check circulation labels, conflicting candidates, individual values and limits. Keep opportunity notifications silent.
 
 Confirm live bid changes and personal limits on desktop and PDA. Preserve the 29 December silent review. Prepare a separate candidate on 25 January 2027 and compare on 9 February before expiry on 24 February.
 

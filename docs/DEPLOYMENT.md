@@ -1,6 +1,6 @@
 # Release operations
 
-0.13.0-rc.8 · Update both userscript copies from the existing URL. Verify Manual ranked and Overlay assess counters with a fresh index. No settings or schema change. [Coverage and rollout](releases/v0.13.0-rc.8.md).
+0.13.0-rc.9 · Update desktop and PDA to 0.13.8 from the existing URL. Check Recent diagnostics for clean model names and compare verified rows, values and limits independently. No schema, model or settings change. [Release notes](releases/v0.13.0-rc.9.md).
 
 0.13.0-rc.3 · Install 0.13.2 in place. Verify threshold boundaries, watch controls and refresh status. [Model maintenance](releases/v0.13.0-rc.3.md) stays offline. No schema or variable changes.
 

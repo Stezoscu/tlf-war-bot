@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.0-rc.9 · Catalogue resolution
+
+MI 0.13.8 strips complete circulation qualifiers, checks conflicting catalogue evidence and reports all predictive values independently of limits. [Verification](releases/v0.13.0-rc.9.md).
+
 ## 0.13.0-rc.8 · Valuation coverage
 
 MI 0.13.7 warms the index earlier, isolates optional history timeouts, replaces research cards on retry and reports delivery separately from maximum bids.

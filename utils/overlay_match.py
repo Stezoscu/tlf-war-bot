@@ -13,7 +13,86 @@ STATS = ('damage','accuracy','armour','quality')
 
 
 def clean_name(name):
-    return re.sub(r'\s*\(?\s*(?:uncommon|common|in circulation)\s*[:#]?\s*[\d,]+\s*\)?\s*$', '',name,flags=re.I).strip()
+    # 0.13.7 could leave an unterminated "(Very" after stripping Common and the count.
+    name=' '.join(name.split())
+    return re.sub(r'(?:\s+|\s*\(\s*)(?:(?:(?:very )?(?:uncommon|common|rare)|in circulation)\s*[:#]?\s*[\d,]+|[\d,]+\s+in circulation)\s*\)?$|\s+\(very$', '',name,flags=re.I).strip()
+
+
+def model_key(name):
+    # Punctuation variants are candidates, never sufficient identity evidence.
+    return re.sub(r"[\s.'’\u2010-\u2015-]+",'',clean_name(name).casefold())
+
+
+async def catalogue(c):
+    # One seek per known sold model via auction_by_item. Include infrequent equipment
+    # without scanning all historical sales or relying on a recent global sample.
+    return await c.fetch('''
+        WITH RECURSIVE ids(item_id) AS (
+            SELECT min(item_id) FROM auction_facts WHERE sold AND item_id>0
+            UNION ALL
+            SELECT (SELECT min(item_id) FROM auction_facts WHERE sold AND item_id>ids.item_id)
+            FROM ids WHERE item_id IS NOT NULL
+        )
+        SELECT DISTINCT item_id,m.name,m.category FROM ids CROSS JOIN LATERAL (
+            SELECT name,category FROM auction_facts
+            WHERE sold AND item_id=ids.item_id AND name IS NOT NULL
+            ORDER BY ended DESC,id DESC LIMIT 4
+        ) m
+    ''',timeout=1)
+
+
+def locate(index,row,items,now):
+    # Preserve ordinary matching, including all explicit auction and UID conflicts.
+    pool=index.candidates(row,items,now)
+    x,kind=match(row,pool,now)
+    if row['source']!='auction':
+        return x,kind,{}
+    if x or kind!='Attributes' or row.keys() & {'auction','uid'}:
+        return x,kind,dict(catalogue_status='matched' if x else kind)
+    supplied=row.get('item_id')
+    wanted=model_key(row['name'])
+    models=set(index.models)|set(index.targets)
+    models.update(v['item_id'] for v in items.values() if v['source']=='auction' and v.get('item_id'))
+    options=set()
+    for item in models:
+        for v in index.scope(item,now)[1].values():
+            if v.get('name') and (item==supplied or model_key(v['name'])==wanted):
+                options.add((item,v['name']))
+    for v in items.values():
+        if (v['source']=='auction' and v.get('item_id') and v.get('name') and
+                (v['item_id']==supplied or model_key(v['name'])==wanted)):
+            options.add((v['item_id'],v['name']))
+    info=dict(catalogue_candidates=[dict(item_id=i,name=n) for i,n in sorted(options)[:4]])
+    if not options:
+        return None,kind,dict(info,catalogue_status='absent from active observations')
+    aligned={(i,n) for i,n in options if model_key(n)==wanted and supplied in (i,None)}
+    if len(aligned)==1:
+        item,name=next(iter(aligned))
+        canonical=dict(row,item_id=item,name=name)
+        x,kind=match(canonical,index.candidates(canonical,items,now),now)
+        return x,kind,dict(info,catalogue_status='normalised' if name!=row['name'] else 'model matched')
+    # Disagreement: consider both sides, including possible ambiguous counterparts.
+    # Require independent seller, combat stats and either bonus or end evidence.
+    info['catalogue_status']='catalogue conflict'
+    if not supplied or not any(model_key(n)==wanted for _,n in options) or not row.keys() & {'seller','seller_id'} or not (
+            ('damage' in row and 'accuracy' in row) or ('armour' in row and 'quality' in row)):
+        return None,kind,info
+    if not (signature(row) or row.get('ends') or row.get('approx')):
+        return None,kind,info
+    hits=[]
+    for item,name in options:
+        canonical=dict(row,item_id=item,name=name)
+        candidates=[v for v in index.candidates(canonical,items,now) if v.get('item_id')==item]
+        found,status=match(canonical,candidates,now)
+        if status=='Ambiguous':
+            return None,status,dict(info,catalogue_status='ambiguous')
+        if found:
+            hits.append((found,status))
+    if len(hits)>1:
+        return None,'Ambiguous',dict(info,catalogue_status='ambiguous')
+    if hits and hits[0][1]=='Identified':
+        return hits[0][0],'Identified',dict(info,catalogue_status='corroborated correction')
+    return None,kind,info
 
 
 def validate(row):
@@ -140,14 +219,10 @@ class Research:
 
     async def resolve(self,c,row):
         if self.models is None:
-            self.models=await c.fetch("""
-                SELECT DISTINCT lower(name) AS name,item_id,category FROM (
-                    SELECT name,item_id,category FROM auction_facts WHERE sold
-                    ORDER BY ended DESC,id DESC LIMIT 25000
-                ) f WHERE item_id IS NOT NULL AND name IS NOT NULL
-            """)
+            self.models=await catalogue(c)
+        key=model_key(row['name'])
         return {(m['item_id'],category(m['category'])) for m in self.models
-                if m['name']==row['name'].lower().strip() and row.get('item_id',m['item_id'])==m['item_id']}
+                if model_key(m['name'])==key and row.get('item_id',m['item_id'])==m['item_id']}
 
     async def assess(self,c,row,now,models,range_only):
         if len(models)!=1:

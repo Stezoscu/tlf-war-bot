@@ -8,8 +8,8 @@ const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll
 function listing([v]){
  const stats=['damage','accuracy','armour'].filter(k=>v[k]).map(k=>
     `<span><i class="item ${k} bonus"></i><span>${v[k]}</span></span>`).join('')
- const bonuses=v.bonuses.map(b=>`<i class="bonus" title="${esc(b.title)} ${b.value}%"></i>`).join('')
- return `<li data-item-id="${v.item_id}"><span class="item-name">${esc(v.name)}</span>
+ const bonuses=(v.bonuses||[]).map(b=>`<i class="bonus" title="${esc(b.title)} ${b.value}%"></i>`).join('')
+ return `<li data-item-id="${v.item_id}"><span class="item-name">${esc(v.name)}${esc(v.item_id===489?" (Very Common 737921)":v.item_id===18?" (Very Common 631742)":"")}</span>
     ${stats}${bonuses}<div class="seller-wrap"><div class="name"><a>${esc(v.seller)}</a></div>
     <div><div class="t-name"><a>Other</a></div></div></div>
     <div class="c-bid-wrap">$${v.price.toLocaleString('en-US')}</div></li>`
@@ -60,7 +60,8 @@ async function replay(browser,mobile,rows){
 async function run(){
  const browser=await chromium.launch({channel:'chrome',headless:true})
  try{
-    for(const [i,n] of [[0,12],[12,12],[24,12],[36,12],[48,18]]){
+    // Keep the first six together. The earliest auction expires before the next batch.
+    for(const [i,n] of sample.length<=12?[[0,sample.length]]:[[0,6],[6,6],[12,12],[24,12],[36,12],[48,18]]){
         const rows=sample.slice(i,i+n)
         const desktop=await replay(browser,false,rows)
         const mobile=await replay(browser,true,rows)

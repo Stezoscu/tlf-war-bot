@@ -14,7 +14,7 @@ from utils.auction_analysis import connection
 from utils.active_index import active
 from utils.market_source import seller_name
 from utils.coach_api import unique, require
-from utils.overlay_match import Research, validate, match, clean_name
+from utils.overlay_match import Research, validate, match, clean_name, catalogue, locate, model_key
 from utils.currency import convert
 from utils.bid_guidance import guidance
 from utils.manual_research import manual
@@ -128,7 +128,7 @@ async def prepare(pool,rows):
         if r['source']!='auction' or not r.keys() & {'auction','uid','seller','seller_id','ends','approx'}:
             continue
         row=dict(r,name=clean_name(r['name']))
-        if match(row,active.candidates(row,{},now),now)[1]=='Attributes':
+        if locate(active,row,{},now)[1]=='Attributes':
             requested.append(row)
     if not requested:
         return
@@ -136,18 +136,13 @@ async def prepare(pool,rows):
     async with connection(pool) as c:
         async with c.transaction(readonly=True):
             current=await db.observations(c)
-            requested=[r for r in requested if match(r,active.candidates(r,current,now),now)[1]=='Attributes']
+            requested=[r for r in requested if locate(active,r,current,now)[1]=='Attributes']
             if not requested:
                 return
-            names={r['name'].lower() for r in requested}
-            models=await c.fetch("""
-                SELECT DISTINCT item_id,lower(name) AS name FROM (
-                    SELECT name,item_id FROM auction_facts WHERE sold
-                    ORDER BY ended DESC,id DESC LIMIT 25000
-                ) f WHERE lower(name)=ANY($1::text[]) AND item_id>0
-            """,list(names),timeout=1)
+            models=await catalogue(c)
             for row in requested:
-                candidates={m['item_id'] for m in models if m['name']==row['name'].lower()
+                key=model_key(row['name'])
+                candidates={m['item_id'] for m in models if model_key(m['name'])==key
                             and m['item_id']==row.get('item_id',m['item_id'])}
                 if len(candidates)==1:
                     item=candidates.pop()
@@ -230,8 +225,7 @@ async def batch(c,owner,rows,now):
     for row in rows:
         row=dict(row,name=clean_name(row['name']))
         source = row['source']
-        candidates=active.candidates(row,items,now)
-        x,kind = match(row,candidates,now)
+        x,kind,info=locate(active,row,items,now)
         if not x or kind not in ('Verified','Identified'):
             if kind=='Identity conflict':
                 data=dict(label=kind)
@@ -248,7 +242,12 @@ async def batch(c,owner,rows,now):
                 elif data.get('prediction'):
                     stage=4
                 ready=bool(active.scope(None,now)[0])
-                data['identity_reason']=identity_reason(row,candidates,kind,ready,now)
+                if data.get('item_id') and info.get('catalogue_status')=='absent from active observations':
+                    info['catalogue_status']='historical model only'
+                data.update(info)
+                data['identity_reason']=identity_reason(row,active.candidates(row,items,now),kind,ready,now)
+                if info.get('catalogue_status') in ('catalogue conflict','ambiguous'):
+                    data['identity_reason']=info['catalogue_status']
                 data['retry_index']=not ready and kind=='Attributes' and bool(
                     row.keys() & {'seller','seller_id','auction','uid','ends','approx'})
             results.append(dict(data,source=source,match=kind,stage=stage))
@@ -264,6 +263,7 @@ async def batch(c,owner,rows,now):
                 extra[key] = dict(evidence=value) if value else None
             decision = extra.get(key)
         result = panel(x,row,decision,settings,now)
+        result.update(info)
         if source=='auction':
             if key in extra and not decision:
                 result['temporary']=True
@@ -346,7 +346,7 @@ async def change(c,owner,body,now):
             require(type(body[k]) is bool)
             fields[k]='yes' if body[k] else 'no'
         items=await db.observations(c)
-        current,kind=match(row,active.candidates(row,items,now),now)
+        current,kind,_=locate(active,row,items,now)
         require(kind in ('Verified','Identified'))
         require(current==x and not issues(x,now) and not await watches.completed(c,x['id']))
     else:
@@ -420,7 +420,7 @@ class Overlay(Devices):
             return 200,dict(saved=True)
         if op in ('pair','status'):
             # The signed-in 0.13.2 desktop checks this legacy field for exact equality.
-            info=dict(api=1,script='0.13.2',compatible=['0.13.2','0.13.3','0.13.4','0.13.5','0.13.6','0.13.7'],
+            info=dict(api=1,script='0.13.2',compatible=['0.13.2','0.13.3','0.13.4','0.13.5','0.13.6','0.13.7','0.13.8'],
                       account=str(owner)[-4:],device=grant['device'],expires=grant['expires'])
             if op=='pair':
                 info['token']=detail
