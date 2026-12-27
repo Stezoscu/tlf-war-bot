@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Market Intelligence
 // @namespace    tornmarketintelligence.overlay
-// @version      0.13.6
+// @version      0.13.7
 // @updateURL    https://endearing-reprieve-production-5dddb4f7.up.railway.app/market-intelligence.user.js
 // @downloadURL  https://endearing-reprieve-production-5dddb4f7.up.railway.app/market-intelligence.user.js
 // @grant        GM_getValue
@@ -36,7 +36,7 @@ const onscreen=el=>{
     return b.height>0 && b.width>0 && b.bottom>0 && b.top<innerHeight && b.left<innerWidth && b.right>0 && getComputedStyle(el).visibility==='visible'
 }
 
-const version='0.13.6'
+const version='0.13.7'
 const pda=typeof PDA_httpPost==='function'
 const transport=pda?'PDA':typeof GM_xmlhttpRequest==='function'?'GM':'unsupported'
 const store=pda ? (typeof PDA_storage!=='undefined'?PDA_storage:null) :
@@ -706,7 +706,7 @@ function traceRow(el,v,x,code,duration,why){
         rarity:r.rarity,bonuses:r.bonuses?.map(b=>[safeWord(b.title),b.value]),http:code,ms:duration,
         result,match:x?.match,reason:x?.identity_reason,origin:x?.origin,verified,standard,predictive:pred,
         supported:verified && x.ceiling!=null,manual:x?.manual_max!=null||x?.prediction?.maximum!=null||!!x?.manual_range,
-        watch:!!x?.ticket,researchOnly:!standard&&!pred&&!!x?.range,shape,
+        watch:!!x?.ticket,researchOnly:!standard&&!pred&&!!(x?.range||x?.research?.examples?.length),shape,
         fields:v?.evidence,issues:v?.issues,
         identity:identified?'identity evidence':'insufficient identity evidence',
         hintError:mobileState.get(el)?.hintError,detail:!verified || !r.price?mobileDetail(el,r):undefined}
@@ -803,7 +803,17 @@ function decision(x,price,valid,threshold){
     const lines=[]
     if(personal!=null)lines.push(['Personal max',personal])
     if(amount!=null)lines.push([label,amount])
-    return {tone,assessment,lines}
+    if(tone!=='grey')return {tone,assessment,lines}
+    const estimated=x.fair || x.prediction?.value
+    let reason
+    if(x.match==='Unavailable' || (!estimated && (x.temporary || x.retry_index)))reason='Assessment temporarily unavailable'
+    else if(!estimated && !x.id && ['Attributes','Ambiguous','Identity conflict','Observation match'].includes(x.match))
+        reason='Unable to identify auction'
+    else if(!main && estimated)reason='Estimated value available · no defensible maximum'
+    else if(!main)reason=x.research?.close?'Close sales only':x.range || x.research?.examples?.length?
+        'Historical research only':'Insufficient valuation evidence'
+    else reason='Current bid unavailable'
+    return {tone,assessment:reason,lines}
 }
 const amber=field(drawer,'Amber from (% of max)',null,80)
 amber.type='number'
@@ -875,7 +885,7 @@ function render(el,v,x,until){
     const title=add(more,'summary')
     const pred=x.prediction
     const broad=pred && !x.fair
-    const valuation=broad?'Manual estimate '+compactMoney(pred.value):x.fair?'Fair '+compactMoney(x.fair):'Research only'
+    const valuation=broad?'Manual estimate '+compactMoney(pred.value):x.fair?'Fair '+compactMoney(x.fair):!auction?'Research only':''
     const evidence=add(more,'p')
     const prices=add(more,'p')
     const returns=add(more,'p')
@@ -959,6 +969,12 @@ function render(el,v,x,until){
         ...Object.entries(x.stats).filter(([,n])=>n!=null).map(([k,n])=>k+' '+n)].filter(Boolean).join(' · '))
     if(x.peer_count)add(more,'p',x.peer_count+' exact bonus and rarity peers · lower quartile to median '+x.peer_prices.map(money).join('–'))
     if(x.manual_max!=null || x.manual_range)add(more,'p','Indicative only. Manual review required. No automatic eligibility.')
+    if(auction){
+        if(x.identity_reason)add(more,'p','Auction identification · '+x.identity_reason)
+        if(x.temporary)add(more,'p','Part of this assessment timed out. Refresh to retry.')
+        if(x.fair && !resaleLimit(x)[1])add(more,'p',x.restriction ||
+            'No positive resale limit supported by the evidence and current budget.')
+    }
     const rationale=add(more,'p',x.reasons.join(' · '))
     paint(v.row.price)
     if(auction)add(more,'p',[x.id?'Auction #'+x.id:'',(x.seller||v.seller) && 'Seller '+(x.seller||v.seller),v.bidder && 'Top bidder '+v.bidder,
@@ -1132,6 +1148,10 @@ async function scan(manual=false){
                     if(pda && auction){
                         const [node,entry]=group.find(([,v])=>v.key===key)
                         traceRow(node,entry,x,requestCode,Date.now()-started)
+                    }
+                    // A successful retry must replace the existing research-only card on both platforms.
+                    if(auction){
+                        const node=group.find(([,v])=>v.key===key)?.[0]
                         if(records.get(node)?.key===key){
                             records.get(node).host.remove()
                             records.delete(node)
@@ -1140,9 +1160,9 @@ async function scan(manual=false){
                     const tries=rechecks.get(key)||0
                     const unresolved=pda && auction && x.match==='Attributes' && x.item_id &&
                         (todo[i][1].seller || todo[i][1].seller_id || todo[i][1].auction || todo[i][1].uid)
-                    const again=(x.retry_index || unresolved) && tries<5
+                    const again=(x.retry_index || unresolved || x.temporary) && tries<5
                     if(again)rechecks.set(key,tries+1)
-                    if(!x.retry_index && !unresolved)rechecks.delete(key)
+                    if(!x.retry_index && !unresolved && !x.temporary)rechecks.delete(key)
                     while(rechecks.size>120)rechecks.delete(rechecks.keys().next().value)
                     const life=Math.min(again?40:90,x.ends?x.ends-data.as_of:90,x.stamp && x.tone!=='grey'?x.stamp+(auction?1800:7200)-data.as_of:90)
                     if(again && automatic.checked)setTimeout(()=>{
@@ -1169,7 +1189,7 @@ async function scan(manual=false){
                 counts.valued++
                 if(!x.id)counts.attributeValues++
             }else if(x.prediction?.value)counts.predictive++
-            else if(x.range)counts.research++
+            else if(x.range || x.research?.examples?.length)counts.research++
             else{
                 counts.unsupported++
                 reasons[x.label]=(reasons[x.label]||0)+1

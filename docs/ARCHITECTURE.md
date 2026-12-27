@@ -1,6 +1,6 @@
 # Current architecture
 
-PDA separates seller and bidder and collects fields independently. Visible current-bid fields take priority over the responsive row slot. The shared classifier never substitutes a cached API bid for missing row evidence.
+The active worker warms the existing manual prediction cache from complete publications. Optional history reads use a shared time budget and savepoints. Valuation, price comparison and automation are independent. See [delivery metrics](releases/v0.13.0-rc.8.md).
 
 Auction bid changes reuse the same visible row assessment until expiry. Price colours belong to the userscript. The global worker reports model maintenance dates and offline candidates remain separate.
 

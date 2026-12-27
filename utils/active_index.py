@@ -150,7 +150,8 @@ class Index:
                     self.targets.popitem(last=False)
 
     async def run(self):
-        await asyncio.sleep(65)
+        # Admission already yields to priority workloads. Start warming on boot.
+        await asyncio.sleep(5)
         while True:
             start=time.monotonic()
             try:
@@ -158,7 +159,11 @@ class Index:
                 self.publish(stamp,rows)
                 try:
                     from utils.manual_research import prepare,maintenance
-                    ranked,covered,ms = await asyncio.to_thread(prepare,rows)
+                    current=int(time.time())
+                    live={k:x for k,x in rows.items() if x['ends']>current}
+                    ranked,covered,ms = await asyncio.to_thread(prepare,live)
+                    if maintenance(current)=='expired':
+                        covered=0
                     print(f'Manual ranked={ranked} covered={covered} milliseconds={ms} '
                           f'refresh={maintenance(time.time())}',flush=True)
                 except Exception as exc:
@@ -168,7 +173,9 @@ class Index:
                 delay=max(60,stamp+1805-time.time())
             except Exception as exc:
                 print(f'Active index deferred {type(exc).__name__}',flush=True)
-                delay=75
+                # A rollover invalidates the whole walk. Restart under the same
+                # rolling quota instead of adding a long blind period on cold boot.
+                delay=16 if isinstance(exc,ValueError) and not self.scope(None,time.time())[0] else 75
             await asyncio.sleep(delay)
 
 

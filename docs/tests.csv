@@ -91,3 +91,4 @@ T-H74,0.13.0-rc.4,PDA delivery,Reconstructed Chrome native transport and disposa
 T-H75,0.13.0-rc.5,PDA pairs,Four authenticated inline matches plus catalogue fallback and partial failures,376 passed
 T-H76,0.13.0-rc.6,PDA role and field extraction,Five reconstructed rows through authenticated HTTP plus genuine conflict and bidder changes,377 passed
 T-H77,0.13.0-rc.7,PDA and desktop price parity,Five owner examples and dynamic updates with stale and conflicting price checks,377 passed
+T-H78,0.13.0-rc.8,Valuation delivery,Read-only coverage audit plus paired sample and matched desktop PDA rendering with timeout recovery,380 passed

@@ -7,6 +7,7 @@ from utils.coach_api import require
 from utils.valuation import signature, category, Policy
 from utils.opportunity import policy, resale_ceiling
 from utils.bid_guidance import guidance, peers
+from utils.manual_research import manual
 
 STATS = ('damage','accuracy','armour','quality')
 
@@ -191,6 +192,14 @@ class Research:
                     data.update(label='Worth researching',price_verified=bool(row.get('price')))
                 data['research']=await self.details(c,row,item,now)
                 return data
+            # Full visible attributes can support research during index warm-up.
+            # This cannot establish a listing, a verified bid or a watch ticket.
+            if (row['source']=='auction' and row.get('quality') and e and not e.get('conflict')
+                    and not row.keys() & {'auction','uid'}):
+                try:
+                    data['prediction']=manual(dict(row,item_id=item),self.settings,now,False)
+                except (OSError,ValueError,KeyError):
+                    data['temporary']=True
             reasons.append('Insufficient comparable evidence' if e else 'Full estimate batch limit')
         sales=[s for s in await self.history(c,item,now) if s['id']!=row.get('auction')]
         data['research']=await self.details(c,row,item,now,sales)

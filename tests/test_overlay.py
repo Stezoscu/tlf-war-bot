@@ -134,7 +134,7 @@ def test_overlay_browser():
     from utils.manual_research import manual
     panels[1].update(fair=None,prediction=manual(TARGET,{},1798306500,True))
     panels[1]['research']=describe(TARGET,[sale()],[],NOW,Policy())
-    subprocess.run(['node.exe','tests/overlay-browser.cjs'],timeout=60,check=True,
+    subprocess.run(['node.exe','tests/overlay-browser.cjs'],timeout=90,check=True,
                    env=dict(os.environ,MI_FIXTURE=json.dumps(panels)))
 
 

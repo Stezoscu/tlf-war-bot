@@ -1,6 +1,6 @@
 # Torn Market Intelligence
 
-[MI 0.13.6 responsive auction prices](docs/releases/v0.13.0-rc.7.md) restores PDA row prices for the shared bid comparison and explains unavailable comparisons in Details.
+[MI 0.13.7 valuation coverage](docs/releases/v0.13.0-rc.8.md) distinguishes valuations from bidding limits and restores delivery after index warm-up. See the [population breakdown](docs/releases/v0.13.0-rc.8-coverage.csv).
 
 [MI 0.13.2](docs/releases/v0.13.0-rc.3.md) colours current bid headroom separately for resale and personal limits. Change the amber threshold under Settings.
 

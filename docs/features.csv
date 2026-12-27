@@ -57,3 +57,4 @@ PDA auction delivery,0.13.0-rc.4,Isolated PDA adapter and recent diagnostic prev
 PDA nested auction rows,0.13.0-rc.5,Leaf models and class-labelled stats with bounded partial diagnostics
 PDA auction role extraction,0.13.0-rc.6,Separate seller and bidder roles and collect all fields before validation
 PDA price parity,0.13.0-rc.7,Responsive current-bid reading with shared price classification and comparison reasons
+Valuation coverage and fallback,0.13.0-rc.8,Separate delivery and maximums with bounded history and index recovery

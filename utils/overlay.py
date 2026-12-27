@@ -7,6 +7,7 @@ from collections import deque, OrderedDict
 from pathlib import Path
 
 from aiohttp import web
+from asyncpg import QueryCanceledError
 
 from utils import auction_watch as watches, opportunity_store as db, discovery, strategy, market_actions
 from utils.auction_analysis import connection
@@ -177,6 +178,41 @@ def identity_reason(row,candidates,kind,ready,now):
     return 'no compatible record'
 
 
+async def optional_read(c,deadline,operation):
+    # Optional history must not abort the outer read transaction on timeout.
+    remaining=deadline-time.monotonic()
+    if remaining<=0:
+        return None
+    try:
+        async with c.transaction():
+            return await asyncio.wait_for(operation(),remaining)
+    except (TimeoutError,QueryCanceledError):
+        return None
+
+
+def delivery_counts(rows):
+    totals=dict(auctions=0,matched=0,valued=0,maximum=0,research=0,unsupported=0,unresolved=0,temporary=0)
+    for row in rows:
+        if row.get('source')!='auction':
+            continue
+        totals['auctions']+=1
+        prediction=row.get('prediction') or {}
+        totals['matched']+=int(bool(row.get('id')))
+        totals['maximum']+=int(bool(row.get('ceiling') or row.get('manual_max') or
+            prediction.get('maximum') or row.get('manual_range') or row.get('personal_max')))
+        if row.get('fair') or prediction.get('value'):
+            totals['valued']+=1
+        elif row.get('temporary') or row.get('retry_index'):
+            totals['temporary']+=1
+        elif row.get('range') or (row.get('research') or {}).get('examples'):
+            totals['research']+=1
+        elif not row.get('id'):
+            totals['unresolved']+=1
+        else:
+            totals['unsupported']+=1
+    return totals
+
+
 async def batch(c,owner,rows,now):
     require(isinstance(rows,list) and 1<=len(rows)<=20)
     for row in rows:
@@ -190,28 +226,53 @@ async def batch(c,owner,rows,now):
     results = []
     research = Research(settings,active.stamp)
     extra = {}
+    deadline=time.monotonic()+3.0
     for row in rows:
         row=dict(row,name=clean_name(row['name']))
         source = row['source']
         candidates=active.candidates(row,items,now)
         x,kind = match(row,candidates,now)
         if not x or kind not in ('Verified','Identified'):
-            data = await research.estimate(c,row,now) if kind!='Identity conflict' else dict(label=kind)
+            if kind=='Identity conflict':
+                data=dict(label=kind)
+            elif source=='auction':
+                data=await optional_read(c,deadline,lambda:research.estimate(c,row,now))
+                if data is None:
+                    data=dict(label='Assessment temporarily unavailable',temporary=True)
+            else:
+                data=await research.estimate(c,row,now)
             stage={2:4,3:5,4:5,5:6}.get(data.get('level'),7)
             if source=='auction':
+                if kind!='Attributes':
+                    data.pop('prediction',None)
+                elif data.get('prediction'):
+                    stage=4
                 ready=bool(active.scope(None,now)[0])
                 data['identity_reason']=identity_reason(row,candidates,kind,ready,now)
                 data['retry_index']=not ready and kind=='Attributes' and bool(
                     row.keys() & {'seller','seller_id','auction','uid','ends','approx'})
-            results.append(dict(data,match=kind,stage=stage))
+            results.append(dict(data,source=source,match=kind,stage=stage))
             continue
         key = source,x['identity']
         decision = None if x.get('origin') else index.get(key)
         if not decision and not issues(x,now):
             if key not in extra and len(extra)<6:
-                extra[key] = dict(evidence=await active_value(c,x,now))
+                if source=='auction':
+                    value=await optional_read(c,deadline,lambda:active_value(c,x,now))
+                else:
+                    value=await active_value(c,x,now)
+                extra[key] = dict(evidence=value) if value else None
             decision = extra.get(key)
         result = panel(x,row,decision,settings,now)
+        if source=='auction':
+            if key in extra and not decision:
+                result['temporary']=True
+            # Independent of sales confidence, liquidity, watch state and any ceiling.
+            if not issues(x,now) and not (decision or {}).get('evidence',{}).get('conflict'):
+                try:
+                    result['prediction']=manual(x,settings,now,result['price_verified'])
+                except (OSError,ValueError,KeyError):
+                    result['temporary']=True
         origin=x.get('origin','database')
         result.update(match=kind,item_id=x.get('item_id'),level=1,origin=origin,
                       stage=1 if kind=='Verified' else 3 if origin=='targeted' else 2)
@@ -221,7 +282,12 @@ async def batch(c,owner,rows,now):
         if source=='auction':
             observed['auction']=x['identity']
         if not result['fair']:
-            fallback=await research.estimate(c,observed,now,range_only=True)
+            def lookup():
+                return research.estimate(c,observed,now,range_only=True)
+            fallback=await optional_read(c,deadline,lookup) if source=='auction' else await lookup()
+            if fallback is None:
+                fallback=dict(label='Historical research temporarily unavailable')
+                result['temporary']=True
             result['research']=fallback.get('research')
             meta=(decision or {}).get('evidence',{})
             if result['research'] and meta:
@@ -241,10 +307,10 @@ async def batch(c,owner,rows,now):
             if result['restriction'] and result['restriction'] not in result['reasons']:
                 result['reasons'].append(result['restriction'])
         if source=='auction':
-            if not issues(x,now) and not (decision or {}).get('evidence',{}).get('conflict'):
-                result['prediction']=manual(x,settings,now,result['price_verified'])
             if result['fair']:
-                result['research']=await research.details(c,observed,x['item_id'],now)
+                result['research']=await optional_read(c,deadline,lambda:research.details(c,observed,x['item_id'],now))
+                if result['research'] is None and observed.get('bonuses'):
+                    result['temporary']=True
             details=result.get('research')
             if details and not result['fair']:
                 result['standard_count']=(decision or {}).get('evidence',{}).get('matches')
@@ -323,10 +389,11 @@ class Overlay(Devices):
             status,data=503,{'error':'Unavailable. Check watches before retrying.'}
         if r.match_info['op']=='assess':
             rows=data.get('rows',[])
+            metrics=' '.join(f'{key}={count}' for key,count in delivery_counts(rows).items())
             print(f"Overlay assess status={status} ms={round(1000*(time.monotonic()-started))} "
                   f"rows={len(rows)} verified={sum(bool(x.get('id')) for x in rows)} "
                   f"predictions={sum(bool(x.get('prediction')) for x in rows)} "
-                  f"index_age={int(time.time()-active.stamp) if active.stamp else -1} failure={failure}",flush=True)
+                  f"index_age={int(time.time()-active.stamp) if active.stamp else -1} failure={failure} {metrics}",flush=True)
         return web.json_response(data,status=status,headers={'Cache-Control':'private, no-store',
                                   'X-Content-Type-Options':'nosniff'})
 
@@ -353,7 +420,7 @@ class Overlay(Devices):
             return 200,dict(saved=True)
         if op in ('pair','status'):
             # The signed-in 0.13.2 desktop checks this legacy field for exact equality.
-            info=dict(api=1,script='0.13.2',compatible=['0.13.2','0.13.3','0.13.4','0.13.5','0.13.6'],
+            info=dict(api=1,script='0.13.2',compatible=['0.13.2','0.13.3','0.13.4','0.13.5','0.13.6','0.13.7'],
                       account=str(owner)[-4:],device=grant['device'],expires=grant['expires'])
             if op=='pair':
                 info['token']=detail

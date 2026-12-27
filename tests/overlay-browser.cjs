@@ -49,7 +49,7 @@ async function priceParity(browser,mobile){
  const panels=p.locator('.tmi-panel')
  await panels.nth(4).waitFor({timeout:5000})
  const captured=await p.evaluate(()=>requests[0])
- const labels={red:'Above maximum',amber:'Approaching maximum',grey:'Insufficient evidence'}
+ const labels={red:'Above maximum',amber:'Approaching maximum',grey:'Current bid unavailable'}
  const colors={red:'rgb(255, 133, 133)',amber:'rgb(255, 190, 91)'}
  for(const [i,[name,title,value,price,,,confidence,tone]] of examples.entries()){
     assert.equal(captured[i].name,name)
@@ -70,16 +70,16 @@ async function priceParity(browser,mobile){
  await change('$178,239,130',/Approaching maximum .*1.00m room/)
  await change('$179,239,130',/Above maximum .*no room/)
  await change('$180,239,130',/Above maximum .*1.00m over/)
- await change('',/Insufficient evidence/)
+ await change('',/Current bid unavailable/)
  assert.match(await details(),/Current bid unavailable/)
  await change('$181,239,130',/Above maximum .*2.00m over/)
- await change('$175,252,564',/Insufficient evidence/)
+ await change('$175,252,564',/Current bid unavailable/)
  assert.match(await details(),/below the cached or last observed bid/)
  if(mobile){
     await change('$182,239,130 $182,239,130',/Above maximum .*3.00m over/)
-    await change('$182,239,130 $183,239,130',/Insufficient evidence/)
+    await change('$182,239,130 $183,239,130',/Current bid unavailable/)
     await change('$183,239,130',/Above maximum .*4.00m over/)
-    await change('$183,23,9130',/Insufficient evidence/)
+    await change('$183,23,9130',/Current bid unavailable/)
     await p.locator('li').first().evaluate(row=>{
         const live=document.createElement('span')
         live.className='current-bid'
@@ -124,7 +124,7 @@ async function main(){
         if(body.rows)calls.push(body)
         if(body.action)window.action=body.action
         return {status:200,responseText:JSON.stringify(body.rows?{as_of:x.stamp,rows:body.rows.map(r=>r.uid?x:panels && mobile?panels[1]:{label:'Insufficient attributes',match:'Attributes'})}:
-            {saved:true,token:'y'.repeat(43),api:1,script:'0.13.6',account:'7890',device:'123456abcdef',expires:x.stamp+1800})}
+            {saved:true,token:'y'.repeat(43),api:1,script:'0.13.7',account:'7890',device:'123456abcdef',expires:x.stamp+1800})}
      }
      if(mobile){
         window.PDA_storage=store
@@ -199,8 +199,8 @@ async function main(){
     await change('$99,999,999',/Approaching maximum .*1 room/,'rgb(255, 190, 91)')
     await change('$100,000,000',/Above maximum .*no room/,'rgb(255, 133, 133)')
     await change('$100,000,001',/Above maximum .*1 over/,'rgb(255, 133, 133)')
-    await change('—','Insufficient evidence','rgb(152, 166, 186)')
-    await change('$100','Insufficient evidence','rgb(152, 166, 186)')
+    await change('—','Current bid unavailable','rgb(152, 166, 186)')
+    await change('$100','Current bid unavailable','rgb(152, 166, 186)')
     assert.equal(await p.evaluate(()=>window.calls.length),1)
    }else await p.locator("summary").filter({hasText:/Fair .*Details/}).waitFor({state:'detached'})
    await click('Settings')
@@ -237,7 +237,7 @@ async function main(){
        if(body.rows)window.rows=body.rows
        o.onload({status:200,responseText:JSON.stringify(body.rows?{as_of:1,rows:body.rows.map(()=>({
            match:'Attributes',basis:'Model only',label:'Indicative research',range:[20000000,30000000],count:10}))}:
-           {api:1,script:'0.13.6',account:'7890',device:'123456abcdef',expires:Date.now()/1000+500})})
+           {api:1,script:'0.13.7',account:'7890',device:'123456abcdef',expires:Date.now()/1000+500})})
      }
      window.GM_getValue=k=>k==='mi-device'?'x'.repeat(43):undefined
      window.GM_setValue=window.GM_deleteValue=()=>{}
@@ -274,9 +274,11 @@ async function main(){
   const demo=await browser.newPage({viewport:{width:1440,height:1100}})
   const input=[{manual_max:100},{prediction:{maximum:100,value:200,error:18,cutoff:1798306447}},
     {manual_range:[100,130]},{personal_match:true,personal_max:350,ceiling:100},
-    {ceiling:200,stale:true},{}]
+     {ceiling:200,stale:true},{},
+    {prediction:{value:220,error:24,cutoff:1798306447}},
+    {id:null,match:'Attributes'},{id:null,match:'Unavailable'},{fair:220,confidence:'Low'}]
   const rows=input.map((_,i)=>'<li data-auction-id="'+(i+1)+'"><span class="item-name">Test</span>'+
-    '<span class="current-bid">$'+[79,80,100,200,50,20][i]+'</span></li>').join('')
+    '<span class="current-bid">$'+[79,80,100,200,50,20,20,20,20,20][i]+'</span></li>').join('')
   await demo.route('**/*',r=>r.fulfill({contentType:'text/html',body:'<ul class="items-list">'+rows+'</ul>'}))
   await demo.goto('https://www.torn.com/amarket.php')
   await demo.evaluate(input=>{
@@ -284,20 +286,28 @@ async function main(){
     window.GM_getValue=k=>k==='mi-device'?'x'.repeat(43):undefined
     window.GM_setValue=window.GM_deleteValue=()=>{}
     window.GM_xmlhttpRequest=o=>o.onload({status:200,responseText:JSON.stringify(JSON.parse(o.data).rows?
-        {as_of:now,rows:input.map((v,i)=>({label:'Worth researching',id:i+1,match:'Verified',
-            price_verified:true,stamp:now-(v.stale?1900:900),...v}))}:
-        {api:1,script:'0.13.6',account:'7890',device:'123456abcdef',expires:now+500})})
+        {as_of:now,rows:JSON.parse(o.data).rows.map(({auction})=>{
+            const v=input[auction-1]
+            return {label:'Worth researching',id:auction,match:'Verified',
+                price_verified:true,stamp:now-(v.stale?1900:900),...v}
+        })}:
+        {api:1,script:'0.13.7',account:'7890',device:'123456abcdef',expires:now+500})})
   },input)
   await demo.addScriptTag({content:code})
-  const titles=demo.locator('.tmi-panel summary')
-  await titles.nth(5).waitFor({timeout:5000})
+  const titles=demo.locator('.tmi-panel summary').filter({hasText:'Details'})
+  await titles.nth(9).waitFor({timeout:13000})
   const labels=await titles.allTextContents()
   assert.match(labels[0],/Good headroom .*Manual max/)
   assert.match(labels[1],/Approaching maximum .*Manual estimate/)
   assert.match(labels[2],/Above maximum .*Manual range low/)
   assert.match(labels[3],/Good headroom .*Personal max .*150 room.*Supported resale max .*100 over/)
   assert.equal(await titles.nth(3).getByText(/Supported resale max/).evaluate(n=>getComputedStyle(n).color),'rgb(255, 133, 133)')
-  assert(labels.slice(4).every(s=>s.startsWith('Insufficient evidence')))
+  assert(labels[4].startsWith('Current bid unavailable'))
+  assert(labels[5].startsWith('Insufficient valuation evidence'))
+  assert.match(labels[6],/Estimated value available .*no defensible maximum .*Manual estimate .*24%/)
+  assert.match(labels[7],/^Unable to identify auction/)
+  assert.match(labels[8],/^Assessment temporarily unavailable/)
+  assert.match(labels[9],/Estimated value available .*Fair .*Low/)
   await demo.getByRole('button',{name:'Settings'}).click()
   const threshold=demo.getByLabel('Amber from (% of max)')
   await threshold.fill('75')

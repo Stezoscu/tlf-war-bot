@@ -106,3 +106,50 @@ async def test_waiting_for_index(c,another):
         result=(await overlay.batch(c,811,[row],int(time.time())))[0]
         assert result['retry_index'] and result['identity_reason']=='index refreshing'
         assert 'ticket' not in result
+
+
+def test_delivery_metrics_separate_limits_and_valuations():
+    rows=[dict(id=1,fair=200,prediction=dict(value=230)),
+          dict(id=2,prediction=dict(value=90,maximum=60)),
+          dict(id=3,research=dict(examples=[{}])),dict(id=4),
+          dict(match='Ambiguous'),dict(retry_index=True)]
+    totals=overlay.delivery_counts([dict(r,source='auction') for r in rows]+[dict(source='market')])
+    assert totals==dict(auctions=6,matched=4,valued=2,maximum=1,research=1,
+                        unsupported=1,unresolved=1,temporary=1)
+
+
+@isolated
+async def test_timeout_keeps_cached_prediction_and_transaction(c,another):
+    from test_sparse_sales import TARGET
+    from utils.manual_research import prepare
+    await setup(c)
+    now=fitted()['cutoff']+100
+    x=dict(TARGET,id=501,identity=501,error=False,stamp=now-950,ends=now+3600)
+    index=active_index.Index()
+    index.publish(x['stamp'],{501:x})
+    assert prepare({501:x})[1]==1
+    async def timeout(*args):
+        await c.execute("SET LOCAL statement_timeout='10ms'")
+        await c.execute('SELECT pg_sleep(0.1)')
+    with patch.object(overlay,'active',index),patch.object(overlay,'active_value',timeout):
+        async with c.transaction():
+            result=(await overlay.batch(c,811,[dict(source='auction',auction=501,name='Katana')],now))[0]
+            assert result['temporary'] and result['prediction']['value'] and result['ticket']
+            assert 'maximum' not in result['prediction'] and not result['resale']
+            assert await c.fetchval('SELECT 1')==1
+
+
+@isolated
+async def test_complete_attributes_during_refresh_are_research_only(c,another):
+    from test_sparse_sales import TARGET
+    await setup(c)
+    now=fitted()['cutoff']+100
+    await c.execute("""INSERT INTO auction_facts(id,item_id,name,category,sold,ended)
+                     VALUES(801,247,'Katana','Weapon',true,$1)""",now-50)
+    row={k:TARGET[k] for k in ('item_id','name','source','damage','accuracy','quality','bonuses','rarity','complete','price')}
+    with patch.object(overlay,'active',active_index.Index()),patch.object(
+            overlay.db,'evaluate',AsyncMock(return_value=dict(fair=None))):
+        a,b=await overlay.batch(c,811,[row,dict(row,complete=False)],now)
+        assert a['prediction']['value'] and 'maximum' not in a['prediction']
+        assert not a.get('ticket') and not a.get('id') and not a.get('resale')
+        assert not b.get('prediction')
