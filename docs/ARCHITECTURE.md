@@ -1,6 +1,6 @@
 # Current architecture
 
-PDA reads the direct seller name separately from nested bidder evidence. Independent field collection precedes validation. Catalogue-only labels resolve through a single fresh indexed model. Diagnostics retain bounded local role counts and field provenance.
+PDA separates seller and bidder and collects fields independently. Visible current-bid fields take priority over the responsive row slot. The shared classifier never substitutes a cached API bid for missing row evidence.
 
 Auction bid changes reuse the same visible row assessment until expiry. Price colours belong to the userscript. The global worker reports model maintenance dates and offline candidates remain separate.
 

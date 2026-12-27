@@ -56,3 +56,4 @@ Price attractiveness,0.13.0-rc.3,Live bid headroom and separate personal limits 
 PDA auction delivery,0.13.0-rc.4,Isolated PDA adapter and recent diagnostic preview with desktop compatibility
 PDA nested auction rows,0.13.0-rc.5,Leaf models and class-labelled stats with bounded partial diagnostics
 PDA auction role extraction,0.13.0-rc.6,Separate seller and bidder roles and collect all fields before validation
+PDA price parity,0.13.0-rc.7,Responsive current-bid reading with shared price classification and comparison reasons

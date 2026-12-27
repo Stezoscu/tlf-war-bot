@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Market Intelligence
 // @namespace    tornmarketintelligence.overlay
-// @version      0.13.5
+// @version      0.13.6
 // @updateURL    https://endearing-reprieve-production-5dddb4f7.up.railway.app/market-intelligence.user.js
 // @downloadURL  https://endearing-reprieve-production-5dddb4f7.up.railway.app/market-intelligence.user.js
 // @grant        GM_getValue
@@ -36,7 +36,7 @@ const onscreen=el=>{
     return b.height>0 && b.width>0 && b.bottom>0 && b.top<innerHeight && b.left<innerWidth && b.right>0 && getComputedStyle(el).visibility==='visible'
 }
 
-const version='0.13.5'
+const version='0.13.6'
 const pda=typeof PDA_httpPost==='function'
 const transport=pda?'PDA':typeof GM_xmlhttpRequest==='function'?'GM':'unsupported'
 const store=pda ? (typeof PDA_storage!=='undefined'?PDA_storage:null) :
@@ -332,12 +332,34 @@ function mobileAuction(el){
         else if(value)row[stat]=value
     })
     collect('price',()=>{
-        const current=fields('.c-bid-wrap')
-        const prices=current.map(n=>num(read(n).replace(/^\$\s*/,'').replaceAll(',',''))).filter(Boolean)
-        const conflict=new Set(prices).size>1
-        const price=current.length?(!conflict && prices[0]):bidAmount(el,attr,el.innerText||'')
-        evidence.price={source:current.length?'.c-bid-wrap':'bid fallback',status:conflict?'conflict':
-            status(current.length||fields('.current-bid,[data-current-bid]').length,prices.length||Number(!!price))}
+        // A responsive column can have no layout box in the webview. Restrict
+        // non-rendered evidence to the current-bid slot of this on-screen row.
+        const selector='.c-bid-wrap,.current-bid,.bid-price,[data-current-bid],[class*="currentBid"],[class*="bidAmount"]'
+        const visible=fields(selector)
+        const slots=visible.length?visible:Array.from(el.querySelectorAll('.c-bid-wrap'))
+        const responsive=!visible.length && slots.length>0
+        const prices=new Set()
+        let seen=0,invalid=false
+        for(const slot of slots){
+            if(slot.closest('button,template,.bid-wrap') || slot.querySelector('input,button,form'))continue
+            const text=responsive?slot.textContent:slot.innerText
+            const content=clean(text||(!responsive && slot.getAttribute('data-current-bid'))).replace(/[\u200b-\u200f\u2060\ufeff]/g,'')
+            if(!content)continue
+            // Accept only complete amounts, optionally labelled and repeated by responsive markup.
+            const bare=content.replace(/^current bid\s*:?\s*/i,'')
+            const amounts=bare.split(/(?=\$)/)
+            for(const token of amounts){
+                if(!token)continue
+                const amount=token.trim().replace(/^\$\s*/,'')
+                const price=/^(?:\d{1,3}(?:,\d{3})+|\d+)$/.test(amount) && num(amount.replace(/,/g,''))
+                if(price){prices.add(price);seen++}
+                else invalid=true
+            }
+        }
+        const conflict=prices.size>1
+        const price=slots.length?(!invalid && !conflict && [...prices][0]):bidAmount(el,attr,el.innerText||'')
+        evidence.price={source:responsive?'responsive current bid':visible.length?'visible current bid':'bid fallback',
+            status:conflict?'conflict':status(slots.length,price?seen||1:0)}
         if(price)row.price=price
     })
     let duration
@@ -687,7 +709,7 @@ function traceRow(el,v,x,code,duration,why){
         watch:!!x?.ticket,researchOnly:!standard&&!pred&&!!x?.range,shape,
         fields:v?.evidence,issues:v?.issues,
         identity:identified?'identity evidence':'insufficient identity evidence',
-        hintError:mobileState.get(el)?.hintError,detail:!verified?mobileDetail(el,r):undefined}
+        hintError:mobileState.get(el)?.hintError,detail:!verified || !r.price?mobileDetail(el,r):undefined}
     if(code!=null)lastAssessment=entry.at
     recent.unshift(entry)
     recent.length=Math.min(recent.length,12)
@@ -791,7 +813,7 @@ const threshold=()=>Number.isInteger(+amber.value) && +amber.value>0 && +amber.v
 amber.onchange=()=>{
     amber.value=threshold()
     remember('amber',threshold())
-    for(const v of records.values())v.paint(v.row.price)
+    for(const v of records.values())v.paint(v.row.price,v.evidence)
 }
 add(drawer,'p','Colours show bid headroom only. Red starts at the maximum. Bids can rise. Personal limits take priority when set.')
 
@@ -859,7 +881,7 @@ function render(el,v,x,until){
     const returns=add(more,'p')
     const original={...x}
     let highest=Math.max(x.cached||0,x.checkedPrice||0)
-    function paint(price){
+    function paint(price,fields=v.evidence){
         const now=Date.now()/1000
         const fresh=Date.now()<until && (!x.ends || now<x.ends) &&
             (!x.stamp || (now>=x.stamp && now-x.stamp<=1800))
@@ -898,7 +920,12 @@ function render(el,v,x,until){
             x.liquidity,x.stamp?age(now-x.stamp)+' old':'',x.ends?age(x.ends-now)+' left':v.remaining,
             x.watch?'Watched':''].filter(Boolean).join(' · ')
         prices.textContent=[auction?'Bid (can rise)':'Ask',money(price),
-            auction&&!x.price_verified?'No reliable comparison':'',x.stamp?'Cached '+money(x.cached):'',
+            auction && !price?'Current bid unavailable or ambiguous':
+            auction && !fresh?'Auction observation expired or outside the freshness window':
+            auction && price<highest?'Bid below the cached or last observed bid':
+            auction && !x.price_verified?'Bid comparison unavailable':'',
+            auction && price && fields?.price?.source==='responsive current bid'?'Responsive row amount · confirm on Torn':'',
+            x.stamp?'Cached '+money(x.cached):'',
             !changed && x.packs!=null?x.packs+' DP':''].filter(Boolean).join(' · ')
         returns.textContent=changed?'Bid changed · recheck before acting.':
             'Conservative net '+money(x.net)+' · estimated profit '+money(x.profit)+' · return '+(x.roi==null?'—':x.roi.toFixed(1)+'%')
@@ -1030,9 +1057,11 @@ function prune(){
             v.host.remove()
             records.delete(el)
             changed=true
-        }else if(auction && current.row.price!==v.row.price){
+        }else if(auction && (current.row.price!==v.row.price ||
+                (pda && current.evidence?.price?.source!==v.evidence?.price?.source))){
+            if(pda)v.evidence=current.evidence
             v.row=current.row
-            v.paint(current.row.price)
+            v.paint(current.row.price,current.evidence)
             changed=true
         }
     }

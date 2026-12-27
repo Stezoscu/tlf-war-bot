@@ -1,6 +1,6 @@
 # Torn Market Intelligence
 
-[MI 0.13.5 PDA correction](docs/releases/v0.13.0-rc.6.md) separates auction sellers and bidders and records independent field diagnostics. Desktop 0.13.2 remains compatible.
+[MI 0.13.6 responsive auction prices](docs/releases/v0.13.0-rc.7.md) restores PDA row prices for the shared bid comparison and explains unavailable comparisons in Details.
 
 [MI 0.13.2](docs/releases/v0.13.0-rc.3.md) colours current bid headroom separately for resale and personal limits. Change the amber threshold under Settings.
 

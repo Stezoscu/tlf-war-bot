@@ -1,6 +1,6 @@
 # Next action
 
-27 December · Confirm MI 0.13.5 on physical Torn PDA with distinct seller and bidder, inline assessment and verified Watch control. MI · Recent retains field outcomes if a row fails.
+27 December · Check MI 0.13.6 on physical Torn PDA for live price colours and headroom. If grey with a limit, check Details and the price source in MI · Recent.
 
 Confirm live bid changes and personal limits on desktop and PDA. Preserve the 29 December silent review. Prepare a separate candidate on 25 January 2027 and compare on 9 February before expiry on 24 February.
 

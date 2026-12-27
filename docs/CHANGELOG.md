@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.0-rc.7 · Responsive bid comparison
+
+MI 0.13.6 reads responsive auction price slots, reports price limitations in Details and retains shared desktop thresholds and live updates.
+
 ## 0.13.0-rc.6 · PDA seller and bidder roles
 
 MI 0.13.5 separates player roles, reads current bids and responsive timers and preserves field outcomes on rejected rows.

@@ -2,6 +2,97 @@
 const {chromium}=require(require('node:path').join(process.env.TEMP,'coach-browser-031','node_modules/playwright-core'))
 const assert=require('node:assert/strict')
 const code=require('node:fs').readFileSync('tools/market-intelligence.user.js','utf8').replace("mode:'closed'","mode:'open'")
+// Same observed prices through both complete userscript adapters. Only the HTTP service is simulated.
+async function priceParity(browser,mobile){
+ const examples=[
+    ['Jackhammer','Warlord',17,175252564,250000001,179239130,'High','amber'],
+    ['Luger','Execute',19,106300001,140711884,100884301,'Low','red'],
+    ['Skorpion','Warlord',16,222222793,196123322,140611893,'Moderate','red'],
+    ['Metal Nunchaku','Rage',4,52000003,52000001,32874000,'Low','red'],
+    ['Thompson','Revitalize',10,105000001,170000000,121882608,'Moderate','amber']]
+ const p=await browser.newPage({viewport:{width:mobile?390:1440,height:1150},isMobile:mobile,hasTouch:mobile})
+ const html=examples.map(([name,title,value,price],i)=>
+    `<li><div class="item-cont-wrap"><span class="item-name">${name}</span>
+      <i class="bonus" title="${title} ${value}%"></i><i class="item damage bonus"></i><span>51.24</span>
+      <i class="item accuracy bonus"></i><span>60.07</span></div>
+      <div class="seller-wrap"><div class="name"><a>Seller${i}</a></div><div><div class="t-name"><a>Other</a></div></div></div>
+      <div class="bids">23</div><div class="c-bid-wrap">${i===1?'<span>Current bid:</span> ':''}<span>$${price.toLocaleString('en-US')}</span></div>
+      <div class="bid-wrap"><button>Bid</button></div><div class="time-wrap"><div class="time"><span>1h 20m</span> <span>1h 20m</span></div></div></li>`).join('')
+ await p.route('**/*',r=>r.fulfill({contentType:'text/html',body:'<meta name="viewport" content="width=device-width"><ul class="items-list">'+html+'</ul>'}))
+ await p.goto('https://www.torn.com/amarket.php')
+ if(mobile)await p.addStyleTag({content:'.c-bid-wrap,.time-wrap{display:none}'})
+ await p.evaluate(({examples,mobile,version})=>{
+    window.requests=[]
+    const store={get:k=>k==='mi-device'?'x'.repeat(43):undefined,set:()=>{},delete:()=>{}}
+    const reply=data=>{
+        const now=Math.floor(Date.now()/1000),{rows}=JSON.parse(data)
+        if(rows)requests.push(rows)
+        return {status:200,responseText:JSON.stringify(rows?{as_of:now,rows:rows.map((row,i)=>{
+            const [name,title,value,price,fair,manual_max,confidence]=examples[i]
+            const cached=i===3?39089670:price
+            return {label:'Worth researching',name,id:i+1,match:'Identified',stamp:now-1040,ends:now+4800,
+                cached,price_verified:!!row.price && row.price>=cached,bid_ready:true,fair,manual_max,confidence,
+                bonuses:[{title,value}],ticket:'fixture'}
+        })}:{api:1,script:version,account:'7890',device:'123456abcdef',expires:now+500})}
+    }
+    if(mobile){
+        window.PDA_storage=store
+        window.PDA_httpPost=async(url,headers,data)=>reply(data)
+    }else{
+        window.GM_getValue=store.get
+        window.GM_setValue=store.set
+        window.GM_deleteValue=store.delete
+        window.GM_xmlhttpRequest=o=>o.onload(reply(o.data))
+    }
+ },{examples,mobile,version:code.match(/const version='([^']+)'/)[1]})
+ await p.addScriptTag({content:code})
+ const panels=p.locator('.tmi-panel')
+ await panels.nth(4).waitFor({timeout:5000})
+ const captured=await p.evaluate(()=>requests[0])
+ const labels={red:'Above maximum',amber:'Approaching maximum',grey:'Insufficient evidence'}
+ const colors={red:'rgb(255, 133, 133)',amber:'rgb(255, 190, 91)'}
+ for(const [i,[name,title,value,price,,,confidence,tone]] of examples.entries()){
+    assert.equal(captured[i].name,name)
+    assert.equal(captured[i].price,price)
+    const summary=panels.nth(i).locator('summary').first()
+    assert((await summary.textContent()).includes(confidence))
+    const heading=summary.locator('b').first()
+    assert.equal(await heading.textContent(),labels[tone])
+    assert.equal(await heading.evaluate(n=>n.style.color),colors[tone])
+ }
+ const first=panels.first().locator('summary').first()
+ const details=()=>panels.first().locator('details').first().textContent()
+ if(mobile)assert.match(await details(),/Responsive row amount/)
+ const change=async(text,pattern)=>{
+    await p.locator('.c-bid-wrap').first().evaluate((n,value)=>n.textContent=value,text)
+    await first.filter({hasText:pattern}).waitFor({timeout:3500})
+ }
+ await change('$178,239,130',/Approaching maximum .*1.00m room/)
+ await change('$179,239,130',/Above maximum .*no room/)
+ await change('$180,239,130',/Above maximum .*1.00m over/)
+ await change('',/Insufficient evidence/)
+ assert.match(await details(),/Current bid unavailable/)
+ await change('$181,239,130',/Above maximum .*2.00m over/)
+ await change('$175,252,564',/Insufficient evidence/)
+ assert.match(await details(),/below the cached or last observed bid/)
+ if(mobile){
+    await change('$182,239,130 $182,239,130',/Above maximum .*3.00m over/)
+    await change('$182,239,130 $183,239,130',/Insufficient evidence/)
+    await change('$183,239,130',/Above maximum .*4.00m over/)
+    await change('$183,23,9130',/Insufficient evidence/)
+    await p.locator('li').first().evaluate(row=>{
+        const live=document.createElement('span')
+        live.className='current-bid'
+        live.textContent='$184,239,130'
+        row.append(live)
+    })
+    await first.filter({hasText:/Above maximum .*5.00m over/}).waitFor({timeout:3500})
+    assert.doesNotMatch(await details(),/Responsive row amount/)
+ }
+ assert.equal(await p.evaluate(()=>requests.length),1)
+ await p.close()
+}
+
 async function main(){
  const browser=await chromium.launch({channel:'chrome',headless:true})
  try{
@@ -33,7 +124,7 @@ async function main(){
         if(body.rows)calls.push(body)
         if(body.action)window.action=body.action
         return {status:200,responseText:JSON.stringify(body.rows?{as_of:x.stamp,rows:body.rows.map(r=>r.uid?x:panels && mobile?panels[1]:{label:'Insufficient attributes',match:'Attributes'})}:
-            {saved:true,token:'y'.repeat(43),api:1,script:'0.13.5',account:'7890',device:'123456abcdef',expires:x.stamp+1800})}
+            {saved:true,token:'y'.repeat(43),api:1,script:'0.13.6',account:'7890',device:'123456abcdef',expires:x.stamp+1800})}
      }
      if(mobile){
         window.PDA_storage=store
@@ -146,7 +237,7 @@ async function main(){
        if(body.rows)window.rows=body.rows
        o.onload({status:200,responseText:JSON.stringify(body.rows?{as_of:1,rows:body.rows.map(()=>({
            match:'Attributes',basis:'Model only',label:'Indicative research',range:[20000000,30000000],count:10}))}:
-           {api:1,script:'0.13.5',account:'7890',device:'123456abcdef',expires:Date.now()/1000+500})})
+           {api:1,script:'0.13.6',account:'7890',device:'123456abcdef',expires:Date.now()/1000+500})})
      }
      window.GM_getValue=k=>k==='mi-device'?'x'.repeat(43):undefined
      window.GM_setValue=window.GM_deleteValue=()=>{}
@@ -195,7 +286,7 @@ async function main(){
     window.GM_xmlhttpRequest=o=>o.onload({status:200,responseText:JSON.stringify(JSON.parse(o.data).rows?
         {as_of:now,rows:input.map((v,i)=>({label:'Worth researching',id:i+1,match:'Verified',
             price_verified:true,stamp:now-(v.stale?1900:900),...v}))}:
-        {api:1,script:'0.13.5',account:'7890',device:'123456abcdef',expires:now+500})})
+        {api:1,script:'0.13.6',account:'7890',device:'123456abcdef',expires:now+500})})
   },input)
   await demo.addScriptTag({content:code})
   const titles=demo.locator('.tmi-panel summary')
@@ -213,6 +304,7 @@ async function main(){
   await threshold.blur()
   assert.match(await titles.first().textContent(),/Approaching maximum/)
   await demo.close()
+  for(const mobile of [false,true])await priceParity(browser,mobile)
  } finally{await browser.close()}
 }
 main().catch(e=>{console.error(e);process.exitCode=1})
