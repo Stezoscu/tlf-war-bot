@@ -33,7 +33,7 @@ async function main(){
         if(body.rows)calls.push(body)
         if(body.action)window.action=body.action
         return {status:200,responseText:JSON.stringify(body.rows?{as_of:x.stamp,rows:body.rows.map(r=>r.uid?x:panels && mobile?panels[1]:{label:'Insufficient attributes',match:'Attributes'})}:
-            {saved:true,token:'y'.repeat(43),api:1,script:'0.13.2',account:'7890',device:'123456abcdef',expires:x.stamp+1800})}
+            {saved:true,token:'y'.repeat(43),api:1,script:'0.13.3',account:'7890',device:'123456abcdef',expires:x.stamp+1800})}
      }
      if(mobile){
         window.PDA_storage=store
@@ -65,7 +65,7 @@ async function main(){
    assert.equal(await p.locator('.tmi-panel:visible').count(),2)
    await click('Settings')
    if(auction && process.env.MI_FIXTURE){
-    assert.equal(await p.locator("summary").filter({hasText:/Supported resale max .*100,000,000 .*99,999,000 room/}).count(),1)
+    assert.equal(await p.locator("summary").filter({hasText:/Supported resale max .*100.00m .*100.00m room/}).count(),1)
     assert.equal(await p.getByText(/Indicative manual max .*93,204,347/).count(),1)
     await p.locator("summary").filter({hasText:/Manual estimate .*Group median error .*Details/}).click()
     await p.getByText(/December overall band coverage/).waitFor()
@@ -103,8 +103,8 @@ async function main(){
         await title.filter({hasText:label}).waitFor()
         assert.equal(await title.locator('b').evaluate(n=>getComputedStyle(n).color),color)
     }
-    await change('$79,999,999',/Good headroom .*20,000,001 room/,'rgb(99, 232, 156)')
-    await change('$80,000,000',/Approaching maximum .*20,000,000 room/,'rgb(255, 190, 91)')
+    await change('$79,999,999',/Good headroom .*20.00m room/,'rgb(99, 232, 156)')
+    await change('$80,000,000',/Approaching maximum .*20.00m room/,'rgb(255, 190, 91)')
     await change('$99,999,999',/Approaching maximum .*1 room/,'rgb(255, 190, 91)')
     await change('$100,000,000',/Above maximum .*no room/,'rgb(255, 133, 133)')
     await change('$100,000,001',/Above maximum .*1 over/,'rgb(255, 133, 133)')
@@ -115,7 +115,7 @@ async function main(){
    await click('Settings')
    await p.getByText('Diagnostics',{exact:true}).click()
    await click('Preview row structure')
-   assert(!/987654|Axe|7890|zzzzz|yyyyy/.test(await p.locator('textarea').inputValue()))
+   assert(!/987654|Axe|7890|zzzzz|yyyyy/.test(await p.locator('textarea:visible').inputValue()))
    await p.getByText('Diagnostics',{exact:true}).click()
    await p.evaluate(()=>window.fail=true)
    await click('Test connection')
@@ -146,7 +146,7 @@ async function main(){
        if(body.rows)window.rows=body.rows
        o.onload({status:200,responseText:JSON.stringify(body.rows?{as_of:1,rows:body.rows.map(()=>({
            match:'Attributes',basis:'Model only',label:'Indicative research',range:[20000000,30000000],count:10}))}:
-           {api:1,script:'0.13.2',account:'7890',device:'123456abcdef',expires:Date.now()/1000+500})})
+           {api:1,script:'0.13.3',account:'7890',device:'123456abcdef',expires:Date.now()/1000+500})})
      }
      window.GM_getValue=k=>k==='mi-device'?'x'.repeat(43):undefined
      window.GM_setValue=window.GM_deleteValue=()=>{}
@@ -195,7 +195,7 @@ async function main(){
     window.GM_xmlhttpRequest=o=>o.onload({status:200,responseText:JSON.stringify(JSON.parse(o.data).rows?
         {as_of:now,rows:input.map((v,i)=>({label:'Worth researching',id:i+1,match:'Verified',
             price_verified:true,stamp:now-(v.stale?1900:900),...v}))}:
-        {api:1,script:'0.13.2',account:'7890',device:'123456abcdef',expires:now+500})})
+        {api:1,script:'0.13.3',account:'7890',device:'123456abcdef',expires:now+500})})
   },input)
   await demo.addScriptTag({content:code})
   const titles=demo.locator('.tmi-panel summary')

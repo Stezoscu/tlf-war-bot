@@ -87,3 +87,4 @@ T-H70,0.12.0-rc.3,Sparse sale comparison,PostgreSQL cache and Chrome panel with 
 T-H71,0.13.0-rc.1,Manual predictive model,Chronology and cache separation plus confidence margins and Chrome presentation,368 passed
 T-H72,0.13.0-rc.2,Authenticated Chrome delivery,Six recreated rows over loopback with 503 recovery and PostgreSQL,372 passed
 T-H73,0.13.0-rc.3,Price boundaries and model refresh,Chrome changes without revaluation plus personal target and UID holdout tests,374 passed
+T-H74,0.13.0-rc.4,PDA delivery,Reconstructed Chrome native transport and disposable PostgreSQL watch lifecycle plus desktop regression,375 passed

@@ -1,4 +1,6 @@
-# Project state · 26 December 2026
+# Project state · 27 December 2026
+
+27 December 2026 · Owner confirmed desktop 0.13.2 at 8749d17. [MI 0.13.3](releases/v0.13.0-rc.4.md) targets mobile delivery. Physical iOS acceptance remains open.
 
 0.13.0-rc.3 · [Bid colours and model comparison](releases/v0.13.0-rc.3.md) passed 374 tests. Incumbent retained. Signed-in desktop and PDA acceptance pending.
 

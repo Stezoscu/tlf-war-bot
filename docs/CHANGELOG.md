@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.0-rc.4 · PDA auction reliability
+
+Handle duplicate clocks and nested stat icons, preview recent diagnostics away from equipment, keep valid assessments through temporary refresh failures and show compact currency and verified bonuses.
+
 ## 0.13.0-rc.3 · Decision-first auction guidance
 
 Add local bid recolouring, separate confirmed personal limits, adjustable amber threshold and offline model comparison.

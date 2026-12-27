@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Market Intelligence
 // @namespace    tornmarketintelligence.overlay
-// @version      0.13.2
+// @version      0.13.3
 // @updateURL    https://endearing-reprieve-production-5dddb4f7.up.railway.app/market-intelligence.user.js
 // @downloadURL  https://endearing-reprieve-production-5dddb4f7.up.railway.app/market-intelligence.user.js
 // @grant        GM_getValue
@@ -30,12 +30,13 @@ const clean=s=>(s||'').replace(/\s+/g,' ').trim()
 const text=(el,q)=>clean(el.querySelector(q)?.innerText)
 const num=s=>/^[1-9]\d{0,15}$/.test(s) && Number.isSafeInteger(+s) ? +s : null
 const money=v=>v==null?'—':'$'+v.toLocaleString('en-US')
+const compactMoney=n=>n>=1e9?'$'+(n/1e9).toFixed(2)+'bn':n>=1e6?'$'+(n/1e6).toFixed(2)+'m':money(n)
 const onscreen=el=>{
     const b=el.getBoundingClientRect()
     return b.height>0 && b.width>0 && b.bottom>0 && b.top<innerHeight && b.left<innerWidth && b.right>0 && getComputedStyle(el).visibility==='visible'
 }
 
-const version='0.13.2'
+const version='0.13.3'
 const pda=typeof PDA_httpPost==='function'
 const transport=pda?'PDA':typeof GM_xmlhttpRequest==='function'?'GM':'unsupported'
 const store=pda ? (typeof PDA_storage!=='undefined'?PDA_storage:null) :
@@ -171,7 +172,80 @@ function extract(el){
     return {row,leading,key,seller,bidder:clean(bidder?.innerText||attr('top-bidder')||text(el,'.top-bidder,.bidder-wrap')),
         remaining}
 }
-function get(el){try{return extract(el)}catch{return null}}
+// PDA only. Keep evidence inside one auction boundary, never pair adjacent listings by order.
+const mobileClocks=new WeakMap()
+function mobileAuction(el){
+    const visibleNode=n=>n.getClientRects().length && getComputedStyle(n).visibility==='visible'
+    const fields=q=>[...el.querySelectorAll(q)].filter(visibleNode)
+    const base=extract(el)
+    if(!base)return
+    const row=base.row
+    const names=fields('.item-name,.item-cont-wrap .title,[data-item-name],[class*="itemName"]')
+        .map(n=>clean(n.dataset.itemName||n.innerText).replace(/\s*\(?\s*(?:uncommon|common|in circulation)\s*[:#]?\s*[\d,]+\s*\)?\s*$/i,'').trim()).filter(Boolean)
+    if(new Set(names).size>1 || el.querySelectorAll('.auction-row').length>1)return
+    if(names.length && names[0].length<=100)row.name=names[0]
+    const sellers=fields('a').filter(n=>n.closest('.seller,.seller-wrap,[class*="seller"],[data-seller]') ||
+        /^(?:seller|listed by)\s*:?\s*$/i.test(clean(n.previousSibling?.textContent)) && n.href.includes('profiles.php'))
+    const sellerNames=new Set(sellers.map(n=>clean(n.innerText).replace(/\s*\[\d+\]$/,'')).filter(s=>/^[\w-]{1,30}$/.test(s)))
+    const sellerIds=new Set(sellers.map(n=>n.href && num(new URL(n.href).searchParams.get('XID'))).filter(Boolean))
+    if(sellerNames.size>1 || sellerIds.size>1)return
+    if(sellerNames.size)row.seller=base.seller=[...sellerNames][0]
+    if(sellerIds.size)row.seller_id=[...sellerIds][0]
+    // A labelled icon may be wrapped independently of the numeric sibling.
+    for(const stat of ['damage','accuracy','armour','quality']){
+        const values=new Set()
+        for(const icon of fields('[aria-label],[title],[data-stat],i,svg').slice(0,60)){
+            const label=clean(icon.dataset.stat||icon.getAttribute('aria-label')||icon.title||'').toLowerCase().replace(/^armor$/,'armour')
+            if(label!==stat)continue
+            let node=icon
+            for(let depth=0;depth<3 && node && node!==el;depth++,node=node.parentElement){
+                const value=clean(node.innerText||node.textContent)
+                if(value && !/^(damage|accuracy|armou?r|quality):?$/i.test(value))break
+                const next=node.nextSibling?.nodeType===3 && clean(node.nextSibling.textContent)?
+                    node.nextSibling:node.nextElementSibling
+                if(!next || (next.nodeType===1 && (!visibleNode(next)||next.querySelector('i,svg,[data-stat]'))))continue
+                const token=clean(next.innerText||next.textContent).match(/^(\d+(?:\.\d+)?)%?$/)
+                if(token && +token[1]>0 && +token[1]<=10000){values.add(+token[1]);break}
+            }
+        }
+        if(values.size===1 && row[stat]==null)row[stat]=[...values][0]
+        if(values.size>1 || (values.size && !values.has(row[stat])))return
+    }
+    if(row.armour && (row.damage||row.accuracy))return
+    const timer=fields('.time-left,.time-wrap,[data-remaining],[class*="timeLeft"],.time-left-wrap')
+        .map(n=>clean(n.innerText||n.dataset.remaining)).find(Boolean)
+    delete row.approx
+    if(timer){
+        const duration=mobileDuration(timer)
+        if(duration===0)return
+        if(duration>0 && duration<=864000 && !row.ends){
+            const end=Math.round(Date.now()/1000)+duration
+            const old=mobileClocks.get(el)
+            if(!old || Math.abs(old-end)>80)mobileClocks.set(el,end)
+            row.approx=mobileClocks.get(el)
+        }
+        base.remaining=duration==null?'':age(duration)
+    }
+    if(row.ends && row.ends<=Date.now()/1000)return
+    base.key=JSON.stringify([nodesById.get(el),{...row,price:undefined}])
+    return base
+}
+function mobileDuration(s){
+    const clocks=[...s.matchAll(/\b(?:(\d+):)?(\d{1,2}):(\d\d)\b/g)]
+    if(clocks.length){
+        const totals=new Set(clocks.map(m=>Number(m[1]||0)*3600+Number(m[2])*60+Number(m[3])))
+        return totals.size===1?[...totals][0]:null
+    }
+    const parts={}
+    for(const m of s.matchAll(/(\d+)\s*(days?|hours?|hrs?|minutes?|mins?|seconds?|secs?|[dhms])(?=\b|\d)/gi)){
+        const unit=m[2][0].toLowerCase()
+        if(unit in parts && parts[unit]!==+m[1])return null
+        parts[unit]=+m[1]
+    }
+    if(Object.keys(parts).length)return (parts.d||0)*86400+(parts.h||0)*3600+(parts.m||0)*60+(parts.s||0)
+    return null
+}
+function get(el){try{return pda && auction?mobileAuction(el):extract(el)}catch{return null}}
 
 async function request(op,body,secret=token){
     const original=session
@@ -199,6 +273,7 @@ function transmit(op,body,secret){
         if(op==='assess')cancel=()=>{fail('Cancelled');handle?.abort?.()}
         const done=r=>{
             if(settled)return
+            if(op==='assess')requestCode=+r.status||0
             let response
             try{response=JSON.parse(r.responseText)}catch{}
             if(+r.status===401){
@@ -326,7 +401,8 @@ async function connect(pair=false){
     state.textContent='Connecting'
     try{
         const r=await request(pair?'pair':'status',{},secret)
-        if(r.api!==1 || r.script!==version)throw Error('Update MI script')
+        if(r.api!==1 || !(r.script===version || Array.isArray(r.compatible) && r.compatible.includes(version)))
+            throw Error('Update MI script')
         if(!/^[a-f0-9]{12}$/.test(r.device) || !/^\d{1,4}$/.test(r.account) || !(r.expires>Date.now()/1000) ||
             pair && !/^[\w-]{43}$/.test(r.token))throw Error('Invalid backend response')
         token=pair?r.token:secret
@@ -343,10 +419,17 @@ async function connect(pair=false){
 }
 button(drawer,'Pair',()=>connect(true))
 button(drawer,'Test connection',()=>connect())
-button(drawer,'Refresh',()=>{if(!busy){pause();retry=0;scan(true)}})
+button(drawer,'Refresh',()=>{
+    if(busy)return
+    if(pda && auction && enabled){rechecks.clear();failures=0}
+    else pause()
+    retry=0
+    scan(true)
+})
 button(drawer,'Logout',async()=>{
     if(busy)return
     const key=token
+    recent.length=0
     stop('Not connected')
     busy=true
     try{
@@ -379,6 +462,64 @@ button(diag,'Preview row structure',()=>diagnose(true))
 button(diag,'Copy diagnostics',async()=>{
     try{await navigator.clipboard.writeText(preview.value)}catch{preview.select()}
 })
+// Local, short-lived PDA evidence. Never retain request bodies, credentials or page text.
+const recent=[]
+let lastAssessment=null,lastDetection=null,requestCode=0
+const safeWord=s=>typeof s==='string' && /^[a-z0-9][a-z0-9 .'()+&/-]{0,49}$/i.test(s) &&
+    !/[a-z0-9]{14}|\d{8}|token|cookie|password|authorization|api key/i.test(s)?s:null
+function traceRow(el,v,x,code,duration,why){
+    if(!pda || !auction)return
+    const r=v?.row||{}
+    const verified=!!x?.id && ['Verified','Identified'].includes(x.match)
+    const pred=!!x?.prediction, standard=!!x?.fair
+    const identified=r.auction||r.uid||((r.seller||r.seller_id) && (r.armour||r.damage && r.accuracy))
+    const result=why || (verified && (pred||standard)?'successful assessment':
+        x?.match==='Ambiguous'||x?.label==='Ambiguous'?'ambiguous matches':
+        x?.label==='Model unresolved'?'equipment model unresolved':
+        !identified && !verified?'identifying attributes missing':
+        !verified?'auction identity unresolved':
+        x.range?'historical evidence insufficient':'predictive estimate unavailable')
+    const shape=[el,...Array.from(el.querySelectorAll('*')).slice(0,32)].map(n=>{
+        const tag=['div','li','span','i','img','a','b','time','svg'].includes(n.localName)?n.localName:'other'
+        return [tag,...['data-stat','aria-label','title','data-item-id','data-auction-id','data-current-bid']
+            .filter(k=>n.hasAttribute(k)),...['item','name','title','bid','stat','time','seller','damage','accuracy','bonus']
+            .filter(k=>String(n.className).toLowerCase().includes(k))].join('.')
+    })
+    const entry={at:new Date().toISOString(),model:safeWord(r.name),catalogue:r.item_id||null,
+        seller:!!r.seller,sellerId:!!r.seller_id,auctionId:!!r.auction,uid:!!r.uid,
+        damage:r.damage??null,accuracy:r.accuracy??null,armour:r.armour??null,quality:r.quality??null,
+        bid:r.price??null,remainingSeconds:(r.ends||r.approx)?Math.round((r.ends||r.approx)-Date.now()/1000):null,
+        rarity:r.rarity,bonuses:r.bonuses?.map(b=>[safeWord(b.title),b.value]),http:code,ms:duration,
+        result,match:x?.match,reason:x?.identity_reason,origin:x?.origin,verified,standard,predictive:pred,
+        supported:verified && x.ceiling!=null,manual:x?.manual_max!=null||x?.prediction?.maximum!=null||!!x?.manual_range,
+        watch:!!x?.ticket,researchOnly:!standard&&!pred&&!!x?.range,shape}
+    if(code!=null)lastAssessment=entry.at
+    recent.unshift(entry)
+    recent.length=Math.min(recent.length,12)
+}
+function recentText(){
+    return JSON.stringify({version,transport,storage,page:'auction',status:state.textContent,
+        auto:automatic.checked,lastAssessment,lastDetection,...errors,recent},null,1)
+}
+if(pda && auction){
+    const panel=add(bar,'div')
+    panel.hidden=true
+    panel.style.cssText='position:fixed;inset:12% 4% auto;max-height:72vh;overflow:auto;padding:10px;background:#132434;z-index:2147483647'
+    add(panel,'p','Preview · recent item fields and match results only. Nothing is shared automatically.')
+    const output=add(panel,'textarea')
+    output.readOnly=true
+    output.style.cssText='width:96%;height:35vh;color:#111;background:white'
+    const note=add(panel,'p')
+    button(panel,'Copy recent diagnostics',async()=>{
+        try{await navigator.clipboard.writeText(output.value);note.textContent='Copied'}
+        catch{output.focus();output.select();output.setSelectionRange(0,output.value.length);note.textContent='Use Copy on the selected text.'}
+    })
+    button(panel,'Close',()=>{panel.hidden=true;output.value=''})
+    const show=()=>{output.value=recentText();panel.hidden=false;note.textContent=''}
+    button(diag,'Preview recent diagnostics',show)
+    const shortcut=button(bar,'MI · Recent',show)
+    shortcut.style.cssText='position:fixed;right:6px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:2147483646;font-size:11px;opacity:.85'
+}
 const filters=add(drawer,'details')
 add(filters,'summary','Filter & sort assessed rows')
 function field(parent,name,choices,initial){
@@ -517,7 +658,7 @@ function render(el,v,x,until){
     const title=add(more,'summary')
     const pred=x.prediction
     const broad=pred && !x.fair
-    const valuation=broad?'Manual estimate '+money(pred.value):x.fair?'Fair '+money(x.fair):'Research only'
+    const valuation=broad?'Manual estimate '+compactMoney(pred.value):x.fair?'Fair '+compactMoney(x.fair):'Research only'
     const evidence=add(more,'p')
     const prices=add(more,'p')
     const returns=add(more,'p')
@@ -544,19 +685,21 @@ function render(el,v,x,until){
         heading.style.color=color
         const part=(s,c)=>{if(s)add(title,'span',' · '+s).style.color=c||'inherit'}
         part(valuation)
+        if(auction && x.id && ['Verified','Identified'].includes(x.match))
+            part(x.bonuses.filter(b=>b.value!=null).map(b=>b.title+' '+b.value+'%').join(' + '))
         if(auction){
             for(const [purpose,cap] of lines){
                 const [shade]=attraction(price,cap,x.price_verified,threshold())
                 const room=shade==='grey'?'':price===cap?' (no room)':
-                    ' ('+money(Math.abs(cap-price))+(cap>price?' room)':' over)')
-                part(purpose+' '+money(cap)+room,colors[shade])
+                    ' ('+compactMoney(Math.abs(cap-price))+(cap>price?' room)':' over)')
+                part(purpose+' '+compactMoney(cap)+room,colors[shade])
             }
             if(x.personal_match && x.personal_max==null)part('Personal target · no limit set')
         }else part(limits(x,price))
         part(broad?'Group median error '+pred.error+'%':x.confidence)
         if(v.leading)part('Visibly leading')
         part('Details')
-        evidence.textContent=[x.match,x.personal_match?'Personal target':'',limits(x,price),
+        evidence.textContent=[x.match,x.fair?'Fair '+money(x.fair):'',x.personal_match?'Personal target':'',limits(x,price),
             x.liquidity,x.stamp?age(now-x.stamp)+' old':'',x.ends?age(x.ends-now)+' left':v.remaining,
             x.watch?'Watched':''].filter(Boolean).join(' · ')
         prices.textContent=[auction?'Bid (can rise)':'Ask',money(price),
@@ -574,7 +717,9 @@ function render(el,v,x,until){
             '% median absolute error. December overall band coverage 73.8%. Individual outcomes vary.')
         add(more,'p',pred.history+' model, rarity and bonus-name sales, including '+pred.recent+
             ' in the recent pool. Fit through '+new Date(pred.cutoff*1000).toISOString().slice(0,10)+'.')
-        add(more,'p',pred.maximum==null?'No predictive maximum. Check bid and comparable evidence.':
+        const missing=!original.price_verified?'Displayed bid missing or below the cached bid. Refresh with a reliable price.':
+            pred.recent<3?'Only '+pred.recent+' recent model and bonus sales. Three required.':'Resale terms unavailable.'
+        add(more,'p',pred.maximum==null?'No predictive maximum. '+missing:
             'Manual max $'+pred.maximum.toLocaleString('en-US')+' · '+pred.resale+'% resale, '+pred.fee+
             '% fee'+(pred.binding?' · Resale capital limit binds':'')+'. No automated eligibility.')
     }
@@ -677,7 +822,8 @@ function render(el,v,x,until){
         if(x.watch)button(form,'Remove…',()=>save('unwatch'))
     }
     el.after(root)
-    records.set(el,{...v,data:x,host:root,more,until,paint})
+    const warning=pda && auction?add(card,'b'):null
+    records.set(el,{...v,data:x,host:root,more,until,paint,warning})
 }
 
 function prune(){
@@ -717,7 +863,11 @@ async function scan(manual=false){
         total++
         const v=get(el)
         if(v)group.push([el,v])
+        else if(pda && auction && !recent.some(r=>r.http==null && Date.now()-Date.parse(r.at)<5000))
+            traceRow(el,null,null,null,null,'identifying attributes missing or ended')
     }
+    if(pda && auction)lastDetection={at:new Date().toISOString(),rows:total,extracted:group.length,
+        status:total?'rows detected':'no rows detected'}
     const next={auctionRows:auction?total:0,marketRows:auction?0:total,eligible:group.length,predictive:0,
         identities:group.filter(([,v])=>v.row.uid||v.row.auction).length,cached:0,identified:0,attributeValues:0,research:0,matched:0,valued:0,unsupported:0,ambiguous:0}
     if(!enabled || !group.length){
@@ -728,10 +878,11 @@ async function scan(manual=false){
     if(Date.now()>=expires){await connect();return}
     const pending=new Map()
     for(const [,v] of group){
-        if(cache.get(v.key)?.until>Date.now())next.cached++
+        if(!(manual && pda && auction) && cache.get(v.key)?.until>Date.now())next.cached++
         else if(!pending.has(v.key))pending.set(v.key,v.row)
     }
     const original=session
+    let sent=[],started=0
     busy=true
     try{
         if(pending.size && (manual || failures<2)){
@@ -743,6 +894,9 @@ async function scan(manual=false){
                 progress.textContent=' · '+total+' rows · checking'
                 last=Date.now()
                 const todo=Array.from(pending).slice(0,auction?6:20)
+                sent=todo
+                started=Date.now()
+                requestCode=0
                 const data=await request('assess',{rows:todo.map(([,row])=>row)})
                 if(original!==session || !visible())return
                 if(!Array.isArray(data.rows) || data.rows.length!==todo.length || !Number.isFinite(data.as_of) ||
@@ -752,10 +906,20 @@ async function scan(manual=false){
                 retry=0
                 todo.forEach(([key],i)=>{
                     const x={...data.rows[i],checkedPrice:todo[i][1].price}
+                    if(pda && auction){
+                        const [node,entry]=group.find(([,v])=>v.key===key)
+                        traceRow(node,entry,x,requestCode,Date.now()-started)
+                        if(records.get(node)?.key===key){
+                            records.get(node).host.remove()
+                            records.delete(node)
+                        }
+                    }
                     const tries=rechecks.get(key)||0
-                    const again=x.retry_index && tries<5
+                    const unresolved=pda && auction && x.match==='Attributes' && x.item_id &&
+                        (todo[i][1].seller || todo[i][1].seller_id || todo[i][1].auction || todo[i][1].uid)
+                    const again=(x.retry_index || unresolved) && tries<5
                     if(again)rechecks.set(key,tries+1)
-                    if(!x.retry_index)rechecks.delete(key)
+                    if(!x.retry_index && !unresolved)rechecks.delete(key)
                     while(rechecks.size>120)rechecks.delete(rechecks.keys().next().value)
                     const life=Math.min(again?40:90,x.ends?x.ends-data.as_of:90,x.stamp && x.tone!=='grey'?x.stamp+(auction?1800:7200)-data.as_of:90)
                     if(again && automatic.checked)setTimeout(()=>{
@@ -808,6 +972,14 @@ async function scan(manual=false){
         if(pending.size || !list.childNodes.length || manual)apply()
     }catch(e){
         if(original===session){
+            if(pda && auction && e.message!=='Cancelled'){
+                for(const [el,v] of group)if(sent.some(([key])=>key===v.key)){
+                    traceRow(el,v,null,requestCode,Date.now()-started,requestCode===401?'authentication failure':'backend unavailable')
+                    const prior=records.get(el)
+                    if(prior?.key===v.key && prior.data.id && prior.until>Date.now() && prior.data.ends>Date.now()/1000)
+                        prior.warning.textContent='Update failed · earlier assessment'
+                }
+            }
             report(e)
             progress.textContent=' · backend request failed'
             if(enabled)for(const [el,v] of group){

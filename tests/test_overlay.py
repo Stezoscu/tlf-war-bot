@@ -60,7 +60,8 @@ async def test_access_and_confirmed_changes(c,another):
         code=a
         a,b=[(await send(k,{},op='pair'))['token'] for k in (a,b)]
         await send(code,{},401,'pair')
-        assert (await send(a,{},op='status'))['account']=='1'
+        status=await send(a,{},op='status')
+        assert status['account']=='1' and status['script']=='0.13.2' and '0.13.3' in status['compatible']
         await send('fake',{},401)
         await send(a,dict(rows=[ROW]*21),400)
         await send(a,dict(rows=[ROW],owner=2),400)

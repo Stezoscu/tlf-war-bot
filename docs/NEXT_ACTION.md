@@ -1,5 +1,7 @@
 # Next action
 
+27 December · Verify 0.13.3 in physical Torn PDA. Use MI · Recent after scrolling past ranked auctions. Keep the 29 December silent review and existing January/February model maintenance plan.
+
 Confirm live bid changes and personal limits on desktop and PDA. Preserve the 29 December silent review. Prepare a separate candidate on 25 January 2027 and compare on 9 February before expiry on 24 February.
 
 Verify signed-in desktop MI 0.13.1 delivery during a publication rollover. Compare sanitised field diagnostics and HTTP counts. Review retained prospective manual outcomes alongside the 29 December silent milestone.

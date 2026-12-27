@@ -1,5 +1,7 @@
 # Current architecture
 
+PDA auction extraction normalises visible fields within a single listing. Desktop retains its existing adapter. Both share the paired assessment service. Recent mobile diagnostics stay in tab memory and are previewed locally.
+
 Auction bid changes reuse the same visible row assessment until expiry. Price colours belong to the userscript. The global worker reports model maintenance dates and offline candidates remain separate.
 
 Overlay misses allow bounded model retrieval and publication rechecks. Prospective manual prices attach only to monitored auction history after opportunity evaluation.
