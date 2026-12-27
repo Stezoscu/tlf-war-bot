@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.0-rc.6 · PDA seller and bidder roles
+
+MI 0.13.5 separates player roles, reads current bids and responsive timers and preserves field outcomes on rejected rows.
+
 ## 0.13.0-rc.5 · PDA extraction correction
 
 MI 0.13.4 separates model names from circulation and bonus headings, reads nested auction stats and preserves partial diagnostics for missing, conflicting and ended rows.

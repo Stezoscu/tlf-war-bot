@@ -89,3 +89,4 @@ T-H72,0.13.0-rc.2,Authenticated Chrome delivery,Six recreated rows over loopback
 T-H73,0.13.0-rc.3,Price boundaries and model refresh,Chrome changes without revaluation plus personal target and UID holdout tests,374 passed
 T-H74,0.13.0-rc.4,PDA delivery,Reconstructed Chrome native transport and disposable PostgreSQL watch lifecycle plus desktop regression,375 passed
 T-H75,0.13.0-rc.5,PDA pairs,Four authenticated inline matches plus catalogue fallback and partial failures,376 passed
+T-H76,0.13.0-rc.6,PDA role and field extraction,Five reconstructed rows through authenticated HTTP plus genuine conflict and bidder changes,377 passed

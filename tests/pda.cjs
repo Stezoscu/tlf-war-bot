@@ -12,6 +12,29 @@ if(pairs)rows.splice(0,rows.length,
     ['ArmaLite M-15A4',399,'Player220224',75.76,62.78,451111112,44],
     ['MP5k',483,'Seller-One',50.57,58.42,70213442,48],
     ['MP5k',483,'Seller-One',50.99,59.42,105000001,48])
+// Reconstructed from MI Recent indices 0..41. Profile names and XIDs are test aliases.
+const roles=!!process.env.MI_ROLES
+const observations=JSON.parse(process.env.MI_EXAMPLES||'null')||[
+    ['P90',25,'13Player','FirstBid',54.84,55.62,'Revitalize',11,245000001,1628],
+    ['Kodachi',237,'Second','SecondBid',75.69,66.95,'Weaken',44,2000000001,2764],
+    ['Bushmaster Carbon 15',241,'-TEST-PLAYER-','Third-Bid',56.26,60.81,'Revitalize',10,172000001,3110],
+    ['Bushmaster Carbon 15',241,'Fourth','FourthBid',55.47,61.08,'Warlord',15,144454434,4800],
+    ['Yasukuni Sword',146,'-TEST-PLAYER-','FifthBid',70.55,54.94,'Bleed',21,80000001,3111]]
+if(roles)rows.splice(0,rows.length,...observations)
+function physical([name,id,seller,bidder,d,a,bonus,value,price,seconds],i){
+    const time=['27m 8s','46m 4s','51m 50s','1h 20m','51m 51s'][i]
+    return `<li><div class="item-cont-wrap"><span><span class="item"><img class="item" src="/items/${id}/large.png"></span>
+        <span class="item"><em aria-label="info"></em></span></span>
+        <span class="title"><span class="item-name">${name}</span><small>1,234 in circulation</small></span>
+        <div class="item-bonuses"><div class="bonuses"><span class="bonus-title"><i class="bonus" title="${bonus} ${value}%"></i></span></div>
+        <div class="bonuses"><span class="bonus-stat"><i class="item damage bonus"></i><span>${d}</span></span>
+        <span class="bonus-stat"><i class="item accuracy bonus"></i><span>${a}</span></span></div></div></div>
+        <div class="seller-wrap"><div class="name"><a href="/profiles.php?XID=${i===4?102:100+i}">${seller}</a></div>
+        <div><div><div></div></div><div class="t-name"><a href="/profiles.php?XID=${200+i}">${bidder}</a></div></div></div>
+        <div class="bids">37</div><div class="c-bid-wrap">$${price.toLocaleString('en-US')}</div>
+        <div class="bid-wrap"><a aria-label="Bid" class="bid-icon"></a><div><button class="bid">Bid</button><input value="123456"></div></div>
+        <div class="time-wrap"><div><b></b><div class="time"><span>${time}</span> <span>${time}</span></div></div></div></li>`
+}
 function paired([name,item,seller,d,a,price,m],i){
     const cls=i%2?'item name':'item-name'
     return `<li><div class="item-cont-wrap"><span><span class="item"><img class="item"></span>
@@ -41,8 +64,8 @@ async function run(){
  try{
     const p=await browser.newPage({viewport:{width:390,height:840},isMobile:true,hasTouch:true})
     p.setDefaultTimeout(9000)
-    const html='<meta name="viewport" content="width=device-width, initial-scale=1"><style>img{display:none}</style>'+
-      '<main><ul class="items-list">'+rows.map(pairs?paired:markup).join('')+'</ul><div style="height:2000px"></div></main>'
+    const html='<meta name="viewport" content="width=device-width, initial-scale=1"><style>img{display:none}'+(roles?'li>div{display:inline-block}li{font-size:10px}':'')+'</style>'+
+      '<main><ul class="items-list">'+rows.map(roles?physical:pairs?paired:markup).join('')+'</ul><div style="height:2000px"></div></main>'
     await p.route('**/*',r=>r.request().resourceType()==='document'?r.fulfill({contentType:'text/html',body:html}):r.abort())
     await p.goto('https://www.torn.com/amarket.php')
     const batches=[],responses=[],actions=[]
@@ -71,6 +94,67 @@ async function run(){
         Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>window.copied=text}})
     },process.env.MI_TEST_DEVICE||'test')
     await p.addScriptTag({content:code})
+    if(roles){
+        await p.locator('.tmi-panel').nth(4).waitFor()
+        assert.equal(batches.length,1)
+        assert.equal(batches[0].length,5)
+        for(const [i,{approx,...fields}] of batches[0].entries()){
+            const [name,item_id,seller,bidder,damage,accuracy,title,value,price,seconds]=rows[i]
+            assert.deepEqual(fields,{name,item_id,seller,seller_id:i===4?102:100+i,source:'auction',
+                damage,accuracy,bonuses:[{title,value}],price})
+            assert(Math.abs(approx-Date.now()/1000-seconds)<12)
+            const panel=p.locator('.tmi-panel').nth(i)
+            assert((await panel.locator('details').first().textContent()).includes('Top bidder '+bidder))
+            if(process.env.MI_PORT){
+                assert.match(await panel.locator('summary').first().textContent(),/Manual estimate|Fair/)
+                await panel.getByText('Watch auction',{exact:true}).waitFor()
+            }
+        }
+        if(!process.env.MI_PORT)return
+        assert.deepEqual(responses[0].map(x=>x.id),[607246,607249,607252,607265,607253])
+        assert(responses[0].every(x=>x.match==='Identified' && x.ticket && x.price_verified))
+        const list=p.locator('.items-list')
+        await list.evaluate(n=>{
+            const [a,b,c,d,e]=n.querySelectorAll('li')
+            const name=a.querySelector('.seller-wrap > .name')
+            name.after(name.cloneNode(true))
+            b.querySelector('.t-name').remove()
+            const me=document.createElement('a')
+            me.setAttribute('aria-label','My profile')
+            me.href='/profiles.php?XID=202'
+            document.body.append(me)
+            const second=d.querySelector('.seller-wrap > .name').cloneNode(true)
+            second.firstChild.textContent='OtherSeller'
+            second.firstChild.href='/profiles.php?XID=777'
+            d.querySelector('.seller-wrap').append(second)
+            e.querySelector('.damage').nextElementSibling.textContent='?'
+            e.querySelector('.seller-wrap').remove()
+            e.querySelector('.item-name').parentNode.remove()
+            e.querySelector('img').remove()
+        })
+        await p.getByText(/MI · conflicting sellers/).waitFor()
+        await p.getByText(/MI · missing model/).waitFor()
+        await p.getByText('Import visible lead',{exact:true}).waitFor()
+        assert.equal(await p.locator('.tmi-panel').count(),3)
+        assert.equal(batches.length,1)
+        const second=p.locator('.tmi-panel').nth(1)
+        assert(!(await second.locator('details').first().textContent()).includes('Top bidder '))
+        await p.evaluate(()=>window.scrollTo(0,1800))
+        await p.getByRole('button',{name:'MI · Recent',exact:true}).click()
+        await p.getByRole('button',{name:'Copy recent diagnostics',exact:true}).click()
+        const copy=await p.evaluate(()=>window.copied)
+        assert(!copy.includes(process.env.MI_TEST_DEVICE) && !/XID|OtherSeller|Authorization|ticket/.test(copy))
+        for(const r of rows)assert(!copy.includes('"'+r[2]+'"') && !copy.includes(r[3]))
+        const {recent}=JSON.parse(copy)
+        const conflict=recent.find(x=>x.result==='conflicting sellers')
+        assert(conflict.damage===55.47 && conflict.accuracy===61.08 && conflict.bid===144454434 &&
+            Math.abs(conflict.remainingSeconds-4800)<12 && conflict.fields.seller.names===2 &&
+            conflict.fields.approx.status==='equivalent duplicates' && conflict.fields.bidder.status==='parsed')
+        const missing=recent.find(x=>x.result.startsWith('missing model'))
+        assert(missing.fields.seller.status==='absent' && missing.fields.damage.status==='parse failed' &&
+            missing.accuracy===54.94 && missing.bid===80000001)
+        return
+    }
     if(pairs){
         await p.waitForFunction(()=>document.querySelectorAll('.tmi-panel').length===4,null,{timeout:5000})
         assert.equal(batches[0]?.length,4)

@@ -353,7 +353,7 @@ class Overlay(Devices):
             return 200,dict(saved=True)
         if op in ('pair','status'):
             # The signed-in 0.13.2 desktop checks this legacy field for exact equality.
-            info=dict(api=1,script='0.13.2',compatible=['0.13.2','0.13.3','0.13.4'],
+            info=dict(api=1,script='0.13.2',compatible=['0.13.2','0.13.3','0.13.4','0.13.5'],
                       account=str(owner)[-4:],device=grant['device'],expires=grant['expires'])
             if op=='pair':
                 info['token']=detail

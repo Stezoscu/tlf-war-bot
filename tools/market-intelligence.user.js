@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Market Intelligence
 // @namespace    tornmarketintelligence.overlay
-// @version      0.13.4
+// @version      0.13.5
 // @updateURL    https://endearing-reprieve-production-5dddb4f7.up.railway.app/market-intelligence.user.js
 // @downloadURL  https://endearing-reprieve-production-5dddb4f7.up.railway.app/market-intelligence.user.js
 // @grant        GM_getValue
@@ -36,7 +36,7 @@ const onscreen=el=>{
     return b.height>0 && b.width>0 && b.bottom>0 && b.top<innerHeight && b.left<innerWidth && b.right>0 && getComputedStyle(el).visibility==='visible'
 }
 
-const version='0.13.4'
+const version='0.13.5'
 const pda=typeof PDA_httpPost==='function'
 const transport=pda?'PDA':typeof GM_xmlhttpRequest==='function'?'GM':'unsupported'
 const store=pda ? (typeof PDA_storage!=='undefined'?PDA_storage:null) :
@@ -176,38 +176,60 @@ function extract(el){
 const mobileClocks=new WeakMap(),mobileState=new WeakMap(),mobileNotes=new WeakMap()
 function mobileAuction(el){
     const row={source:'auction'}
-    const state={row,stage:'model'}
+    const evidence={},issues=[]
+    for(const key of ['name','item_id','seller','bidder','damage','accuracy','armour','quality','price','approx','bonuses'])
+        evidence[key]={status:'skipped'}
+    const state={row,evidence,issues}
     mobileState.set(el,state)
-    const fail=reason=>{state.reason=reason;return null}
+    const status=(seen,parsed)=>parsed>1?'equivalent duplicates':parsed?'parsed':seen?'parse failed':'absent'
+    function collect(field,fn){
+        state.stage=field
+        try{fn()}catch{
+            evidence[field]={status:'parse failed'}
+            issues.push('extraction exception at '+field)
+        }
+    }
     const visibleNode=n=>n.getClientRects().length && getComputedStyle(n).visibility==='visible'
     const fields=q=>Array.from(el.querySelectorAll(q)).filter(visibleNode)
     const attr=k=>el.getAttribute('data-'+k)||el.querySelector('[data-'+k+']')?.getAttribute('data-'+k)
     const read=n=>clean(n?.innerText||n?.textContent)
     const model=n=>clean(n.getAttribute('data-item-name')||read(n))
         .replace(/\s*\(?\s*(?:(?:uncommon|common|in circulation)\s*[:#]?\s*[\d,]+|[\d,]+\s+in circulation)\s*\)?\s*$/i,'').trim()
-    // A title may include both the actual model and its circulation count.
-    const leaves=fields('.item-name,[data-item-name],span[class*="item" i][class*="name" i],.item-cont .name,.name-wrap .name')
-    const candidates=leaves.filter(n=>!leaves.some(other=>n!==other && n.contains(other)))
-    const names=new Set((candidates.length?candidates:fields('.item-cont-wrap .title,.item-title,span.title:not([class*="bonus"])'))
-        .map(model).filter(s=>s && s.length<=100 && !/^(?:[\d, ]+|bonus(?:es)?|stats?)$/i.test(s)))
-    if(names.size===1)row.name=[...names][0]
-    const items=new Set(Array.from(el.querySelectorAll('img[src*="/items/"]'),n=>num(n.src.match(/\/items\/(\d+)(?:\/|\.)/)?.[1])).filter(Boolean))
-    for(const n of [el,...el.querySelectorAll('[data-item-id],[data-itemid]')]){
-        const id=num(n.getAttribute('data-item-id')||n.getAttribute('data-itemid'))
-        if(id)items.add(id)
-    }
-    if(items.size===1)row.item_id=[...items][0]
-    for(const group of [['data-auction-id','data-auctionid'],['data-uid','data-item-uid','data-itemuid','data-equipment-uid']]){
-        const ids=new Set(group.flatMap(k=>[el,...el.querySelectorAll('['+k+']')].map(n=>n.getAttribute(k))).filter(Boolean))
-        if(ids.size>1)return fail('conflicting identifiers')
-    }
-    if(names.size>1 || items.size>1 || el.querySelectorAll('.auction-row').length>1)return fail('conflicting models or rows')
-    // Optional legacy hints (including UID and leading bidder) must not gate mobile extraction.
+    collect('name',()=>{
+        // A title may include both the actual model and its circulation count.
+        const leaves=fields('.item-name,[data-item-name],span[class*="item" i][class*="name" i],.item-cont .name,.name-wrap .name')
+        const candidates=leaves.filter(n=>!leaves.some(other=>n!==other && n.contains(other)))
+        const nodes=candidates.length?candidates:fields('.item-cont-wrap .title,.item-title,span.title:not([class*="bonus"])')
+        const parsed=nodes.map(model).filter(s=>s && s.length<=100 && !/^(?:[\d, ]+|bonus(?:es)?|stats?)$/i.test(s))
+        const names=new Set(parsed)
+        if(names.size===1)row.name=[...names][0]
+        evidence.name={source:candidates.length?'model leaf':'title',status:names.size>1?'conflict':status(nodes.length,parsed.length)}
+        if(names.size>1 || el.querySelectorAll('.auction-row').length>1)issues.push('conflicting models or rows')
+    })
+    collect('item_id',()=>{
+        const items=new Set(Array.from(el.querySelectorAll('img[src*="/items/"]'),n=>num(n.src.match(/\/items\/(\d+)(?:\/|\.)/)?.[1])).filter(Boolean))
+        for(const n of [el,...el.querySelectorAll('[data-item-id],[data-itemid]')]){
+            const id=num(n.getAttribute('data-item-id')||n.getAttribute('data-itemid'))
+            if(id)items.add(id)
+        }
+        if(items.size===1)row.item_id=[...items][0]
+        evidence.item_id={source:'catalogue attribute or image',status:items.size>1?'conflict':status(el.querySelector('img[src*="/items/"],[data-item-id],[data-itemid]'),items.size)}
+        if(items.size>1)issues.push('conflicting catalogue IDs')
+    })
+    collect('identifiers',()=>{
+        for(const group of [['data-auction-id','data-auctionid'],['data-uid','data-item-uid','data-itemuid','data-equipment-uid']]){
+            const ids=new Set(group.flatMap(k=>[el,...el.querySelectorAll('['+k+']')].map(n=>n.getAttribute(k))).filter(Boolean))
+            if(ids.size>1)issues.push('conflicting identifiers')
+        }
+    })
+    // Optional legacy hints (including UID) must not gate mobile extraction.
     let base
     try{base=extract(el)}catch{state.hintError=true}
-    if(!row.name && !row.item_id && base?.row.name && !/^(?:[\d, ]+|bonus(?:es)?|stats?)$/i.test(base.row.name))
+    if(evidence.name.status!=='conflict' && !row.name && !row.item_id && base?.row.name && !/^(?:[\d, ]+|bonus(?:es)?|stats?)$/i.test(base.row.name)){
         row.name=base.row.name
-    for(const key of ['auction','uid','ends','rarity','bonuses','complete','seller','seller_id'])
+        evidence.name={source:'legacy hint',status:'parsed'}
+    }
+    for(const key of ['auction','uid','ends','rarity','bonuses','complete'])
         if(base?.row[key]!=null)row[key]=base.row[key]
     // PDA uses the bonus class for headings and stat icons too.
     if(row.bonuses){
@@ -216,30 +238,84 @@ function mobileAuction(el){
         if(actual.length)row.bonuses=actual
         else delete row.bonuses
     }
-    state.stage='seller'
-    const sellers=fields('a').filter(n=>n.closest('[class*="seller" i],[data-seller]') ||
-        /^(?:seller|listed by)\s*:?\s*$/i.test(clean(n.previousSibling?.textContent)) && n.href.includes('profiles.php'))
-    const sellerNames=new Set(sellers.map(n=>read(n).replace(/\s*\[\d+\]$/,'')).filter(s=>/^[\w-]{1,30}$/.test(s)))
-    const sellerIds=new Set(sellers.map(n=>n.href && num(new URL(n.href,location.href).searchParams.get('XID'))).filter(Boolean))
-    if(sellerNames.size>1 || sellerIds.size>1)return fail('conflicting sellers')
-    if(sellerNames.size)row.seller=[...sellerNames][0]
-    if(sellerIds.size)row.seller_id=[...sellerIds][0]
-    state.stage='stats'
-    const icons=fields('[aria-label],[title],[data-stat],i,svg,[class*="damage" i],[class*="accuracy" i]').slice(0,80)
-    for(const stat of ['damage','accuracy','armour','quality']){
+    evidence.bonuses={source:'bonus hints',status:row.bonuses?'parsed':!base?'skipped':
+        el.querySelector('[data-bonus],.bonus[title]')?'parse failed':'absent'}
+    // The PDA seller-wrap contains TWO player roles. Never inherit desktop's first link.
+    let bidder='',leading=false
+    const xid=n=>{
+        try{return n?.href && num(new URL(n.href,location.href).searchParams.get('XID'))}
+        catch{return null}
+    }
+    collect('players',()=>{
+        const people={seller:[],bidder:[]}
+        const add=(role,source,name,id)=>{
+            name=clean(name).replace(/\s*\[\d+\]$/,'')
+            people[role].push({source,name:/^[\w-]{1,30}$/.test(name)?name:'',id})
+        }
+        for(const link of fields('a')){
+            const label=clean(link.previousSibling?.textContent)
+            const wrap=link.closest('.seller-wrap')
+            const name=read(link),id=xid(link)
+            if(link.closest('.top-bidder,.bidder,.bidder-wrap,[data-top-bidder],[class*="bidder" i]') ||
+                /^(?:top|highest) bidder\s*:?$/i.test(label))
+                add('bidder','bidder label',name,id)
+            else if(link.closest('.seller,.sellerName,.seller-name,[data-seller]') ||
+                /^(?:seller|listed by)\s*:?$/i.test(label))
+                add('seller','seller label',name,id)
+            else if(link.matches('.seller-wrap > .name > a'))
+                add('seller','seller-wrap > .name > a',name,id)
+            else if(wrap && link.matches('.seller-wrap > div:not(.name) [class*="name" i] > a') &&
+                wrap.querySelector('.seller-wrap > .name > a'))
+                add('bidder','nested player name',name,id)
+        }
+        for(const node of [el,...fields('[data-seller],[data-seller-id]')]){
+            if(node.dataset.seller||node.dataset.sellerId)
+                add('seller','data-seller',node.dataset.seller,num(node.dataset.sellerId))
+        }
+        for(const role of ['seller','bidder']){
+            const entries=people[role]
+            const names=new Map(entries.filter(p=>p.name).map(p=>[p.name.toLowerCase(),p.name]))
+            const ids=new Set(entries.map(p=>p.id).filter(Boolean))
+            const conflict=names.size>1 || ids.size>1
+            evidence[role]={sources:entries.slice(0,6).map(p=>p.source),names:names.size,ids:ids.size,
+                status:conflict?'conflict':status(entries.length,entries.filter(p=>p.name||p.id).length)}
+            if(conflict){
+                if(role==='seller')issues.push('conflicting sellers')
+                continue
+            }
+            const name=[...names.values()][0],id=[...ids][0]
+            if(role==='seller'){
+                if(name)row.seller=name
+                if(id)row.seller_id=id
+            }else{
+                bidder=name||''
+                const me=document.querySelector('#sidebar a[href*="profiles.php"][data-own-profile],a[aria-label="My profile"][href*="profiles.php"]')
+                leading=!!id && xid(me)===id
+            }
+        }
+    })
+    let icons=[]
+    collect('icons',()=>{
+        icons=fields('[aria-label],[title],[data-stat],i,svg,[class*="damage" i],[class*="accuracy" i]').slice(0,80)
+    })
+    for(const stat of ['damage','accuracy','armour','quality'])collect(stat,()=>{
         const values=new Set()
+        let hits=0,seen=false
         const take=s=>{
             const token=clean(s).match(/^(\d+(?:\.\d+)?)\s*%?$/)
             if(!token || +token[1]<=0 || +token[1]>10000)return false
+            hits++
             values.add(+token[1])
             return true
         }
+        seen=!!attr(stat)
         take(attr(stat)||(stat==='armour'?attr('armor'):''))
         for(const icon of icons){
             const label=clean(icon.getAttribute('data-stat')||icon.getAttribute('aria-label')||icon.getAttribute('title'))
                 .toLowerCase().replace(/^armor$/,'armour')
             const cls=(icon.getAttribute('class')||'').toLowerCase().replace('armor','armour')
             if(label!==stat && !cls.includes(stat))continue
+            seen=true
             if(take(icon.getAttribute('data-value'))||take(read(icon)))continue
             for(let node=icon,depth=0;depth<3 && node && node!==el;depth++,node=node.parentElement){
                 const value=read(node)
@@ -249,33 +325,62 @@ function mobileAuction(el){
                 if(node.parentElement!==el && node.parentElement.querySelectorAll('i,svg,[data-stat]').length<=1 && take(read(node.parentElement)))break
             }
         }
-        if(values.size>1)return fail('conflicting '+stat)
         const value=[...values][0]??base?.row[stat]
-        if(value)row[stat]=value
-    }
-    if(row.armour && (row.damage||row.accuracy))return fail('mixed equipment stats')
-    state.stage='bid'
-    const bids=fields('div[class*="bid" i],a[class*="bid" i]')
-    const price=bidAmount(el,attr,el.innerText||'')
-    if(price)row.price=price
-    state.stage='countdown'
-    const timer=fields('.time-left,.time-wrap,[data-remaining],[class*="timeLeft"],.time-left-wrap')
-        .map(n=>read(n)||n.dataset.remaining).find(Boolean)
-    // Prefer a complete timer container. A lone 0s fragment must not end an active row.
-    const bidTime=bids.filter(n=>!bids.some(other=>other!==n && other.contains(n))).map(read).join(' ')
-    const duration=mobileDuration(timer||bidTime)
-    if(duration===0 || (row.ends && row.ends<=Date.now()/1000))return fail('auction ended')
-    if(duration>0 && duration<=864000 && !row.ends){
-        const end=Math.round(Date.now()/1000)+duration
-        const old=mobileClocks.get(el)
-        if(!old || Math.abs(old-end)>80)mobileClocks.set(el,end)
-        row.approx=mobileClocks.get(el)
-    }
+        evidence[stat]={source:seen?'icon or attribute':value?'legacy hint':undefined,
+            status:values.size>1?'conflict':status(seen,hits||Number(!!value))}
+        if(values.size>1)issues.push('conflicting '+stat)
+        else if(value)row[stat]=value
+    })
+    collect('price',()=>{
+        const current=fields('.c-bid-wrap')
+        const prices=current.map(n=>num(read(n).replace(/^\$\s*/,'').replaceAll(',',''))).filter(Boolean)
+        const conflict=new Set(prices).size>1
+        const price=current.length?(!conflict && prices[0]):bidAmount(el,attr,el.innerText||'')
+        evidence.price={source:current.length?'.c-bid-wrap':'bid fallback',status:conflict?'conflict':
+            status(current.length||fields('.current-bid,[data-current-bid]').length,prices.length||Number(!!price))}
+        if(price)row.price=price
+    })
+    let duration
+    collect('approx',()=>{
+        const timers=fields('.time-wrap .time')
+        const blocks=timers.length?timers:fields('.time-left,.time-wrap,[data-remaining],[class*="timeLeft"],.time-left-wrap')
+        const values=[]
+        for(const block of blocks){
+            const whole=mobileDuration(read(block)||block.dataset.remaining||'')
+            const children=Array.from(block.children).filter(visibleNode).map(n=>mobileDuration(read(n))).filter(v=>v!=null)
+            // Responsive copies have identical complete clocks. Unit fragments need the parent.
+            if(children.length>1 && (whole==null || children.every(v=>v===whole)))values.push(...children)
+            else if(whole!=null)values.push(whole)
+        }
+        if(!blocks.length){
+            const bids=fields('div[class*="bid" i],a[class*="bid" i]')
+            const fallback=mobileDuration(bids.filter(n=>!bids.some(other=>other!==n && other.contains(n))).map(read).join(' '))
+            if(fallback!=null)values.push(fallback)
+        }
+        const conflict=new Set(values).size>1
+        evidence.approx={source:timers.length?'.time-wrap .time':blocks.length?'timer':'bid area',
+            status:conflict?'conflict':status(blocks.length,values.length)}
+        if(conflict)issues.push('conflicting countdowns')
+        else duration=values[0]
+        if(duration>0 && duration<=864000 && !row.ends){
+            const end=Math.round(Date.now()/1000)+duration
+            const old=mobileClocks.get(el)
+            if(!old || Math.abs(old-end)>80)mobileClocks.set(el,end)
+            row.approx=mobileClocks.get(el)
+        }
+    })
+    // Validation starts only after every independent reader has run.
+    if(row.armour && (row.damage||row.accuracy))issues.push('mixed equipment stats')
+    if(duration===0 || (row.ends && row.ends<=Date.now()/1000))issues.unshift('auction ended')
     if(!row.name && row.item_id)row.name='#'+row.item_id
-    if(!row.name)return fail('missing model and catalogue ID')
+    if(!row.name)issues.push('missing model and catalogue ID')
+    if(issues.length){
+        state.reason=issues[0]
+        return null
+    }
     if(!nodesById.has(el))nodesById.set(el,++nextNode)
     const key=JSON.stringify([nodesById.get(el),{...row,price:undefined}])
-    return {row,key,seller:row.seller||'',bidder:base?.bidder||'',leading:!!base?.leading,
+    return {row,key,seller:row.seller||'',bidder,leading,evidence,issues,
         remaining:duration==null?'':age(duration)}
 }
 function mobileDuration(s){
@@ -580,8 +685,8 @@ function traceRow(el,v,x,code,duration,why){
         result,match:x?.match,reason:x?.identity_reason,origin:x?.origin,verified,standard,predictive:pred,
         supported:verified && x.ceiling!=null,manual:x?.manual_max!=null||x?.prediction?.maximum!=null||!!x?.manual_range,
         watch:!!x?.ticket,researchOnly:!standard&&!pred&&!!x?.range,shape,
-        missing:['name','seller','damage','accuracy','price','approx'].filter(k=>!r[k] && !(k==='approx' && r.ends) &&
-            !(k==='seller' && r.seller_id) && !(r.armour && ['damage','accuracy'].includes(k))),
+        fields:v?.evidence,issues:v?.issues,
+        identity:identified?'identity evidence':'insufficient identity evidence',
         hintError:mobileState.get(el)?.hintError,detail:!verified?mobileDetail(el,r):undefined}
     if(code!=null)lastAssessment=entry.at
     recent.unshift(entry)
@@ -921,7 +1026,7 @@ function prune(){
     for(const [el,v] of records){
         const current=el.isConnected && get(el)
         if(el.nextElementSibling!==v.host || !current || current.key!==v.key ||
-                current.leading!==v.leading || Date.now()>=v.until){
+                current.leading!==v.leading || (pda && auction && current.bidder!==v.bidder) || Date.now()>=v.until){
             v.host.remove()
             records.delete(el)
             changed=true

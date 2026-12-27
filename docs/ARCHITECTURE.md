@@ -1,6 +1,6 @@
 # Current architecture
 
-PDA reads leaf model names independently of desktop hints. A catalogue-only #ID can resolve to one model name in a fresh active index before normal matching. Bounded failure details stay in tab memory.
+PDA reads the direct seller name separately from nested bidder evidence. Independent field collection precedes validation. Catalogue-only labels resolve through a single fresh indexed model. Diagnostics retain bounded local role counts and field provenance.
 
 Auction bid changes reuse the same visible row assessment until expiry. Price colours belong to the userscript. The global worker reports model maintenance dates and offline candidates remain separate.
 

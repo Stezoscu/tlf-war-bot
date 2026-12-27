@@ -30,6 +30,21 @@ PAIRS=[
 ]
 
 
+# 13:02:46 UTC publication. Shift the clock for local runs and alias both player roles.
+ROLES=[
+    (25,'P90','13Player',54.84,55.62,245000001,114.54,'yellow','Revitalize',11,1628),
+    (237,'Kodachi','Second',75.69,66.95,2000000001,246.39,'red','Weaken',44,2764),
+    (241,'Bushmaster Carbon 15','-TEST-PLAYER-',56.26,60.81,172000001,100.67,'yellow','Revitalize',10,3110),
+    (241,'Bushmaster Carbon 15','Fourth',55.47,61.08,144454434,95.52,'yellow','Warlord',15,4800),
+    (146,'Yasukuni Sword','-TEST-PLAYER-',70.55,54.94,80000001,114.87,'yellow','Bleed',21,3111),
+]
+
+
+@isolated
+async def test_pda_roles(c,another):
+    await delivery(c,ROLES)
+
+
 @isolated
 async def test_pda_pairs(c,another):
     await delivery(c,PAIRS)
@@ -51,11 +66,21 @@ async def delivery(c,sample):
     index=active_index.Index()
     rows={}
     for i,(item,name,seller,d,a,price,q,r,title,value,minutes) in enumerate(sample,500):
+        offset=minutes*60
+        seller_id=123
+        if sample is ROLES:
+            j=i-500
+            offset=minutes
+            i=[607246,607249,607252,607265,607253][j]
+            seller_id=102 if j==4 else 100+j
+            if os.getenv('MI_EXAMPLES'):
+                import json
+                seller=json.loads(os.environ['MI_EXAMPLES'])[j][2]
         rows[i]=dict(source='auction',name=name,item_id=item,uid=1000+i,identity=i,id=i,
                      category='Weapon',quality=q,rarity=r,damage=d,accuracy=a,armour=None,
-                     ends=now+minutes*60,stamp=stamp,error=False,bids=1,price=price,
+                     ends=now+offset,stamp=stamp,error=False,bids=1,price=price,
                      bonuses=[dict(title=title,value=value)])
-        market_source.remember_seller(dict(id=i,seller=dict(name=seller,id=123)),stamp)
+        market_source.remember_seller(dict(id=i,seller=dict(name=seller,id=seller_id)),stamp)
         if i in (501,502):
             for k in range(6):
                 aid=10*i+k
@@ -80,9 +105,10 @@ async def delivery(c,sample):
         with patch.object(overlay,'change',observe),patch.object(overlay,'active',index),patch.object(index,'target',AsyncMock()),patch(
                 'utils.manual_research.fitted',return_value=dict(fitted(),cutoff=now-1)):
             proc=await asyncio.create_subprocess_exec('node.exe','tests/pda.cjs',env={
-                **os.environ,'MI_PAIRS':'1' if sample is PAIRS else '', 'MI_PORT':str(client.port),'MI_TEST_DEVICE':token})
+                **os.environ,'MI_ROLES':'1' if sample is ROLES else '',
+                'MI_PAIRS':'1' if sample is PAIRS else '', 'MI_PORT':str(client.port),'MI_TEST_DEVICE':token})
             assert await asyncio.wait_for(proc.wait(),60)==0
-            if sample is PAIRS:
+            if sample is PAIRS or sample is ROLES:
                 assert not changes
                 return
             assert len(changes)==3 and all('MP5k' in view for pair in changes[:2] for view in pair)

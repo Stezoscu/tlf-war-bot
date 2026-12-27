@@ -1,6 +1,6 @@
 # Project state · 27 December 2026
 
-27 December 2026 · [MI 0.13.4](releases/v0.13.0-rc.5.md) corrects the 0.13.3 zero-extraction regression on reconstructed rows. Four authenticated replay matches. Physical iOS acceptance remains open.
+27 December 2026 · [MI 0.13.5](releases/v0.13.0-rc.6.md) reproduced five false seller conflicts on 0.13.4 and verified five authenticated matches on reconstructed rows. Physical iOS acceptance remains open.
 
 0.13.0-rc.3 · [Bid colours and model comparison](releases/v0.13.0-rc.3.md) passed 374 tests. Incumbent retained. Signed-in desktop and PDA acceptance pending.
 

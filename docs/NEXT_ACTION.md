@@ -1,6 +1,6 @@
 # Next action
 
-27 December · Update Torn PDA to 0.13.4. Confirm inline assessments, Watch auction and HTTP 200 in MI · Recent. If extraction fails, copy Recent after leaving the row.
+27 December · Confirm MI 0.13.5 on physical Torn PDA with distinct seller and bidder, inline assessment and verified Watch control. MI · Recent retains field outcomes if a row fails.
 
 Confirm live bid changes and personal limits on desktop and PDA. Preserve the 29 December silent review. Prepare a separate candidate on 25 January 2027 and compare on 9 February before expiry on 24 February.
 

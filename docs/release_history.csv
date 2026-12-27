@@ -50,3 +50,4 @@ Legacy,2026-12-05,Running; partial validation,Restarted; alerts resumed; freezin
 0.13.0-rc.3,2026-12-26,Decision-first auction guidance,374 passed - physical acceptance pending
 0.13.0-rc.4,2026-12-27,MI 0.13.3 PDA compatibility,375 passed - physical PDA acceptance pending
 0.13.0-rc.5,2026-12-27,MI 0.13.4 PDA extraction correction,376 passed - physical iOS pending
+0.13.0-rc.6,2026-12-27,MI 0.13.5 PDA role and field extraction,377 passed - physical iOS pending

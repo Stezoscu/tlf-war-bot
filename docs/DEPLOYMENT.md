@@ -1,6 +1,6 @@
 # Release operations
 
-0.13.0-rc.5 · Update PDA from the existing script URL. Retain 0.13.2 desktop compatibility. No configuration or schema change. [Verification](releases/v0.13.0-rc.5.md).
+0.13.0-rc.6 · Update PDA from the existing script URL. Keep desktop 0.13.2 compatibility. No configuration or schema change. [Verification](releases/v0.13.0-rc.6.md).
 
 0.13.0-rc.3 · Install 0.13.2 in place. Verify threshold boundaries, watch controls and refresh status. [Model maintenance](releases/v0.13.0-rc.3.md) stays offline. No schema or variable changes.
 
