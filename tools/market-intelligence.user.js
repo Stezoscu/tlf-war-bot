@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Market Intelligence
 // @namespace    tornmarketintelligence.overlay
-// @version      0.13.3
+// @version      0.13.4
 // @updateURL    https://endearing-reprieve-production-5dddb4f7.up.railway.app/market-intelligence.user.js
 // @downloadURL  https://endearing-reprieve-production-5dddb4f7.up.railway.app/market-intelligence.user.js
 // @grant        GM_getValue
@@ -36,7 +36,7 @@ const onscreen=el=>{
     return b.height>0 && b.width>0 && b.bottom>0 && b.top<innerHeight && b.left<innerWidth && b.right>0 && getComputedStyle(el).visibility==='visible'
 }
 
-const version='0.13.3'
+const version='0.13.4'
 const pda=typeof PDA_httpPost==='function'
 const transport=pda?'PDA':typeof GM_xmlhttpRequest==='function'?'GM':'unsupported'
 const store=pda ? (typeof PDA_storage!=='undefined'?PDA_storage:null) :
@@ -173,62 +173,110 @@ function extract(el){
         remaining}
 }
 // PDA only. Keep evidence inside one auction boundary, never pair adjacent listings by order.
-const mobileClocks=new WeakMap()
+const mobileClocks=new WeakMap(),mobileState=new WeakMap(),mobileNotes=new WeakMap()
 function mobileAuction(el){
+    const row={source:'auction'}
+    const state={row,stage:'model'}
+    mobileState.set(el,state)
+    const fail=reason=>{state.reason=reason;return null}
     const visibleNode=n=>n.getClientRects().length && getComputedStyle(n).visibility==='visible'
-    const fields=q=>[...el.querySelectorAll(q)].filter(visibleNode)
-    const base=extract(el)
-    if(!base)return
-    const row=base.row
-    const names=fields('.item-name,.item-cont-wrap .title,[data-item-name],[class*="itemName"]')
-        .map(n=>clean(n.dataset.itemName||n.innerText).replace(/\s*\(?\s*(?:uncommon|common|in circulation)\s*[:#]?\s*[\d,]+\s*\)?\s*$/i,'').trim()).filter(Boolean)
-    if(new Set(names).size>1 || el.querySelectorAll('.auction-row').length>1)return
-    if(names.length && names[0].length<=100)row.name=names[0]
-    const sellers=fields('a').filter(n=>n.closest('.seller,.seller-wrap,[class*="seller"],[data-seller]') ||
+    const fields=q=>Array.from(el.querySelectorAll(q)).filter(visibleNode)
+    const attr=k=>el.getAttribute('data-'+k)||el.querySelector('[data-'+k+']')?.getAttribute('data-'+k)
+    const read=n=>clean(n?.innerText||n?.textContent)
+    const model=n=>clean(n.getAttribute('data-item-name')||read(n))
+        .replace(/\s*\(?\s*(?:(?:uncommon|common|in circulation)\s*[:#]?\s*[\d,]+|[\d,]+\s+in circulation)\s*\)?\s*$/i,'').trim()
+    // A title may include both the actual model and its circulation count.
+    const leaves=fields('.item-name,[data-item-name],span[class*="item" i][class*="name" i],.item-cont .name,.name-wrap .name')
+    const candidates=leaves.filter(n=>!leaves.some(other=>n!==other && n.contains(other)))
+    const names=new Set((candidates.length?candidates:fields('.item-cont-wrap .title,.item-title,span.title:not([class*="bonus"])'))
+        .map(model).filter(s=>s && s.length<=100 && !/^(?:[\d, ]+|bonus(?:es)?|stats?)$/i.test(s)))
+    if(names.size===1)row.name=[...names][0]
+    const items=new Set(Array.from(el.querySelectorAll('img[src*="/items/"]'),n=>num(n.src.match(/\/items\/(\d+)(?:\/|\.)/)?.[1])).filter(Boolean))
+    for(const n of [el,...el.querySelectorAll('[data-item-id],[data-itemid]')]){
+        const id=num(n.getAttribute('data-item-id')||n.getAttribute('data-itemid'))
+        if(id)items.add(id)
+    }
+    if(items.size===1)row.item_id=[...items][0]
+    for(const group of [['data-auction-id','data-auctionid'],['data-uid','data-item-uid','data-itemuid','data-equipment-uid']]){
+        const ids=new Set(group.flatMap(k=>[el,...el.querySelectorAll('['+k+']')].map(n=>n.getAttribute(k))).filter(Boolean))
+        if(ids.size>1)return fail('conflicting identifiers')
+    }
+    if(names.size>1 || items.size>1 || el.querySelectorAll('.auction-row').length>1)return fail('conflicting models or rows')
+    // Optional legacy hints (including UID and leading bidder) must not gate mobile extraction.
+    let base
+    try{base=extract(el)}catch{state.hintError=true}
+    if(!row.name && !row.item_id && base?.row.name && !/^(?:[\d, ]+|bonus(?:es)?|stats?)$/i.test(base.row.name))
+        row.name=base.row.name
+    for(const key of ['auction','uid','ends','rarity','bonuses','complete','seller','seller_id'])
+        if(base?.row[key]!=null)row[key]=base.row[key]
+    // PDA uses the bonus class for headings and stat icons too.
+    if(row.bonuses){
+        const actual=row.bonuses.filter(b=>!/^(bonus(es)?|damage|accuracy|armou?r|quality|stats?)$/i.test(b.title))
+        if(actual.length!==row.bonuses.length)delete row.complete
+        if(actual.length)row.bonuses=actual
+        else delete row.bonuses
+    }
+    state.stage='seller'
+    const sellers=fields('a').filter(n=>n.closest('[class*="seller" i],[data-seller]') ||
         /^(?:seller|listed by)\s*:?\s*$/i.test(clean(n.previousSibling?.textContent)) && n.href.includes('profiles.php'))
-    const sellerNames=new Set(sellers.map(n=>clean(n.innerText).replace(/\s*\[\d+\]$/,'')).filter(s=>/^[\w-]{1,30}$/.test(s)))
-    const sellerIds=new Set(sellers.map(n=>n.href && num(new URL(n.href).searchParams.get('XID'))).filter(Boolean))
-    if(sellerNames.size>1 || sellerIds.size>1)return
-    if(sellerNames.size)row.seller=base.seller=[...sellerNames][0]
+    const sellerNames=new Set(sellers.map(n=>read(n).replace(/\s*\[\d+\]$/,'')).filter(s=>/^[\w-]{1,30}$/.test(s)))
+    const sellerIds=new Set(sellers.map(n=>n.href && num(new URL(n.href,location.href).searchParams.get('XID'))).filter(Boolean))
+    if(sellerNames.size>1 || sellerIds.size>1)return fail('conflicting sellers')
+    if(sellerNames.size)row.seller=[...sellerNames][0]
     if(sellerIds.size)row.seller_id=[...sellerIds][0]
-    // A labelled icon may be wrapped independently of the numeric sibling.
+    state.stage='stats'
+    const icons=fields('[aria-label],[title],[data-stat],i,svg,[class*="damage" i],[class*="accuracy" i]').slice(0,80)
     for(const stat of ['damage','accuracy','armour','quality']){
         const values=new Set()
-        for(const icon of fields('[aria-label],[title],[data-stat],i,svg').slice(0,60)){
-            const label=clean(icon.dataset.stat||icon.getAttribute('aria-label')||icon.title||'').toLowerCase().replace(/^armor$/,'armour')
-            if(label!==stat)continue
-            let node=icon
-            for(let depth=0;depth<3 && node && node!==el;depth++,node=node.parentElement){
-                const value=clean(node.innerText||node.textContent)
+        const take=s=>{
+            const token=clean(s).match(/^(\d+(?:\.\d+)?)\s*%?$/)
+            if(!token || +token[1]<=0 || +token[1]>10000)return false
+            values.add(+token[1])
+            return true
+        }
+        take(attr(stat)||(stat==='armour'?attr('armor'):''))
+        for(const icon of icons){
+            const label=clean(icon.getAttribute('data-stat')||icon.getAttribute('aria-label')||icon.getAttribute('title'))
+                .toLowerCase().replace(/^armor$/,'armour')
+            const cls=(icon.getAttribute('class')||'').toLowerCase().replace('armor','armour')
+            if(label!==stat && !cls.includes(stat))continue
+            if(take(icon.getAttribute('data-value'))||take(read(icon)))continue
+            for(let node=icon,depth=0;depth<3 && node && node!==el;depth++,node=node.parentElement){
+                const value=read(node)
                 if(value && !/^(damage|accuracy|armou?r|quality):?$/i.test(value))break
-                const next=node.nextSibling?.nodeType===3 && clean(node.nextSibling.textContent)?
-                    node.nextSibling:node.nextElementSibling
-                if(!next || (next.nodeType===1 && (!visibleNode(next)||next.querySelector('i,svg,[data-stat]'))))continue
-                const token=clean(next.innerText||next.textContent).match(/^(\d+(?:\.\d+)?)%?$/)
-                if(token && +token[1]>0 && +token[1]<=10000){values.add(+token[1]);break}
+                const next=node.nextSibling?.nodeType===3 && read(node.nextSibling)?node.nextSibling:node.nextElementSibling
+                if(next && (next.nodeType===3 || (visibleNode(next) && !next.querySelector('i,svg,[data-stat]'))) && take(read(next)))break
+                if(node.parentElement!==el && node.parentElement.querySelectorAll('i,svg,[data-stat]').length<=1 && take(read(node.parentElement)))break
             }
         }
-        if(values.size===1 && row[stat]==null)row[stat]=[...values][0]
-        if(values.size>1 || (values.size && !values.has(row[stat])))return
+        if(values.size>1)return fail('conflicting '+stat)
+        const value=[...values][0]??base?.row[stat]
+        if(value)row[stat]=value
     }
-    if(row.armour && (row.damage||row.accuracy))return
+    if(row.armour && (row.damage||row.accuracy))return fail('mixed equipment stats')
+    state.stage='bid'
+    const bids=fields('div[class*="bid" i],a[class*="bid" i]')
+    const price=bidAmount(el,attr,el.innerText||'')
+    if(price)row.price=price
+    state.stage='countdown'
     const timer=fields('.time-left,.time-wrap,[data-remaining],[class*="timeLeft"],.time-left-wrap')
-        .map(n=>clean(n.innerText||n.dataset.remaining)).find(Boolean)
-    delete row.approx
-    if(timer){
-        const duration=mobileDuration(timer)
-        if(duration===0)return
-        if(duration>0 && duration<=864000 && !row.ends){
-            const end=Math.round(Date.now()/1000)+duration
-            const old=mobileClocks.get(el)
-            if(!old || Math.abs(old-end)>80)mobileClocks.set(el,end)
-            row.approx=mobileClocks.get(el)
-        }
-        base.remaining=duration==null?'':age(duration)
+        .map(n=>read(n)||n.dataset.remaining).find(Boolean)
+    // Prefer a complete timer container. A lone 0s fragment must not end an active row.
+    const bidTime=bids.filter(n=>!bids.some(other=>other!==n && other.contains(n))).map(read).join(' ')
+    const duration=mobileDuration(timer||bidTime)
+    if(duration===0 || (row.ends && row.ends<=Date.now()/1000))return fail('auction ended')
+    if(duration>0 && duration<=864000 && !row.ends){
+        const end=Math.round(Date.now()/1000)+duration
+        const old=mobileClocks.get(el)
+        if(!old || Math.abs(old-end)>80)mobileClocks.set(el,end)
+        row.approx=mobileClocks.get(el)
     }
-    if(row.ends && row.ends<=Date.now()/1000)return
-    base.key=JSON.stringify([nodesById.get(el),{...row,price:undefined}])
-    return base
+    if(!row.name && row.item_id)row.name='#'+row.item_id
+    if(!row.name)return fail('missing model and catalogue ID')
+    if(!nodesById.has(el))nodesById.set(el,++nextNode)
+    const key=JSON.stringify([nodesById.get(el),{...row,price:undefined}])
+    return {row,key,seller:row.seller||'',bidder:base?.bidder||'',leading:!!base?.leading,
+        remaining:duration==null?'':age(duration)}
 }
 function mobileDuration(s){
     const clocks=[...s.matchAll(/\b(?:(\d+):)?(\d{1,2}):(\d\d)\b/g)]
@@ -245,8 +293,47 @@ function mobileDuration(s){
     if(Object.keys(parts).length)return (parts.d||0)*86400+(parts.h||0)*3600+(parts.m||0)*60+(parts.s||0)
     return null
 }
-function get(el){try{return pda && auction?mobileAuction(el):extract(el)}catch{return null}}
-
+function get(el){
+    if(!pda || !auction){try{return extract(el)}catch{return null}}
+    try{return mobileAuction(el)}catch(e){
+        const state=mobileState.get(el)
+        if(state)state.reason='extraction exception at '+state.stage+(e instanceof TypeError?' (TypeError)':'')
+        return null
+    }
+}
+function mobileFeedback(el,v){
+    const state=mobileState.get(el)
+    const previous=mobileNotes.get(el)
+    if(v){
+        previous?.note?.remove()
+        mobileNotes.delete(el)
+        return
+    }
+    const reason=state?.reason||'extraction failed'
+    if(previous?.reason===reason && (!previous.note||previous.note.isConnected) && Date.now()-previous.at<15000)return
+    traceRow(el,state,null,null,null,reason)
+    previous?.note?.remove()
+    let note
+    if(reason!=='auction ended'){
+        note=document.createElement('small')
+        note.className='tmi-pda-note'
+        note.textContent='MI · '+reason
+        el.append(note)
+    }
+    mobileNotes.set(el,{note,reason,at:Date.now()})
+}
+// Only structural tokens, recognised numeric fields and the model. Never links or free-form row text.
+function mobileDetail(el,r){
+    const nodes=[el,...Array.from(el.querySelectorAll('*')).slice(0,48)]
+    const allowed=/^(?:item|cont|wrap|name|title|seller|bonus|bonuses|damage|accuracy|armou?r|quality|bid|current|time|left|icon|stat|value|amount|price|auction|row|c)$/i
+    return nodes.map((n,i)=>{
+        const classes=Array.from(n.classList).filter(s=>s.length<=40 && s.split(/[-_]/).every(part=>allowed.test(part))).slice(0,4)
+        const label=clean(n.innerText)
+        const text=label===r.name?safeWord(label):
+            /^\$[\d,]{1,16}$|^(?:\d{1,3}[dhms]\s*){1,4}$|^\d{1,3}\.\d{1,3}%?$/i.test(label)?label:null
+        return {i,parent:nodes.indexOf(n.parentElement),next:nodes.indexOf(n.nextElementSibling),classes,text}
+    }).filter(n=>n.classes.length||n.text)
+}
 async function request(op,body,secret=token){
     const original=session
     try{return await transmit(op,body,secret)}
@@ -492,7 +579,10 @@ function traceRow(el,v,x,code,duration,why){
         rarity:r.rarity,bonuses:r.bonuses?.map(b=>[safeWord(b.title),b.value]),http:code,ms:duration,
         result,match:x?.match,reason:x?.identity_reason,origin:x?.origin,verified,standard,predictive:pred,
         supported:verified && x.ceiling!=null,manual:x?.manual_max!=null||x?.prediction?.maximum!=null||!!x?.manual_range,
-        watch:!!x?.ticket,researchOnly:!standard&&!pred&&!!x?.range,shape}
+        watch:!!x?.ticket,researchOnly:!standard&&!pred&&!!x?.range,shape,
+        missing:['name','seller','damage','accuracy','price','approx'].filter(k=>!r[k] && !(k==='approx' && r.ends) &&
+            !(k==='seller' && r.seller_id) && !(r.armour && ['damage','accuracy'].includes(k))),
+        hintError:mobileState.get(el)?.hintError,detail:!verified?mobileDetail(el,r):undefined}
     if(code!=null)lastAssessment=entry.at
     recent.unshift(entry)
     recent.length=Math.min(recent.length,12)
@@ -863,8 +953,7 @@ async function scan(manual=false){
         total++
         const v=get(el)
         if(v)group.push([el,v])
-        else if(pda && auction && !recent.some(r=>r.http==null && Date.now()-Date.parse(r.at)<5000))
-            traceRow(el,null,null,null,null,'identifying attributes missing or ended')
+        if(pda && auction)mobileFeedback(el,v)
     }
     if(pda && auction)lastDetection={at:new Date().toISOString(),rows:total,extracted:group.length,
         status:total?'rows detected':'no rows detected'}
@@ -872,7 +961,7 @@ async function scan(manual=false){
         identities:group.filter(([,v])=>v.row.uid||v.row.auction).length,cached:0,identified:0,attributeValues:0,research:0,matched:0,valued:0,unsupported:0,ambiguous:0}
     if(!enabled || !group.length){
         counts=next
-        progress.textContent=!total?' · no visible rows':!group.length?' · '+total+' rows, missing name or conflicting IDs':' · '+total+' rows, pair to assess'
+        progress.textContent=!total?' · no visible rows':!group.length && pda && auction?' · see Recent':!group.length?' · '+total+' rows, missing name or conflicting IDs':' · '+total+' rows, pair to assess'
         return
     }
     if(Date.now()>=expires){await connect();return}

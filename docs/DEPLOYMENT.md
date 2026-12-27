@@ -1,6 +1,6 @@
 # Release operations
 
-0.13.0-rc.4 · Publish MI 0.13.3 at the existing URL. Keep desktop 0.13.2 handshake compatibility. No settings or schema changes. [PDA acceptance and baseline](releases/v0.13.0-rc.4.md).
+0.13.0-rc.5 · Update PDA from the existing script URL. Retain 0.13.2 desktop compatibility. No configuration or schema change. [Verification](releases/v0.13.0-rc.5.md).
 
 0.13.0-rc.3 · Install 0.13.2 in place. Verify threshold boundaries, watch controls and refresh status. [Model maintenance](releases/v0.13.0-rc.3.md) stays offline. No schema or variable changes.
 

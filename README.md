@@ -1,6 +1,6 @@
 # Torn Market Intelligence
 
-[MI 0.13.3 PDA compatibility](docs/releases/v0.13.0-rc.4.md) adds a mobile adapter and MI · Recent diagnostics. The working desktop 0.13.2 remains compatible.
+[MI 0.13.4 PDA correction](docs/releases/v0.13.0-rc.5.md) handles nested auction names, stat icons and countdowns. Desktop 0.13.2 remains compatible.
 
 [MI 0.13.2](docs/releases/v0.13.0-rc.3.md) colours current bid headroom separately for resale and personal limits. Change the amber threshold under Settings.
 

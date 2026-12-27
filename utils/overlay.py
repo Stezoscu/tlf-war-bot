@@ -114,6 +114,13 @@ async def prepare(pool,rows):
     require(isinstance(rows,list) and 1<=len(rows)<=20)
     for row in rows:
         validate(row)
+        # PDA image-only model. Resolve a catalogue label only within a fresh index.
+        if row['source']=='auction' and 'item_id' in row and row['name']=='#'+str(row['item_id']):
+            _, scope=active.scope(row['item_id'],int(time.time()))
+            names={x.get('name') for x in scope.values()}
+            if len(names)==1 and all(names):
+                row['name']=names.pop()
+                validate(row)
     now=int(time.time())
     requested=[]
     for r in rows:
@@ -346,7 +353,7 @@ class Overlay(Devices):
             return 200,dict(saved=True)
         if op in ('pair','status'):
             # The signed-in 0.13.2 desktop checks this legacy field for exact equality.
-            info=dict(api=1,script='0.13.2',compatible=['0.13.2','0.13.3'],
+            info=dict(api=1,script='0.13.2',compatible=['0.13.2','0.13.3','0.13.4'],
                       account=str(owner)[-4:],device=grant['device'],expires=grant['expires'])
             if op=='pair':
                 info['token']=detail

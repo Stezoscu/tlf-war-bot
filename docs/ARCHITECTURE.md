@@ -1,6 +1,6 @@
 # Current architecture
 
-PDA auction extraction normalises visible fields within a single listing. Desktop retains its existing adapter. Both share the paired assessment service. Recent mobile diagnostics stay in tab memory and are previewed locally.
+PDA reads leaf model names independently of desktop hints. A catalogue-only #ID can resolve to one model name in a fresh active index before normal matching. Bounded failure details stay in tab memory.
 
 Auction bid changes reuse the same visible row assessment until expiry. Price colours belong to the userscript. The global worker reports model maintenance dates and offline candidates remain separate.
 

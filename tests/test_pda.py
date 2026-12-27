@@ -23,8 +23,24 @@ SAMPLE=[
 ]
 
 
+PAIRS=[
+    (399,'ArmaLite M-15A4','Player220224',73.96,62.97,68637968,119.31,'yellow','Achilles',65,103),
+    (399,'ArmaLite M-15A4','Player220224',75.76,62.78,351000001,135.43,'yellow','Powerful',16,104),
+    (*SAMPLE[3][:-1],108),(*SAMPLE[0][:-1],108),
+]
+
+
+@isolated
+async def test_pda_pairs(c,another):
+    await delivery(c,PAIRS)
+
+
 @isolated
 async def test_native_delivery(c,another):
+    await delivery(c,SAMPLE)
+
+
+async def delivery(c,sample):
     if not os.getenv('MARKET_BROWSER_TEST'):
         pytest.skip('Chrome required')
     await setup(c)
@@ -34,7 +50,7 @@ async def test_native_delivery(c,another):
     stamp=now-1300
     index=active_index.Index()
     rows={}
-    for i,(item,name,seller,d,a,price,q,r,title,value,minutes) in enumerate(SAMPLE,500):
+    for i,(item,name,seller,d,a,price,q,r,title,value,minutes) in enumerate(sample,500):
         rows[i]=dict(source='auction',name=name,item_id=item,uid=1000+i,identity=i,id=i,
                      category='Weapon',quality=q,rarity=r,damage=d,accuracy=a,armour=None,
                      ends=now+minutes*60,stamp=stamp,error=False,bids=1,price=price,
@@ -64,8 +80,11 @@ async def test_native_delivery(c,another):
         with patch.object(overlay,'change',observe),patch.object(overlay,'active',index),patch.object(index,'target',AsyncMock()),patch(
                 'utils.manual_research.fitted',return_value=dict(fitted(),cutoff=now-1)):
             proc=await asyncio.create_subprocess_exec('node.exe','tests/pda.cjs',env={
-                **os.environ,'MI_PORT':str(client.port),'MI_TEST_DEVICE':token})
+                **os.environ,'MI_PAIRS':'1' if sample is PAIRS else '', 'MI_PORT':str(client.port),'MI_TEST_DEVICE':token})
             assert await asyncio.wait_for(proc.wait(),60)==0
+            if sample is PAIRS:
+                assert not changes
+                return
             assert len(changes)==3 and all('MP5k' in view for pair in changes[:2] for view in pair)
             assert all('MP5k' not in view for view in changes[-1])
             assert not await auction_watch.watches(c,812)

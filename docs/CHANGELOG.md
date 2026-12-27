@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.0-rc.5 · PDA extraction correction
+
+MI 0.13.4 separates model names from circulation and bonus headings, reads nested auction stats and preserves partial diagnostics for missing, conflicting and ended rows.
+
 ## 0.13.0-rc.4 · PDA auction reliability
 
 Handle duplicate clocks and nested stat icons, preview recent diagnostics away from equipment, keep valid assessments through temporary refresh failures and show compact currency and verified bonuses.
